@@ -34,6 +34,9 @@ let reviewCorrections: unknown = {version:2,dismissed:[],entries:[
  {id:"review-yinga",canonical:"Yinga",variants:["Jengo"],learned:["Jinga","Django"],scope:null,enabled:true,note:"Merknaam van de klant"},
  {id:"review-prezent",canonical:"Prezent",variants:[],scope:null,enabled:false}]};
 const reviewContextFiles = new Map<string, string>();
+// ?scenario=cloud-stt-openrouter: an OpenRouter key whose workspace allows the transcription models of 25 November 2026.
+const cloudSttOpenRouter = new URLSearchParams(location.search).get("scenario") === "cloud-stt-openrouter";
+if (cloudSttOpenRouter) useSettingsStore.setState({transcription_engine:"cloud_api",cloud_stt_provider:"openrouter",cloud_stt_model:"microsoft/mai-transcribe-2"});
 // ?scenario=handleiding: sample data for the manual screenshots (scripts/handleiding-shots-windows.sh).
 const handleiding = new URLSearchParams(location.search).get("scenario") === "handleiding";
 // The wizard reads root-level theme variables; the app sets this in App.tsx.
@@ -56,6 +59,15 @@ Object.assign(window, { __TAURI_INTERNALS__: {
   if (command === "proxy_request") {
     const request = args?.request;
     if (handleiding && request?.url === "https://openrouter.ai/api/v1/key") return { status: 200, body: "{}" };
+    if (cloudSttOpenRouter && request?.url.startsWith("https://openrouter.ai/api/v1/models/user")) return { status: 200, body: JSON.stringify({ data: [
+      ["openai/gpt-4o-transcribe", "OpenAI: GPT-4o Transcribe"], ["openai/gpt-4o-mini-transcribe", "OpenAI: GPT-4o Mini Transcribe"],
+      ["openai/whisper-large-v3-turbo", "OpenAI: Whisper Large V3 Turbo"], ["openai/whisper-large-v3", "OpenAI: Whisper Large V3"],
+      ["nvidia/nemotron-3.5-transcribe", "NVIDIA: Nemotron 3.5 Transcribe"], ["mistralai/voxtral-small-transcribe-3-0", "Mistral: Voxtral Small Transcribe 3"],
+      ["mistralai/voxtral-mini-transcribe-3-0", "Mistral: Voxtral Mini Transcribe 3"], ["meta/muse-voice-transcribe-1.0", "Meta: Muse Voice Transcribe 1.0"],
+      ["google/gemini-3.5-transcribe", "Google: Gemini 3.5 Transcribe"], ["elevenlabs/scribe-v2", "ElevenLabs: Scribe v2"],
+      ["microsoft/mai-transcribe-2", "Microsoft: MAI-Transcribe 2"], ["x-ai/grok-stt-2.0", "SpaceXSI: Grok STT 2.0"],
+      ["assemblyai/universal-3-6-pro", "AssemblyAI: Universal-3.6 Pro"], ["fish-audio/transcribe-1-pro", "Fish Audio: Transcribe 1 Pro"],
+    ].map(([id, name]) => ({ id, name, architecture: { output_modalities: ["transcription"] } })) }) };
     if (!request || !request.url.startsWith("https://thoughtvault.yinga.ai/support/")) throw new Error("Review fixture blocks proxy access");
     const path = new URL(request.url).pathname.replace("/support", "");
     const response = (data: unknown) => ({ status: 200, body: JSON.stringify(data) });

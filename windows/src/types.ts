@@ -55,9 +55,31 @@ export type CloudSttProvider = "openai" | "groq" | "openrouter" | "custom";
 export const CLOUD_STT_PRESETS: Record<CloudSttProvider, { label: string; baseUrl: string; models: string[]; credentialKey: string }> = {
   openai: { label: "OpenAI", baseUrl: "https://api.openai.com", models: ["gpt-4o-transcribe", "gpt-4o-mini-transcribe", "whisper-1"], credentialKey: "openai_api_key" },
   groq: { label: "Groq", baseUrl: "https://api.groq.com/openai", models: ["whisper-large-v3", "whisper-large-v3-turbo"], credentialKey: "groq_api_key" },
-  openrouter: { label: "OpenRouter", baseUrl: "https://openrouter.ai/api", models: ["openai/gpt-4o-transcribe", "openai/whisper-large-v3"], credentialKey: "openrouter_api_key" },
+  openrouter: { label: "OpenRouter", baseUrl: "https://openrouter.ai/api", models: ["microsoft/mai-transcribe-2", "elevenlabs/scribe-v2", "mistralai/voxtral-small-transcribe-3-0", "openai/gpt-4o-transcribe", "openai/whisper-large-v3"], credentialKey: "openrouter_api_key" },
   custom: { label: "Eigen adres", baseUrl: "", models: [], credentialKey: "custom_stt_api_key" },
 };
+/** OpenRouter transcription models shown as recommended, with their label: the best Dutch transcription and speaker
+ * labels in the measurement of 24 November 2026 (docs/qa/sprekers-2026-11-24), plus the strongest unmeasured one. */
+export const OPENROUTER_RECOMMENDED_STT: Record<string, string> = {
+  "microsoft/mai-transcribe-2": "MAI-Transcribe 2 (Microsoft)",
+  "elevenlabs/scribe-v2": "Scribe v2 (ElevenLabs)",
+  "mistralai/voxtral-small-transcribe-3-0": "Voxtral Small Transcribe 3 (Mistral)",
+};
+/** Readable model name: the recommended label, else the provider's "Vendor: Model" name as "Model (Vendor)", else the id. */
+export function cloudSttLabel(id: string, names: Record<string, string> = {}): string {
+  const name = OPENROUTER_RECOMMENDED_STT[id] ?? names[id];
+  if (!name) return id;
+  const [vendor, model] = name.split(/:\s+(.+)/);
+  return model ? `${model} (${vendor})` : name;
+}
+/** Choices split for the picker: on OpenRouter the recommended ones apart, sorted by label otherwise. */
+export function cloudSttGroups(provider: CloudSttProvider, listed: string[], names: Record<string, string> = {}): { recommended: string[]; other: string[] } {
+  const choices = cloudSttChoices(provider, listed);
+  if (provider !== "openrouter") return { recommended: [], other: choices };
+  const recommended = Object.keys(OPENROUTER_RECOMMENDED_STT).filter(m => choices.includes(m));
+  const other = choices.filter(m => !recommended.includes(m)).sort((a, b) => cloudSttLabel(a, names).localeCompare(cloudSttLabel(b, names), "nl"));
+  return { recommended, other };
+}
 /** Model choices: on OpenRouter the key's list once loaded (presets it contains first), otherwise the presets (DEC-080). */
 export function cloudSttChoices(provider: CloudSttProvider, listed: string[]): string[] {
   const presets = CLOUD_STT_PRESETS[provider].models;

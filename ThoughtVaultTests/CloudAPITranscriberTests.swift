@@ -82,7 +82,7 @@ final class CloudAPITranscriberTests: XCTestCase {
         XCTAssertTrue(CloudSTTProvider.transcriptionModelIds(Data("geen json".utf8)).isEmpty)
         // Presets the key may use come first; a preset it may not use is left out.
         XCTAssertEqual(CloudSTTProvider.openrouter.choices(listed: listed),
-                       ["openai/gpt-4o-transcribe", "deepgram/nova-3", "mistralai/voxtral-small-transcribe-3-0"])
+                       ["mistralai/voxtral-small-transcribe-3-0", "openai/gpt-4o-transcribe", "deepgram/nova-3"])
         XCTAssertEqual(CloudSTTProvider.openrouter.choices(listed: []), CloudSTTProvider.openrouter.models)
         XCTAssertEqual(CloudSTTProvider.groq.choices(listed: listed), CloudSTTProvider.groq.models)
         // A routed id is kept until the key's list is known; a bare OpenAI id is not.
@@ -90,5 +90,18 @@ final class CloudAPITranscriberTests: XCTestCase {
         XCTAssertFalse(CloudSTTProvider.openrouter.keeps("gpt-4o-transcribe"))
         XCTAssertFalse(CloudSTTProvider.openai.keeps("openai/gpt-4o-transcribe"))
         XCTAssertTrue(CloudSTTProvider.custom.keeps("whatever"))
+    }
+
+    func testRecommendedOpenRouterModelsStandApartWithReadableNames() {
+        let body = Data(#"{"data":[{"id":"x-ai/grok-stt-2.0","name":"SpaceXSI: Grok STT 2.0"},{"id":"elevenlabs/scribe-v2"},{"id":"deepgram/nova-3","name":"Deepgram: Nova-3"},{"id":"microsoft/mai-transcribe-2"}]}"#.utf8)
+        let names = CloudSTTProvider.transcriptionModelNames(body)
+        let groups = CloudSTTProvider.openrouter.groups(listed: CloudSTTProvider.transcriptionModelIds(body), names: names)
+        XCTAssertEqual(groups.recommended, ["microsoft/mai-transcribe-2", "elevenlabs/scribe-v2"])
+        XCTAssertEqual(groups.other, ["x-ai/grok-stt-2.0", "deepgram/nova-3"])
+        XCTAssertEqual(CloudSTTProvider.openrouter.groups(listed: []).recommended.first, "microsoft/mai-transcribe-2")
+        XCTAssertTrue(CloudSTTProvider.groq.groups(listed: []).recommended.isEmpty)
+        XCTAssertEqual(CloudSTTProvider.label("microsoft/mai-transcribe-2"), "MAI-Transcribe 2 (Microsoft)")
+        XCTAssertEqual(CloudSTTProvider.label("deepgram/nova-3", names: names), "Nova-3 (Deepgram)")
+        XCTAssertEqual(CloudSTTProvider.label("whisper-1"), "whisper-1")
     }
 }

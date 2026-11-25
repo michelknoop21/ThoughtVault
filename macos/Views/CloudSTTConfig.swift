@@ -15,9 +15,11 @@ struct CloudSTTConfig: View {
     @State private var saveTask: Task<Void, Never>?
     /// Transcription models the OpenRouter key may use; empty until loaded.
     @State private var listed: [String] = []
+    @State private var names: [String: String] = [:]
 
     private var provider: CloudSTTProvider { CloudSTTProvider(rawValue: providerRaw) ?? .openai }
     private var choices: [String] { provider.choices(listed: listed) }
+    private var groups: (recommended: [String], other: [String]) { provider.groups(listed: listed, names: names) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: TS.Spacing.sm) {
@@ -46,8 +48,19 @@ struct CloudSTTConfig: View {
                         .autocorrectionDisabled()
                 } else {
                     Picker("Model", selection: $model) {
-                        if !choices.contains(model) { Text(model).tag(model) }
-                        ForEach(choices, id: \.self) { Text($0).tag($0) }
+                        if !choices.contains(model) { Text(CloudSTTProvider.label(model, names: names)).tag(model) }
+                        if groups.recommended.isEmpty {
+                            ForEach(groups.other, id: \.self) { Text(CloudSTTProvider.label($0, names: names)).tag($0) }
+                        } else {
+                            Section("Aanbevolen") {
+                                ForEach(groups.recommended, id: \.self) { Text(CloudSTTProvider.label($0)).tag($0) }
+                            }
+                            if !groups.other.isEmpty {
+                                Section("Overige modellen") {
+                                    ForEach(groups.other, id: \.self) { Text(CloudSTTProvider.label($0, names: names)).tag($0) }
+                                }
+                            }
+                        }
                     }
                     .labelsHidden()
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -78,6 +91,7 @@ struct CloudSTTConfig: View {
     private func syncProvider() {
         saveTask?.cancel()
         listed = []
+        names = [:]
         apiKey = KeychainService.shared.load(for: provider.keychainKey) ?? ""
         if !provider.keeps(model), let first = provider.models.first { model = first }
     }
@@ -85,9 +99,10 @@ struct CloudSTTConfig: View {
     /// OpenRouter limits transcription models per key; once its list is known the model must be on it.
     private func loadList() async {
         guard provider == .openrouter else { return }
-        let list = await CloudSTTProvider.openRouterTranscriptionModels(apiKey: KeychainService.shared.load(for: provider.keychainKey) ?? "")
+        let (list, listNames) = await CloudSTTProvider.openRouterTranscriptionModels(apiKey: KeychainService.shared.load(for: provider.keychainKey) ?? "")
         guard provider == .openrouter else { return }
         listed = list
+        names = listNames
         if !list.isEmpty, !list.contains(model), let first = choices.first { model = first }
     }
 

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { OPENROUTER_KEY_MODELS_URL, OPENROUTER_MODELS_URL, REASONING_OUTPUT_TOKENS, openRouterKeyModels, openRouterModel, openRouterRequestFields, parseModelList, resetOpenRouterModels } from "../openRouterModels";
+import { OPENROUTER_KEY_MODELS_URL, OPENROUTER_MODELS_URL, REASONING_OUTPUT_TOKENS, openRouterKeyModels, openRouterModel, openRouterModelNames, openRouterRequestFields, parseModelList, resetOpenRouterModels } from "../openRouterModels";
 import { modelListFixture } from "./openRouterModelsFixture";
 
 const { invoke, loadCredential } = vi.hoisted(() => ({ invoke: vi.fn(), loadCredential: vi.fn() }));
@@ -92,9 +92,10 @@ it("lists the transcription models the stored key may use", async () => {
   invoke.mockResolvedValue({ status: 200, body: JSON.stringify({ data: [
     { id: "mistralai/voxtral-small-transcribe-3-0", architecture: { output_modalities: ["transcription"] } },
     { id: "openai/gpt-6.1-terra", architecture: { output_modalities: ["text"] } },
-    { id: "deepgram/nova-3" },
+    { id: "deepgram/nova-3", name: "Deepgram: Nova-3" },
   ] }) });
   expect(await openRouterKeyModels("transcription")).toEqual(["mistralai/voxtral-small-transcribe-3-0", "deepgram/nova-3"]);
+  expect(openRouterModelNames["deepgram/nova-3"]).toBe("Deepgram: Nova-3");
   expect(invoke).toHaveBeenCalledWith("proxy_request", { request: expect.objectContaining({
     url: `${OPENROUTER_KEY_MODELS_URL}?output_modalities=transcription`, headers: { Authorization: "Bearer fixture-key" } }) });
 });

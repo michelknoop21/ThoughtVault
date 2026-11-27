@@ -247,7 +247,13 @@ extension AudioRecorderError: LogCoded {
         case .failedToStart: return "failedToStart"
         case .recordingInterrupted: return "recordingInterrupted"
         case .emptyRecording: return "emptyRecording"
+        case .microphoneBusy: return "microphoneBusy"
         }
+    }
+
+    var logUnderlying: Error? {
+        guard case .microphoneBusy(let status) = self else { return nil }
+        return NSError(domain: NSOSStatusErrorDomain, code: status)
     }
 }
 

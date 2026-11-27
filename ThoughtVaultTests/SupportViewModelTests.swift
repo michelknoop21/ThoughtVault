@@ -191,6 +191,11 @@ final class SupportViewModelTests: XCTestCase {
         }
     }
 
+    func testBusyMicrophoneSentenceHasStaticLogCode() throws {
+        let shown = try XCTUnwrap(AudioRecorderError.microphoneBusy(status: 561_017_449).errorDescription)
+        XCTAssertEqual(RecordingViewModel.failureDiagnostic(shown: shown, error: nil).code, "mic-busy")
+    }
+
     @MainActor func testAutomaticReportCarriesSafeDiagnosticAndStableFingerprint() async throws {
         let (vm, relay, defaults, session, directory, suite) = fixture()
         defer { cleanup(defaults, session, directory, suite) }

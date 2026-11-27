@@ -13,6 +13,7 @@ enum AudioRecorderError: LocalizedError {
     case failedToStart
     case recordingInterrupted
     case emptyRecording
+    case microphoneBusy
 
     var errorDescription: String? {
         switch self {
@@ -24,7 +25,17 @@ enum AudioRecorderError: LocalizedError {
             return "De opname kon na een onderbreking niet worden hervat."
         case .emptyRecording:
             return "De opname is leeg of te kort om te verwerken."
+        case .microphoneBusy:
+            return "De microfoon is bezet door een gesprek of een andere app. Rond dat af en probeer het opnieuw."
         }
+    }
+
+    /// iOS refuses the audio session while a call or another app holds the microphone:
+    /// '!pri' (insufficientPriority) and '!rec' (cannotStartRecording). Other errors pass unchanged.
+    static func sessionActivation(_ error: Error) -> Error {
+        let ns = error as NSError
+        guard ns.domain == NSOSStatusErrorDomain, [0x2170_7269, 0x2172_6563].contains(ns.code) else { return error }
+        return AudioRecorderError.microphoneBusy
     }
 }
 
@@ -571,7 +582,12 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
             // device microphone records.
             options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP]
         )
-        try session.setActive(true, options: .notifyOthersOnDeactivation)
+        do {
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
+        } catch {
+            log.warning("[AudioRecorder] Audio session activation failed \(LogRedact.describe(error)) \(AudioRouteLog.session(session))")
+            throw AudioRecorderError.sessionActivation(error)
+        }
     }
 
     private func deactivateAudioSession() {

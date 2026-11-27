@@ -114,8 +114,9 @@ struct McpCatalogue: @unchecked Sendable {
             var listed = entry
             listed.removeValue(forKey: "scope")
             listed.removeValue(forKey: "destructive")
+            listed.removeValue(forKey: "openWorld")
             listed["annotations"] = ["readOnlyHint": readOnly, "destructiveHint": entry["destructive"] as? Bool ?? false,
-                                     "openWorldHint": false]
+                                     "openWorldHint": entry["openWorld"] as? Bool ?? false]
             return Tool(name: entry["name"] as? String ?? "", readOnly: readOnly,
                         inputSchema: entry["inputSchema"] as? [String: Any] ?? [:], listed: listed)
         }

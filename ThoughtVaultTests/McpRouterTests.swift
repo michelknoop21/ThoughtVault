@@ -124,6 +124,16 @@ final class McpRouterTests: XCTestCase {
         }
     }
 
+    func testCanonicalYouTubeURL() throws {
+        let source = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+        for url in ["https://youtu.be/jNQXAC9IVRw", "https://youtube.com/shorts/jNQXAC9IVRw",
+                    "https://youtube.com/live/jNQXAC9IVRw", "https://www.youtube-nocookie.com/embed/jNQXAC9IVRw"] {
+            XCTAssertEqual(try McpTools.canonicalYouTubeURL(url), source)
+        }
+        XCTAssertThrowsError(try McpTools.canonicalYouTubeURL("https://youtube.com@example.test/watch?v=jNQXAC9IVRw"))
+        XCTAssertThrowsError(try McpTools.canonicalYouTubeURL(source + "&v=jNQXAC9IVRw"))
+    }
+
     func testTokenAndLineLimits() {
         XCTAssertTrue(McpServer.tokenMatches("abc", "abc"))
         XCTAssertFalse(McpServer.tokenMatches("abd", "abc"))

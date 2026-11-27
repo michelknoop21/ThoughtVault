@@ -89,6 +89,8 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
     var onInterruption: ((Bool) -> Void)?
     /// Test seam: stands in for `AVAudioRecorder.record()` when resuming.
     var recordAgain: (() -> Bool)?
+    /// Test seam: stands in for `AVAudioRecorder.record()` when starting.
+    var recordStart: (() -> Bool)?
 
     // MARK: - Private
 
@@ -232,6 +234,11 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
         log.info("[AudioRecorder] Input transport=\(AudioRouteLog.inputTransport())")
 #endif
 
+        // Until the recorder runs, a failure gives the session and background task back:
+        // stopRecording() returns early because isRecording is still false.
+        var started = false
+        defer { if !started { releaseAfterFailedStart() } }
+
         let url = makeRecordingURL()
 
         let settings: [String: Any] = [
@@ -251,7 +258,7 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
                 let recorder = try AVAudioRecorder(url: url, settings: settings)
                 recorder.delegate = self
                 recorder.isMeteringEnabled = true
-                guard recorder.record() else {
+                guard recordStart?() ?? recorder.record() else {
                     log.error("[AudioRecorder] AVAudioRecorder.record() returned false for \(LogRedact.mask(url.lastPathComponent))")
                     throw AudioRecorderError.failedToStart
                 }
@@ -282,7 +289,16 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
             }
         }
 
+        started = true
         startTimers()
+    }
+
+    private func releaseAfterFailedStart() {
+#if os(iOS)
+        endBackgroundTask()
+        deactivateAudioSession()
+#endif
+        log.warning("[AudioRecorder] Start failed, audio session released")
     }
 
     func pauseRecording() {

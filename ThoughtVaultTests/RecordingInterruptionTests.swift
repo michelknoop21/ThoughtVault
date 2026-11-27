@@ -130,4 +130,24 @@ final class RecordingInterruptionTests: XCTestCase {
         vm.resumeRecording()
         XCTAssertEqual(vm.recordingState, .recording)
     }
+
+    /// A start that fails after the audio session is set up releases the session and the
+    /// background task (iOS) and leaves nothing recording.
+    func testFailedStartReleasesTheAudioSession() async throws {
+        let recorder = AudioRecorder()
+        recorder.hasPermission = true
+        recorder.recordStart = { false }
+        let before = Set(AudioRecorder.savedRecordingURLs())
+        defer { for url in Set(AudioRecorder.savedRecordingURLs()).subtracting(before) { try? FileManager.default.removeItem(at: url) } }
+        do {
+            try await recorder.startRecording()
+            XCTFail("startRecording should throw")
+        } catch AudioRecorderError.failedToStart {
+        }
+        XCTAssertFalse(recorder.isRecording)
+        XCTAssertNil(recorder.currentRecordingURL)
+        await AppLog.flush()
+        let tail = await AppLog.tail()
+        XCTAssertTrue(tail.contains("[AudioRecorder] Start failed, audio session released"))
+    }
 }

@@ -1,4 +1,6 @@
-versie: 1.0.354
+versie: 1.0.356
+Microfoon bezet bij opname starten (iOS, eerst testen): laat je bellen en neem op. Open tijdens het gesprek ThoughtVault en tik op Opname starten. Je hoort de melding "De microfoon is bezet door een gesprek of een andere app. Rond dat af en probeer het opnieuw." te krijgen, niet een foutcode zoals 561017449. Hang op en tik opnieuw op Opname starten: de opname hoort gewoon te beginnen. Start daarna een opname en roep Siri aan: de opname hoort op Gepauzeerd te gaan en daarna verder te lopen.
+
 Geen crashmelding na een stop van buitenaf (eerst testen): sluit ThoughtVault geforceerd af (macOS: Activiteitenweergave > Stop geforceerd; Windows: Taakbeheer) terwijl er niets loopt, installeer of start daarna een andere versie en open de app. Er hoort geen melding "onverwacht gestopt" in Mijn meldingen te komen. Herhaal het tijdens een lopende transcriptie: dan hoort de melding wel te komen, ook als je intussen een andere versie hebt geinstalleerd.
 
 Transcriptiemodellen van OpenRouter (eerst testen): kies in Instellingen > Verwerking voor de cloud-transcriptie OpenRouter, met een opgeslagen sleutel. De keuzelijst met modellen hoort alle transcriptiemodellen te tonen die jullie sleutel mag gebruiken (nu negen, waaronder Whisper, Voxtral, Gemini en Nemotron), met gpt-4o-transcribe en whisper-large-v3 bovenaan. Kies een ander model, neem een kort fragment op en controleer dat de transcriptie werkt.

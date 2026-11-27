@@ -304,9 +304,10 @@ final class AppLogTests: XCTestCase {
 
     func testSessionActivationMapsBusyMicrophoneOnly() {
         // TV-000028: iOS gave NSOSStatusErrorDomain 561017449 ('!pri') while another app held the microphone.
-        for code in [561_017_449, 561_145_187] {
+        // '!pri', '!rec' and 'siri' (Siri holds the input).
+        for code in [561_017_449, 561_145_187, 1_936_290_409] {
             let mapped = AudioRecorderError.sessionActivation(NSError(domain: NSOSStatusErrorDomain, code: code))
-            XCTAssertEqual(LogRedact.describe(mapped), "AudioRecorderError.microphoneBusy")
+            XCTAssertEqual(LogRedact.describe(mapped), "AudioRecorderError.microphoneBusy underlying=NSOSStatusErrorDomain \(code)")
         }
         let other = NSError(domain: NSOSStatusErrorDomain, code: 1)
         XCTAssertEqual(AudioRecorderError.sessionActivation(other) as NSError, other)
@@ -319,7 +320,8 @@ final class AppLogTests: XCTestCase {
         let cases: [(Error, String)] = [
             (AudioRecorderError.recordingInterrupted, "AudioRecorderError.recordingInterrupted"),
             (AudioRecorderError.failedToStart, "AudioRecorderError.failedToStart"),
-            (AudioRecorderError.microphoneBusy, "AudioRecorderError.microphoneBusy"),
+            (AudioRecorderError.microphoneBusy(status: 561_017_449),
+             "AudioRecorderError.microphoneBusy underlying=NSOSStatusErrorDomain 561017449"),
             (LocalTranscriberError.transcriptionFailed(secret), "LocalTranscriberError.transcriptionFailed"),
             (LocalTranscriberError.timedOut(stage: "model-load", message: secret),
              "LocalTranscriberError.timedOut stage=model-load reason=timeout"),

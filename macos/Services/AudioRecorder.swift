@@ -13,7 +13,8 @@ enum AudioRecorderError: LocalizedError {
     case failedToStart
     case recordingInterrupted
     case emptyRecording
-    case microphoneBusy
+    /// The OSStatus iOS returned when it refused the audio session.
+    case microphoneBusy(status: Int)
 
     var errorDescription: String? {
         switch self {
@@ -30,12 +31,24 @@ enum AudioRecorderError: LocalizedError {
         }
     }
 
-    /// iOS refuses the audio session while a call or another app holds the microphone:
-    /// '!pri' (insufficientPriority) and '!rec' (cannotStartRecording). Other errors pass unchanged.
+    /// iOS refuses the audio session while a call, Siri or another app holds the microphone.
+    /// On iOS the codes come from the SDK; macOS has no AVAudioSession, so its unit tests use the
+    /// same values as literals: '!pri' (insufficientPriority), '!rec' (cannotStartRecording), 'siri'.
+#if os(iOS)
+    static let busyStatusCodes: Set<Int> = Set([
+        AVAudioSession.ErrorCode.insufficientPriority,
+        .cannotStartRecording,
+        .siriIsRecording,
+    ].map(\.rawValue))
+#else
+    static let busyStatusCodes: Set<Int> = [0x2170_7269, 0x2172_6563, 0x7369_7269]
+#endif
+
+    /// Maps a busy-microphone OSStatus to `microphoneBusy`; other errors pass unchanged.
     static func sessionActivation(_ error: Error) -> Error {
         let ns = error as NSError
-        guard ns.domain == NSOSStatusErrorDomain, [0x2170_7269, 0x2172_6563].contains(ns.code) else { return error }
-        return AudioRecorderError.microphoneBusy
+        guard ns.domain == NSOSStatusErrorDomain, busyStatusCodes.contains(ns.code) else { return error }
+        return AudioRecorderError.microphoneBusy(status: ns.code)
     }
 }
 
@@ -572,20 +585,20 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
 #if os(iOS)
     private func configureAudioSession() throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(
-            .playAndRecord,
-            mode: .default,
-            // mixWithOthers: a video or music playing in another app keeps playing and no
-            // longer interrupts the recording; the microphone records it through the speaker.
-            // No allowBluetoothHFP: with it, earbuds switch to call mode (mono, low quality) as
-            // soon as the microphone opens. With A2DP only, their sound stays as it was and the
-            // device microphone records.
-            options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP]
-        )
         do {
+            try session.setCategory(
+                .playAndRecord,
+                mode: .default,
+                // mixWithOthers: a video or music playing in another app keeps playing and no
+                // longer interrupts the recording; the microphone records it through the speaker.
+                // No allowBluetoothHFP: with it, earbuds switch to call mode (mono, low quality) as
+                // soon as the microphone opens. With A2DP only, their sound stays as it was and the
+                // device microphone records.
+                options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP]
+            )
             try session.setActive(true, options: .notifyOthersOnDeactivation)
         } catch {
-            log.warning("[AudioRecorder] Audio session activation failed \(LogRedact.describe(error)) \(AudioRouteLog.session(session))")
+            log.warning("[AudioRecorder] Audio session setup failed \(LogRedact.describe(error)) \(AudioRouteLog.session(session))")
             throw AudioRecorderError.sessionActivation(error)
         }
     }

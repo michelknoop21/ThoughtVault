@@ -250,6 +250,11 @@ extension AudioRecorderError: LogCoded {
         case .microphoneBusy: return "microphoneBusy"
         }
     }
+
+    var logUnderlying: Error? {
+        guard case .microphoneBusy(let status) = self else { return nil }
+        return NSError(domain: NSOSStatusErrorDomain, code: status)
+    }
 }
 
 extension LocalTranscriberError: LogCoded {

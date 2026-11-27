@@ -5111,7 +5111,7 @@ dependencies = [
 
 [[package]]
 name = "thoughtvault"
-version = "1.0.355"
+version = "1.0.356"
 dependencies = [
  "chrono",
  "cpal",

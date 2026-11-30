@@ -1,4 +1,8 @@
-versie: 1.0.356
+versie: 1.0.358
+Vloeiende golf (macOS, eerst testen): neem een gesprek op en kijk naar de golf. De hoogte hoort vloeiend op en neer te gaan, zonder sprongen. De tijd hoort elke seconde door te lopen.
+
+YouTube via de AI-koppeling (macOS, eerst testen): zet AI-koppeling en Wijzigingen toestaan aan, stel een OpenRouter-sleutel in en geef je AI-programma de link van een korte publieke video. Je hoort een concepttranscript en een Nederlandse samenvatting met tijdcodes te krijgen.
+
 Microfoon bezet bij opname starten (iOS, eerst testen): laat je bellen en neem op. Open tijdens het gesprek ThoughtVault en tik op Opname starten. Je hoort de melding "De microfoon is bezet door een gesprek of een andere app. Rond dat af en probeer het opnieuw." te krijgen, niet een foutcode zoals 561017449. Hang op en tik opnieuw op Opname starten: de opname hoort gewoon te beginnen. Start daarna een opname en roep Siri aan: de opname hoort op Gepauzeerd te gaan en daarna verder te lopen.
 
 Geen crashmelding na een stop van buitenaf (eerst testen): sluit ThoughtVault geforceerd af (macOS: Activiteitenweergave > Stop geforceerd; Windows: Taakbeheer) terwijl er niets loopt, installeer of start daarna een andere versie en open de app. Er hoort geen melding "onverwacht gestopt" in Mijn meldingen te komen. Herhaal het tijdens een lopende transcriptie: dan hoort de melding wel te komen, ook als je intussen een andere versie hebt geinstalleerd.

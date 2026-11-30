@@ -37,6 +37,22 @@ final class AudioEnvelopeProcessorTests: XCTestCase {
         XCTAssertGreaterThan(phase(fps: 30), 5)
     }
 
+    func testWaveHeightMovesEveryFrameBetweenMeterSamples() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        let clock = WavePhaseClock()
+        var shown: [Float] = []
+        for frame in 0...12 {
+            let date = start.addingTimeInterval(Double(frame) / 60)
+            // A 20 Hz meter: the raw value holds for three frames, then jumps by 0.2.
+            clock.ease(to: date, levels: [Float(frame / 3) * 0.2], bands: [])
+            clock.advance(to: date, level: 0)
+            shown.append(clock.levels[0])
+        }
+        let steps = zip(shown.dropFirst(3), shown.dropFirst(4)).map { $1 - $0 }
+        XCTAssertTrue(steps.allSatisfy { $0 > 0.01 }, "Height froze between meter samples: \(steps)")
+        XCTAssertLessThan(steps.max() ?? 1, 0.15, "Height must not jump a full meter step in one frame")
+    }
+
     func testEqualPowerBetweenProbeFrequenciesRemainsVisibleAtDeviceSampleRates() {
         for rate in [16_000.0, 44_100.0, 48_000.0] {
             for frequency in [125.0, 250, 350, 500, 700, 1000, 1400, 2000, 2800, 4000, 6000] {

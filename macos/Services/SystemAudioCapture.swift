@@ -161,7 +161,9 @@ final class SystemAudioCapture {
             MainActor.assumeIsolated {
                 guard let self, let startDate = self.startDate else { return }
                 let pause = self.pausedAt.map { Date().timeIntervalSince($0) } ?? 0
-                self.duration = max(0, Date().timeIntervalSince(startDate) - self.accumulatedPauseDuration - pause)
+                // Every view shows whole seconds; publishing at 30 Hz re-evaluates the whole studio.
+                let elapsed = max(0, Date().timeIntervalSince(startDate) - self.accumulatedPauseDuration - pause)
+                if Int(elapsed) != Int(self.duration) { self.duration = elapsed }
                 if let lastMeterDate = self.lastMeterDate, Date().timeIntervalSince(lastMeterDate) > 0.15 {
                     let level = self.envelope.process(db: -120, dt: 1 / AudioEnvelopeConfig.publishRateHz)
                     self.audioLevels.removeFirst()

@@ -2,7 +2,7 @@
 
 Met de AI-koppeling kan een AI-programma op dezelfde computer je notities in ThoughtVault lezen en, als je dat toestaat, aanpassen. Het programma praat via het Model Context Protocol (MCP). Getest met Claude Code en Codex; Claude Desktop start de server op dezelfde manier.
 
-Er gaat niets via internet. De koppeling werkt alleen zolang ThoughtVault open is, ook als alleen het menubalkicoon (Mac) of systeemvakicoon (Windows) actief is. De ChatGPT-app kan niet met een server op je eigen computer praten en valt daarom buiten deze koppeling (DEC-079).
+De MCP-verbinding zelf blijft op je computer. Verwerking via OpenRouter stuurt de benodigde invoer naar OpenRouter. De koppeling werkt alleen zolang ThoughtVault open is, ook als alleen het menubalkicoon (Mac) of systeemvakicoon (Windows) actief is. De ChatGPT-app kan niet met een server op je eigen computer praten en valt daarom buiten deze koppeling (DEC-079).
 
 ## Aanzetten
 
@@ -68,6 +68,7 @@ Schrijven, alleen met **Wijzigingen toestaan**:
 | `add_glossary_term` | Term aan de woordenlijst toevoegen |
 | `regenerate_notule` | Notule opnieuw laten maken met de ingestelde AI-dienst |
 | `transcribe_recording` | Een opname uit de opnamelijst verwerken, alleen bij lokale verwerking en niet tijdens een lopende opname |
+| `transcribe_youtube` | Een publieke YouTube-video via de ingestelde OpenRouter-sleutel verwerken. Geeft een concept en samenvatting, met optionele opslag. Zie [YouTube naar ThoughtVault](MCP-YOUTUBE-PROEF.md). |
 
 Verwijderen, opnemen en instellingen of sleutels wijzigen kan niet via de koppeling.
 

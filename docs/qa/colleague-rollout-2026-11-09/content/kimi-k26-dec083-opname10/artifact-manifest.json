@@ -1,0 +1,37 @@
+[
+  {
+    "path": "opname10_ambigue_bron_numerieke_invulling-1.request.json",
+    "sha256": "cfbb38868659859b1ad997e0e0587eca8329a05b11692e0d9f2c0e41562e13e1",
+    "length": 1789
+  },
+  {
+    "path": "opname10_ambigue_bron_numerieke_invulling-1.response.json",
+    "sha256": "cbd3c1fd126621035d026af0774023dec7afffcfe90ecd1c845a19c1e6ff4d26",
+    "length": 6686
+  },
+  {
+    "path": "opname10_ambigue_bron_numerieke_invulling-1.response.txt",
+    "sha256": "ec3130306287d3de2be13b494f770cda2144cb4584e51e0b3ca642663e8e8431",
+    "length": 18
+  },
+  {
+    "path": "opname10_ambigue_bron_numerieke_invulling-2.request.json",
+    "sha256": "f61cb80ec398fb7b1776730964b21f61779cf5a737cad3e9b979405b1ba5350e",
+    "length": 5386
+  },
+  {
+    "path": "opname10_ambigue_bron_numerieke_invulling-2.response.json",
+    "sha256": "8204640f8a19fe9f0aa4d81f416afebafc97a76085eafd3963370a279cc1b70d",
+    "length": 65812
+  },
+  {
+    "path": "opname10_ambigue_bron_numerieke_invulling-2.response.txt",
+    "sha256": "dccc6732ed3f02a499d29f31338af43a8bf6f5a84a6f511d0a76e674f1678865",
+    "length": 1129
+  },
+  {
+    "path": "opname10_ambigue_bron_numerieke_invulling.result.json",
+    "sha256": "a03330fdc5b0f045642ac46d205b728d50f225d48f77f8ebca548b5a3d0bb1ed",
+    "length": 901
+  }
+]

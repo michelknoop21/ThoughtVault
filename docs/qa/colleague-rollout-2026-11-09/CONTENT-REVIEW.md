@@ -1,6 +1,6 @@
-# Inhoudsbeoordeling — serviceproef geslaagd, native acceptatie open
+# Inhoudsbeoordeling: serviceproef geslaagd, native acceptatie open
 
-## Actueel besluit — 9 november 12:37 CET
+## Actueel besluit: 9 november 12:37 CET
 
 **Taak 2 geslaagd binnen de serviceproef.** De gekozen route voor verdere native
 acceptatie is **Ollama Cloud, Kimi K2.6**. Alle negen werkelijke generatieantwoorden
@@ -134,3 +134,31 @@ drie verzoeken: geaccepteerd. De fixture `M3LiveContentGate.json` bevat voor
 Noorderlicht deze tweede opname en voor de andere twee de eerste. De eerste
 Noorderlicht-opname blijft als bewijs staan: het model keurt een inleidende zin
 soms af, en dat is hier één keer op twee gebeurd.
+
+## Nieuwe opnames na DEC-082 en DEC-083 (30 november 2026)
+
+`testWindowsResponsesReplayToTheSameVerdicts` faalde op `main`, 20 van de 20 keer.
+DEC-082 (`be52f278`) wijzigde de conceptprompt. Sinds DEC-083 (`af4dcdfc`) gaat de
+titel niet meer mee naar de inhoudscontrole. De opnames van 12 november hoorden nog
+bij de oude prompts. Een dry-run van de Windows-code op zes punten in de historie
+wees voor de drie vergaderingen precies deze twee commits aan.
+
+Opnieuw opgenomen met `scripts/qa/record-m3-windows-meetings.sh`, 13 verzoeken
+zonder herhalingen: [Waddenspoor](content/kimi-k26-dec083-waddenspoor/),
+[Noorderlicht](content/kimi-k26-dec083-noorderlicht/) en
+[Bibliotheek](content/kimi-k26-dec083-bibliotheek/) zijn geaccepteerd. Voor losse
+controles heeft het script nu de optie `--case`.
+[voorwaarde_wordt_opdracht](content/kimi-k26-dec083-voorwaarde/) en
+[Opname10](content/kimi-k26-dec083-opname10/) zijn afgewezen, zoals verwacht.
+
+Bij `voorwaarde_wordt_opdracht` vond de controle de ingebouwde fout (N18). Ze keurde
+ook de inleidende zin N2 af en noemde T1 en T2 ontbrekend, terwijl N2 die inhoud
+grotendeels bevat. De getoonde reden gaat daardoor over T1. De test eist alleen dat
+N18 wordt gevonden. Dit antwoord is dus minder zuiver dan de vorige opname.
+
+Het is niet zeker dat de tekst van Opname10 fictief is. De testgegevens noemen alle
+invoer fictief, maar `docs/qa/windows-pilot-2026-10-29.md` beschrijft de eerste minuut
+van een opname. Michel gaf op 30 november akkoord om deze tekst opnieuw te versturen.
+
+De testregels en verwachte uitkomsten zijn niet aangepast. Met de nieuwe opnames zijn
+alle 21 prompts van macOS gelijk aan die van Windows.

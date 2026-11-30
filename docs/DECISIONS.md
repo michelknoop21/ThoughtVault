@@ -87,7 +87,7 @@ Een letterlijke zin telt hier vanaf zes woorden. Van de 18 feiten van het schade
 2. De keuzelijst toont dan eerst de vaste modellen die op de lijst staan en daarna de rest op alfabet. Staat het gekozen model niet op de lijst van de sleutel, dan kiest de app het eerste model uit de lijst.
 3. Een gekozen OpenRouter-model (`vendor/model`) blijft staan zolang de lijst nog niet geladen is. Een model zonder `/`, bijvoorbeeld na overstappen van OpenAI, wordt het eerste vaste model.
 
-**Consequences:** Er geldt geen prijsgrens voor transcriptiemodellen, net als in DEC-074. Op Windows verschijnt de lijst van een nieuw ingevulde sleutel pas na opnieuw openen van de instelling; macOS laadt hem opnieuw na het opslaan van de sleutel.
+**Consequences:** Er geldt geen prijsgrens voor transcriptiemodellen, net als in DEC-074. Bijgewerkt op 30 november 2026: Windows laadt de notule- en transcriptiemodellen opnieuw zodra een sleutel wordt opgeslagen of verwijderd. De wizard laadt de notulemodellen ook bij een geplakte, nog niet opgeslagen sleutel, na een seconde zonder typen. Voor OpenAI en Anthropic haalt Windows nu ook de modellen van de sleutel op, met dezelfde filters en prijsgrens als macOS. Opgehaalde prijzen blijven een week bewaard, net als op macOS. Zo blijft een gekozen model ook na een herstart bruikbaar.
 
 ---
 

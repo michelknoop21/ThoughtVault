@@ -163,7 +163,7 @@ export function NotulenStep({ onBack, onDone }: { onBack: () => void; onDone: ()
 
     {modelField && <div className="onb-model">
       <h2>Kies een model</h2>
-      <CappedModelSelect provider={keyed!} label={`Model van ${name}`} value={settings[modelField]}
+      <CappedModelSelect provider={keyed!} typedKey={typed} label={`Model van ${name}`} value={settings[modelField]}
         onChange={model => settings.updateSettings({ [modelField]: model } as Partial<AppSettings>)} />
     </div>}
 

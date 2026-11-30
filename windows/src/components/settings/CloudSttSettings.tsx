@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CLOUD_STT_PRESETS, cloudSttChoices, cloudSttKeeps, type CloudSttProvider } from "../../types";
 import { useSettingsStore } from "../../stores/settingsStore";
+import { useCredentialRevision } from "../../services/credentialEvents";
 import { openRouterKeyModels } from "../../services/openRouterModels";
 import { SettingsField, CredentialField } from "./SettingsFields";
 
@@ -12,6 +13,7 @@ export function CloudSttSettings() {
   // OpenRouter limits transcription models per key; without its list only the presets would show.
   const [listed, setListed] = useState<string[]>([]);
   const choices = cloudSttChoices(provider, listed);
+  const revision = useCredentialRevision("openrouter_api_key");
   useEffect(() => {
     setListed([]);
     if (provider !== "openrouter") return;
@@ -23,7 +25,7 @@ export function CloudSttSettings() {
       if (models.length && !models.includes(model)) settings.updateSettings({ cloud_stt_model: cloudSttChoices("openrouter", models)[0] });
     });
     return () => { current = false; };
-  }, [provider]);
+  }, [provider, revision]);
 
   function selectProvider(id: CloudSttProvider) {
     const models = CLOUD_STT_PRESETS[id].models;

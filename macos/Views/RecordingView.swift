@@ -4,7 +4,7 @@
 //
 // Recording screen state and the pieces shared by both platform layouts
 // (RecordingView+Studio/+Inspector on macOS, RecordingView+iOS on iOS): banners,
-// YouTube section, processing and saved-recordings lists, and the reprocess sheet.
+// processing and saved-recordings lists, and the reprocess sheet.
 
 import SwiftUI
 import UniformTypeIdentifiers
@@ -28,9 +28,7 @@ struct RecordingView: View {
     @State var showProfileLoadError = false
     @State var showParticipantPicker = false
     @State var showImporter = false
-    @State var showYouTubeSection = false
     @State var showSavedRecordings = false
-    @AppStorage("preferOnDeviceTranscription") var preferOnDeviceTranscription = false
 
     // MARK: Body
 
@@ -83,157 +81,6 @@ struct RecordingView: View {
 #if os(macOS)
             .frame(minWidth: 360, idealWidth: 460, minHeight: 340, idealHeight: 440)
 #endif
-    }
-
-    // MARK: YouTube inline section
-
-    @ViewBuilder
-    var youtubeInlineSection: some View {
-        VStack(alignment: .leading, spacing: TS.Spacing.sm) {
-            // Google account connection status
-            if recordingVM.isGoogleConnected {
-                HStack(spacing: TS.Spacing.sm) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Color.statusSuccess)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Google verbonden")
-                            .font(TS.Font.footnoteSemibold)
-                            .foregroundStyle(Color.labelPrimary)
-                        if let email = recordingVM.googleUserEmail {
-                            Text(email)
-                                .font(TS.Font.caption)
-                                .foregroundStyle(Color.labelSecondary)
-                        }
-                    }
-                    Spacer()
-                    Button("Ontkoppel") {
-                        Task { await recordingVM.disconnectGoogle() }
-                    }
-                    .font(TS.Font.caption)
-                    .foregroundStyle(Color.labelSecondary)
-                }
-                .padding(TS.Spacing.sm)
-                .background {
-                    RoundedRectangle(cornerRadius: TS.Radius.sm, style: .continuous)
-                        .fill(Color.statusSuccess.opacity(0.08))
-                }
-            } else {
-                Button {
-                    Task { await recordingVM.connectGoogle() }
-                } label: {
-                    HStack(spacing: TS.Spacing.sm) {
-                        Image(systemName: "person.badge.key.fill")
-                            .foregroundStyle(Color.brandPrimary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Verbind Google Account")
-                                .font(TS.Font.footnoteSemibold)
-                                .foregroundStyle(Color.labelPrimary)
-                            Text("Nodig voor YouTube transcriptie")
-                                .font(TS.Font.caption)
-                                .foregroundStyle(Color.labelSecondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Color.labelTertiary)
-                    }
-                    .padding(TS.Spacing.sm)
-                    .background {
-                        RoundedRectangle(cornerRadius: TS.Radius.sm, style: .continuous)
-                            .fill(Color.surfaceSecondary)
-                    }
-                }
-                .buttonStyle(.plain)
-
-                if let error = recordingVM.googleAuthError {
-                    Text(error)
-                        .font(TS.Font.caption)
-                        .foregroundStyle(Color.brandOrange)
-                }
-            }
-
-            // URL input
-            TextField("Plak een YouTube URL...", text: Binding(
-                get: { recordingVM.youtubeURL },
-                set: { recordingVM.youtubeURL = $0 }
-            ))
-            .textFieldStyle(.plain)
-            .font(TS.Font.body)
-            .padding(.horizontal, TS.Spacing.sm + 2)
-            .padding(.vertical, TS.Spacing.sm + 2)
-            .background {
-                RoundedRectangle(cornerRadius: TS.Radius.sm, style: .continuous)
-                    .fill(Color.surfaceSecondary)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: TS.Radius.sm, style: .continuous)
-                    .stroke(Color.borderPrimary.opacity(0.5), lineWidth: 1)
-            }
-
-            if let error = recordingVM.youtubeError {
-                HStack(spacing: TS.Spacing.xs) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(Color.brandOrange)
-                    Text(error)
-                        .font(TS.Font.caption)
-                        .foregroundStyle(Color.labelSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if recordingVM.captionsNotAvailable {
-                HStack(spacing: TS.Spacing.xs) {
-                    Image(systemName: "info.circle.fill")
-                        .foregroundStyle(Color.brandOrange)
-                    Text("Geen ondertiteling beschikbaar. Video wordt gedownload en getranscribeerd via Whisper (dit kan enkele minuten duren).")
-                        .font(TS.Font.caption)
-                        .foregroundStyle(Color.labelSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            Button {
-                Task { await recordingVM.submitYouTubeURL() }
-            } label: {
-                HStack(spacing: TS.Spacing.sm) {
-                    if recordingVM.isSubmittingYouTube {
-                        ProgressView()
-                            .scaleEffect(0.7)
-                            .tint(.white)
-                    }
-                    Text(recordingVM.isSubmittingYouTube ? "Bezig..." : "Transcriberen")
-                        .font(TS.Font.bodySemibold)
-                }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, TS.Spacing.sm + 2)
-                .background {
-                    RoundedRectangle(cornerRadius: TS.Radius.sm, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.brandPrimary, Color.brandPrimary.opacity(0.85)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .shadow(color: Color.brandPrimary.opacity(0.30), radius: 8, y: 3)
-                }
-            }
-            .buttonStyle(.plain)
-            .disabled(
-                recordingVM.youtubeURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || recordingVM.isSubmittingYouTube
-            )
-            .opacity(
-                recordingVM.youtubeURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || recordingVM.isSubmittingYouTube ? 0.5 : 1.0
-            )
-        }
-        .padding(TS.Spacing.md)
-        .background {
-            RoundedRectangle(cornerRadius: TS.Radius.md, style: .continuous)
-                .fill(Color.surfaceSecondary.opacity(0.5))
-        }
     }
 
     // MARK: Unified bottom bar (processing + saved recordings side by side)
@@ -367,38 +214,6 @@ struct RecordingView: View {
         .padding(TS.Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .vaultPanel(radius: TS.Radius.md)
-    }
-
-    // MARK: Offline status banner
-
-    @ViewBuilder
-    var offlineStatusBanner: some View {
-        if let message = recordingVM.offlineStatusMessage {
-            HStack(spacing: TS.Spacing.sm) {
-                Image(systemName: "wifi.slash")
-                    .foregroundStyle(Color.brandOrange)
-                Text(message)
-                    .font(TS.Font.footnote)
-                    .foregroundStyle(Color.labelSecondary)
-                Spacer()
-                Button {
-                    recordingVM.offlineStatusMessage = nil
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Color.brandOrange.opacity(0.6))
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(TS.Spacing.sm)
-            .background {
-                RoundedRectangle(cornerRadius: TS.Radius.sm, style: .continuous)
-                    .fill(Color.brandOrange.opacity(0.08))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: TS.Radius.sm, style: .continuous)
-                            .stroke(Color.brandOrange.opacity(0.25), lineWidth: 1)
-                    }
-            }
-        }
     }
 
     // MARK: Error banner

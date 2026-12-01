@@ -149,12 +149,6 @@ extension RecordingView {
             .frame(minWidth: 640, minHeight: 420)
             .sheet(item: $selectedReprocessRecording) { reprocessSheet(for: $0) }
         }
-        .sheet(isPresented: $showYouTubeSection) {
-            studioSheet(title: "YouTube-video", isPresented: $showYouTubeSection) {
-                youtubeInlineSection.padding(TS.Spacing.lg)
-            }
-            .frame(width: 520)
-        }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.audio, .audiovisualContent, .movie, .mpeg4Movie], allowsMultipleSelection: false) { result in
             if case .success(let urls) = result, let url = urls.first {
                 Task { await recordingVM.importAudioFile(url) }
@@ -199,17 +193,9 @@ extension RecordingView {
         }
     }
 
-    /// True when the line explains why there is no live text, rather than showing it.
-    private var listenIsStatus: Bool {
-        recordingVM.recordingState == .recording && recordingVM.liveDisplayText.isEmpty
-            && recordingVM.liveTranscriptionStatusText != nil
-    }
-
     private var listenText: String {
         switch recordingVM.recordingState {
-        case .recording:
-            let text = recordingVM.liveDisplayText
-            return text.isEmpty ? (recordingVM.liveTranscriptionStatusText ?? "Ik luister...") : text
+        case .recording: return "Ik luister..."
         case .paused: return "Opname is gepauzeerd"
         case .preparing, .stopping: return "Even geduld..."
         default: return "Klaar"
@@ -264,7 +250,6 @@ extension RecordingView {
                     .position(x: axis, y: m.listenY)
 
                 VStack(spacing: TS.Spacing.sm) {
-                    offlineStatusBanner
                     audioMixFallbackBanner
                     errorBanner
                 }
@@ -366,8 +351,7 @@ extension RecordingView {
             }
             Text(listenText)
                 .font(.system(size: 14))
-                // A status line ("live tekst staat uit") must not read like transcript text.
-                .foregroundStyle(listenIsStatus ? StudioColor.text3.opacity(0.8) : Color(red: 0.682, green: 0.698, blue: 0.800))
+                .foregroundStyle(Color(red: 0.682, green: 0.698, blue: 0.800))
                 .lineLimit(1)
                 .truncationMode(.head)
         }
@@ -475,7 +459,7 @@ extension RecordingView {
                 sourceMenu(tier: tier)
                 profileMenu(tier: tier)
             }
-            if !recordingVM.isLocalMode { onDeviceTranscriptionControl(tier: tier) } else { Spacer(minLength: 0) }
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, tier == .regular ? 19 : 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -564,12 +548,10 @@ extension RecordingView {
                         }
                     }
                 }
-                Divider()
-                Toggle("Premium model: betere kwaliteit, langzamer", isOn: Bindable(recordingVM).usePremium)
             }
         } label: {
             controlGroup(icon: "waveform", label: "Opnameprofiel",
-                         value: (recordingVM.selectedProfile?.name ?? "Geen profiel") + (recordingVM.usePremium ? " · Premium" : ""),
+                         value: recordingVM.selectedProfile?.name ?? "Geen profiel",
                          tier: tier)
         }
         .menuStyle(.button)
@@ -587,38 +569,5 @@ extension RecordingView {
         if recordingVM.availableProfiles.isEmpty { showProfileLoadError = true }
     }
 
-    /// The existing "Transcriptie op apparaat" setting (same key as SettingsView).
-    /// It is read when a recording starts, so it is fixed while one runs.
-    private func onDeviceTranscriptionControl(tier: StudioLayout.Tier) -> some View {
-        HStack(spacing: 0) {
-            if tier != .medium {
-                iconCircle("captions.bubble")
-                    .padding(.trailing, tier == .regular ? 18 : 6)
-                    .help("Live transcriptie")
-            }
-            if tier != .narrow {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Live transcriptie").font(.system(size: 13)).foregroundStyle(StudioColor.text3)
-                    if recordingVM.onDeviceTranscriptionAvailable {
-                        Text(preferOnDeviceTranscription ? "Aan" : "Uit")
-                            .font(.system(size: 14.5))
-                            .foregroundStyle(preferOnDeviceTranscription ? StudioColor.liveText : StudioColor.text3)
-                    } else {
-                        Text("Niet beschikbaar").font(.system(size: 14.5)).foregroundStyle(StudioColor.text3)
-                    }
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-            }
-            Spacer(minLength: tier == .narrow ? 0 : 8)
-            if recordingVM.onDeviceTranscriptionAvailable {
-                Toggle("Live transcriptie (transcriptie op apparaat)", isOn: $preferOnDeviceTranscription)
-                    .toggleStyle(StudioSwitchStyle())
-                    .labelsHidden()
-                    .disabled(studioIsLive || recordingVM.recordingState == .preparing)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
 }
 #endif

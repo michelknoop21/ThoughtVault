@@ -112,7 +112,6 @@ final class SupportViewModelTests: XCTestCase {
     func testStageFromPreviousStatus() {
         XCTAssertEqual(SupportViewModel.stage(afterFailureOf: .generatingLocal), .notule)
         XCTAssertEqual(SupportViewModel.stage(afterFailureOf: .transcribing), .transcriberen)
-        XCTAssertEqual(SupportViewModel.stage(afterFailureOf: .uploading), .transcriberen)
     }
 
     @MainActor func testRecordingErrorTransitionReportsOnce() {
@@ -230,9 +229,6 @@ final class SupportViewModelTests: XCTestCase {
         vm.recordingState = .error("Kon het audiobestand niet importeren.")
         XCTAssertEqual(vm.lastFailureDiagnostic, FailureDiagnostic(code: "import-failed", descriptor: "none"))
         vm.recordingState = .idle
-        vm.recordingFailed(APIError.httpError(422, "PRIVATE-INHOUD", nil))
-        XCTAssertEqual(vm.lastFailureDiagnostic?.descriptor, "APIError.httpError http=422")
-        XCTAssertEqual(vm.lastFailureDiagnostic?.code, LogRedact.mask("PRIVATE-INHOUD"))
         let task = TranscriptTask(taskId: UUID().uuidString, status: .transcribing)
         vm.addTask(task)
         vm.updateTask(task.id, status: .error, errorMessage: "Geannuleerd door gebruiker.", failure: CancellationError())
@@ -316,22 +312,6 @@ final class SupportViewModelTests: XCTestCase {
         vm.updateTask(task.id, status: .generatingLocal)
         XCTAssertEqual(vm.activeTasks.first?.status, .error)
     }
-    @MainActor func testSSEErrorReportsOnceAndPreservesTaskPayload() {
-        let vm = RecordingViewModel()
-        let task = TranscriptTask(taskId: UUID().uuidString, status: .generatingLocal)
-        vm.addTask(task)
-        var stages: [SupportStage] = []
-        vm.onFailure = { stage, _ in stages.append(stage) }
-        var updated = task
-        updated.status = .error
-        updated.errorMessage = "Notule mislukt"
-        updated.rawTranscription = "LOCAL-TRANSCRIPT"
-        vm.handleSSEEvent(updated)
-        vm.handleSSEEvent(updated)
-        XCTAssertEqual(stages, [.notule])
-        XCTAssertEqual(vm.activeTasks.first?.rawTranscription, "LOCAL-TRANSCRIPT")
-    }
-
     @MainActor func testMarkAllReadRefreshesServerStateIncludingNewReplies() async {
         let (vm, _, defaults, session, directory, suite) = fixture()
         defer { cleanup(defaults, session, directory, suite) }
@@ -441,73 +421,10 @@ final class SupportViewModelTests: XCTestCase {
     }
 
     func testTypedRemoteErrorsKeepLocalAdviceAndUseSafeSupportText() {
-        let error = APIError.httpError(422, "PRIVATE-TRANSCRIPT", "INVALID_REQUEST")
-        XCTAssertEqual(error.localizedDescription, "PRIVATE-TRANSCRIPT")
-        XCTAssertEqual(error.errorCode, "INVALID_REQUEST")
-        XCTAssertEqual(RecordingViewModel.supportFailureMessage(error), "Serverfout (HTTP 422).")
         let generation = LLMError.generationFailed("PRIVATE-TRANSCRIPT")
         XCTAssertTrue(generation.localizedDescription.contains("PRIVATE-TRANSCRIPT"))
         XCTAssertEqual(RecordingViewModel.supportFailureMessage(generation), "Generatie mislukt.")
         XCTAssertEqual(RecordingViewModel.supportFailureMessage(LLMError.serverError(429)), LLMError.serverError(429).localizedDescription)
-    }
-
-    @MainActor func testSSEFailureDoesNotReportRemoteBody() {
-        let vm = RecordingViewModel()
-        let task = TranscriptTask(taskId: UUID().uuidString, status: .generatingLocal)
-        vm.addTask(task)
-        var reported: String?
-        vm.onFailure = { _, message in reported = message }
-        var updated = task
-        updated.status = .error
-        updated.errorMessage = "PRIVATE-TRANSCRIPT"
-        vm.handleSSEEvent(updated)
-        XCTAssertEqual(reported, "Verwerking op de server mislukt.")
-        XCTAssertEqual(vm.activeTasks.first?.errorMessage, "PRIVATE-TRANSCRIPT")
-    }
-
-
-    @MainActor func testRecordingAPIFailurePreservesLocalErrorAndReportsSafeMetadataOnce() {
-        let vm = RecordingViewModel()
-        let error = APIError.httpError(422, "Ongeldige transcriptie: PRIVATE-INHOUD", "INVALID_TRANSCRIPT")
-        var calls: [(SupportStage, String)] = []
-        vm.onFailure = { calls.append(($0, $1)) }
-        // The same helper is used by the uploadTranscriptionText catch.
-        vm.recordingFailed(error)
-        vm.recordingFailed(error)
-        XCTAssertEqual(vm.recordingState, .error(error.localizedDescription))
-        XCTAssertEqual(error.errorCode, "INVALID_TRANSCRIPT")
-        XCTAssertEqual(calls.count, 1)
-        XCTAssertEqual(calls.first?.0, .opnemen)
-        XCTAssertEqual(calls.first?.1, "Serverfout (HTTP 422).")
-        XCTAssertFalse(calls.first?.1.contains("PRIVATE-INHOUD") ?? true)
-        XCTAssertNil(vm.recordingFailureSupportMessage)
-        // A later ordinary transition must not reuse the transient override.
-        vm.recordingState = .error("Kon het audiobestand niet importeren.")
-        XCTAssertEqual(calls.last?.1, "Kon het audiobestand niet importeren.")
-    }
-
-    @MainActor func testCancelledOnDeviceUploadDoesNotReportFailure() {
-        let vm = RecordingViewModel()
-        var calls = 0
-        vm.onFailure = { _, _ in calls += 1 }
-        vm.recordingState = .uploading
-        vm.recordingFailed(APIError.httpError(422, "PRIVATE-INHOUD", nil), cancelled: true)
-        XCTAssertEqual(vm.recordingState, .idle)
-        XCTAssertEqual(calls, 0)
-        XCTAssertNil(vm.recordingFailureSupportMessage)
-    }
-
-    @MainActor func testRecordingDecoderFailureDoesNotReportResponseText() {
-        let vm = RecordingViewModel()
-        var reported: String?
-        vm.onFailure = { _, message in reported = message }
-        let underlying = NSError(domain: "decoder", code: 1,
-                                 userInfo: [NSLocalizedDescriptionKey: "PRIVATE-INHOUD"])
-        let error = APIError.decodingError(underlying)
-        vm.recordingFailed(error)
-        XCTAssertEqual(vm.recordingState, .error(error.localizedDescription))
-        XCTAssertTrue(error.localizedDescription.contains("PRIVATE-INHOUD"))
-        XCTAssertEqual(reported, "Fout bij verwerken van serverrespons.")
     }
 
     @MainActor func testThreadSnapshotsKeepIndependentCentersAndRejectLateRequests() {

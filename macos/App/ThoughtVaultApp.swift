@@ -37,9 +37,7 @@ struct TestHostApp: App {
 struct ThoughtVaultApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var supportVM = SupportViewModel()
-    @State private var authVM = AuthViewModel()
     @State private var recordingVM = RecordingViewModel()
-    @State private var tasksVM = TasksViewModel()
     @State private var updateCheckService = UpdateCheckService()
     let calendarService = CalendarService.shared
     let permissionManager = PermissionManager.shared
@@ -62,9 +60,7 @@ struct ThoughtVaultApp: App {
             RootView()
                 // ThoughtVault is a dark-first brand; the design system ships dark-only.
                 .preferredColorScheme(.dark)
-                .environment(authVM)
                 .environment(recordingVM)
-                .environment(tasksVM)
                 .environment(updateCheckService)
                 .environment(supportVM)
                 .environment(calendarService)
@@ -119,10 +115,8 @@ struct ThoughtVaultApp: App {
                     let recovered = RecordingRecovery.recoverOrphans(recordingVM.audioRecorder.getOrphanedRecordings(excluding: [activeSystemAudio]))
                     if !recovered.isEmpty { recordingVM.loadSavedRecordings() }
                     AudioRecorder.cleanupOldRecordings(
-                        protecting: recordingVM.offlineQueue.queuedAudioURLs,
                         knownRecordingNames: Set(LocalTranscriptStore.shared.allRecords().map(\.filename))
                     )
-                    await recordingVM.processQueueOnStartupIfNeeded()
                     MeetingNotificationService.shared.setup()
                     await MeetingNotificationService.shared.requestPermission()
                     #if os(macOS)
@@ -179,18 +173,14 @@ struct ThoughtVaultApp: App {
                 .preferredColorScheme(.dark)
                 .environment(supportVM)
                 .environment(updateCheckService)
-                .environment(authVM)
                 .environment(recordingVM)
-                .environment(tasksVM)
                 .environment(calendarService)
                 .environment(permissionManager)
         }
 
         MenuBarExtra {
             MenuBarContentView()
-                .environment(authVM)
                 .environment(recordingVM)
-                .environment(tasksVM)
                 .environment(calendarService)
                 .environment(permissionManager)
         } label: {
@@ -245,7 +235,7 @@ struct RootView: View {
         .frame(minWidth: 900, minHeight: 600)
         .onChange(of: recordingVM.recordingState) { _, newState in
             switch newState {
-            case .recording, .paused, .preparing, .stopping, .uploading:
+            case .recording, .paused, .preparing, .stopping:
                 FloatingWidgetController.shared.show(recordingVM: recordingVM)
             case .idle, .error:
                 FloatingWidgetController.shared.hide()

@@ -15,11 +15,10 @@ struct ProfileSelectionSheet: View {
     let mode: TranscriptDetailView.ProfileSheetMode
     /// The local record being regenerated; nil hides the detail level (cloud records, retranscribe).
     var record: TranscriptRecord? = nil
-    /// Profile, premium toggle, optimize audio, retranscribe, and the chosen detail level
+    /// Profile, optimize audio, retranscribe, and the chosen detail level
     /// (nil: the profile has no level, none was offered, or the recording is retranscribed).
-    let onSelect: (Profile, Bool, Bool, Bool, NotuleDetailLevel?) -> Void
+    let onSelect: (Profile, Bool, Bool, NotuleDetailLevel?) -> Void
 
-    @State private var usePremium = false
     @State private var optimizeAudio = false
     @State private var transcribeAudio = false
     @State private var selectedId: String?
@@ -84,20 +83,6 @@ struct ProfileSelectionSheet: View {
                         Text("Detailniveau")
                     }
                 }
-
-                Section {
-                    Toggle(isOn: $usePremium) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Premium model")
-                                .font(TS.Font.bodyMedium)
-                                .foregroundStyle(Color.labelPrimary)
-                            Text("Claude: betere kwaliteit, langzamer")
-                                .font(TS.Font.caption)
-                                .foregroundStyle(Color.labelSecondary)
-                        }
-                    }
-                    .tint(Color.brandPrimary)
-                }
             }
             .navigationTitle(
                 mode == .regenerate
@@ -137,7 +122,7 @@ struct ProfileSelectionSheet: View {
     private var retranscribing: Bool { RecordingFeatures.enabled && transcribeAudio }
 
     private func confirm(_ profile: Profile, level: NotuleDetailLevel?) {
-        onSelect(profile, usePremium, transcribeAudio && optimizeAudio, retranscribing, retranscribing ? nil : level)
+        onSelect(profile, transcribeAudio && optimizeAudio, retranscribing, retranscribing ? nil : level)
     }
 
     /// Selects `profile` and preselects its level by the regenerate rule (DEC-073).

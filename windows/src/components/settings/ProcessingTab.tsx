@@ -47,7 +47,7 @@ export function ProcessingTab() {
   const [modelsRefresh, setModelsRefresh] = useState(0);
   const ollamaCloud = isOllamaCloudURL(settings.ollama_url);
   useEffect(() => {
-    if (settings.processing_mode !== "local" || settings.notulen_provider !== "ollama") return;
+    if (settings.notulen_provider !== "ollama") return;
     let active = true;
     setOllamaModels([]);
     setOllamaModelsError("");
@@ -60,7 +60,7 @@ export function ProcessingTab() {
         .finally(() => { if (active) setOllamaModelsLoading(false); });
     }, 350);
     return () => { active = false; clearTimeout(timer); };
-  }, [settings.processing_mode, settings.notulen_provider, settings.ollama_url, modelsRefresh]);
+  }, [settings.notulen_provider, settings.ollama_url, modelsRefresh]);
 
   // Local Whisper model state
   const [modelExists, setModelExists] = useState<boolean | null>(null);
@@ -81,8 +81,8 @@ export function ProcessingTab() {
   }, [settings.whisper_model]);
 
   useEffect(() => {
-    if (settings.processing_mode === "local") checkModel();
-  }, [settings.processing_mode, checkModel]);
+    checkModel();
+  }, [checkModel]);
 
   useEffect(() => {
     let disposed = false;
@@ -133,42 +133,22 @@ export function ProcessingTab() {
       <header className="settings-section-header"><div><h2>Verwerking</h2><p>Stel in hoe ThoughtVault gesprekken transcribeert en notulen genereert.</p></div></header>
       <section className="northstar-card setup-card"><header><div><small>Snelle setup</small><h3>Aanbevolen instellingen voor jouw pc</h3><p>Op basis van je systeem. Je kunt alles daarna nog aanpassen.</p></div>
         <button className="btn btn-accent" disabled={downloading} onClick={() => {
-          settings.updateSettings({ processing_mode: "local", transcription_engine: "whisper", whisper_model: advice.model ?? settings.whisper_model, notulen_provider: settings.notulen_provider === "cloud" ? "ollama" : settings.notulen_provider });
+          settings.updateSettings({ transcription_engine: "whisper", whisper_model: advice.model ?? settings.whisper_model });
         }}>Toepassen</button></header>
         <div className="setup-choices"><div><Laptop24Regular /><span><small>Transcriptie</small><strong>Lokaal op deze pc</strong><span>{advice.name}</span></span></div><div><DocumentText24Regular /><span><small>Notulen</small><strong>{settings.notulen_provider === "openrouter" ? "OpenRouter" : settings.notulen_provider === "openai" ? "OpenAI" : settings.notulen_provider === "anthropic" ? "Claude" : settings.notulen_provider === "lm-studio" ? "LM Studio" : "Ollama"}</strong><span>{settings.notulen_provider === "openrouter" || settings.notulen_provider === "openai" || settings.notulen_provider === "anthropic" ? "Eigen API-sleutel · aparte kosten" : "Controleer je eigen server"}</span></span></div></div>
         <button className="studio-link" onClick={() => setSetupDetails(!setupDetails)}>Bekijk details {setupDetails ? "↑" : "→"}</button>{setupDetails && <p>{advice.reason} Toepassen wijzigt de instellingen; download daarna het gekozen transcriptiemodel. Een bestaande API-provider blijft geselecteerd.</p>}
       </section>
-          {/* Verwerking — local vs cloud, mirrors macOS processingMode */}
           <div className="settings-group">
             <header className="card-head"><span className="card-icon"><Laptop24Regular /></span><div><h3>Transcriptie</h3><p>Zet audio om naar tekst.</p></div></header>
-            <div className="choice-cards" role="radiogroup" aria-label="Verwerkingsmodus">
-              {([
-                ["local", "Lokaal", settings.transcription_engine === "cloud_api" ? "Transcriptie via je eigen cloud-API; kies apart de aanbieder voor notulen" : "Audio blijft op deze pc; kies apart de aanbieder voor notulen"],
-                ["cloud", "Cloud", "Transcriptie en notulen via de bestaande server"],
-              ] as const).map(([mode, name, desc]) => <button key={mode} role="radio" aria-checked={settings.processing_mode === mode}
-                className={settings.processing_mode === mode ? "selected" : ""}
-                onClick={() => {
-                  // Switching to local with the cloud provider still selected
-                  // would fail at notule generation, so move it to OpenRouter.
-                  const patch: Partial<typeof settings> = { processing_mode: mode };
-                  if (mode === "local" && settings.notulen_provider === "cloud") {
-                    patch.notulen_provider = "openrouter";
-                  }
-                  settings.updateSettings(patch);
-                }}><strong>{name}</strong><span>{desc}</span></button>)}
+            <div className="action-row" role="group" aria-label="Transcriptie-engine" style={{ margin: "0 20px 12px" }}>
+              {([["whisper", "Op deze pc"], ["cloud_api", "Cloud-API"]] as const).map(([engine, name]) =>
+                <button key={engine} aria-pressed={settings.transcription_engine === engine}
+                  className={`btn btn-sm ${settings.transcription_engine === engine ? "btn-accent" : "btn-secondary"}`}
+                  onClick={() => settings.updateSettings({ transcription_engine: engine })}>{name}</button>)}
             </div>
+            {settings.transcription_engine === "cloud_api" && <CloudSttSettings />}
 
-            {settings.processing_mode === "local" && (
-              <div className="action-row" role="group" aria-label="Transcriptie-engine" style={{ margin: "0 20px 12px" }}>
-                {([["whisper", "Op deze pc"], ["cloud_api", "Cloud-API"]] as const).map(([engine, name]) =>
-                  <button key={engine} aria-pressed={settings.transcription_engine === engine}
-                    className={`btn btn-sm ${settings.transcription_engine === engine ? "btn-accent" : "btn-secondary"}`}
-                    onClick={() => settings.updateSettings({ transcription_engine: engine })}>{name}</button>)}
-              </div>
-            )}
-            {settings.processing_mode === "local" && settings.transcription_engine === "cloud_api" && <CloudSttSettings />}
-
-            {settings.processing_mode === "local" && settings.transcription_engine !== "cloud_api" && (
+            {settings.transcription_engine !== "cloud_api" && (
               <>
                 <div style={{ padding: "0 20px 4px" }}>
                   <SettingsField label="Transcriptiemodel">
@@ -240,27 +220,24 @@ export function ProcessingTab() {
               ["openrouter", "OpenRouter", "Eigen API-sleutel, veel modellen"], ["openai", "OpenAI", "Eigen API-sleutel"], ["anthropic", "Claude", "Eigen Anthropic API-sleutel"],
               ["ollama", "Ollama", "Lokaal of cloud"], ["lm-studio", "LM Studio", "Lokale of eigen server"],
             ] as const).map(([id, name, subtitle]) => <button key={id} className={settings.notulen_provider === id ? "selected" : ""}
-              aria-pressed={settings.notulen_provider === id} disabled={settings.processing_mode === "cloud"}
+              aria-pressed={settings.notulen_provider === id}
               onClick={() => settings.updateSettings({ notulen_provider: id })}><strong>{name}</strong><span>{subtitle}</span></button>)}
               <button disabled title="Apple Intelligence is alleen beschikbaar op ondersteunde Apple-apparaten"><strong>Apple Intelligence</strong><span>Niet beschikbaar op Windows</span></button>
             </div>
-            {settings.processing_mode === "cloud" && <p className="settings-desc" style={{ padding: "12px 20px" }}>ThoughtVault Cloud maakt transcriptie en notulen op de server. Kies lokale transcriptie om een eigen notulenaanbieder te gebruiken.</p>}
-            {settings.processing_mode === "local" && (
-              <div style={{ padding: "12px 20px 4px" }}>
-                <SettingsField label="Terugval bij fout">
-                  <select aria-label="Terugval bij fout" className="select" style={{ width: "100%" }} value={settings.notulen_fallback_provider}
-                    onChange={(e) => settings.updateSettings({ notulen_fallback_provider: e.target.value as typeof settings.notulen_fallback_provider })}>
-                    <option value="">Geen</option>
-                    {([["openrouter", "OpenRouter"], ["openai", "OpenAI"], ["anthropic", "Claude"], ["ollama", "Ollama"], ["lm-studio", "LM Studio"]] as const)
-                      .filter(([id]) => id !== settings.notulen_provider)
-                      .map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                  </select>
-                  <p className="settings-desc">Als de gekozen aanbieder een fout geeft, probeert ThoughtVault het één keer met deze aanbieder en het model dat daar al is ingesteld. Bij een terugval naar OpenRouter, OpenAI of Claude gaat het transcript naar die aanbieder.</p>
-                </SettingsField>
-              </div>
-            )}
+            <div style={{ padding: "12px 20px 4px" }}>
+              <SettingsField label="Terugval bij fout">
+                <select aria-label="Terugval bij fout" className="select" style={{ width: "100%" }} value={settings.notulen_fallback_provider}
+                  onChange={(e) => settings.updateSettings({ notulen_fallback_provider: e.target.value as typeof settings.notulen_fallback_provider })}>
+                  <option value="">Geen</option>
+                  {([["openrouter", "OpenRouter"], ["openai", "OpenAI"], ["anthropic", "Claude"], ["ollama", "Ollama"], ["lm-studio", "LM Studio"]] as const)
+                    .filter(([id]) => id !== settings.notulen_provider)
+                    .map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+                <p className="settings-desc">Als de gekozen aanbieder een fout geeft, probeert ThoughtVault het één keer met deze aanbieder en het model dat daar al is ingesteld. Bij een terugval naar OpenRouter, OpenAI of Claude gaat het transcript naar die aanbieder.</p>
+              </SettingsField>
+            </div>
 
-            {settings.processing_mode === "local" && settings.notulen_provider === "ollama" && (
+            {settings.notulen_provider === "ollama" && (
               <>
                 <div className="action-row" role="group" aria-label="Ollama locatie" style={{ margin: "0 20px 12px" }}>
                   <button aria-pressed={!ollamaCloud} className={`btn btn-sm ${!ollamaCloud ? "btn-accent" : "btn-secondary"}`} onClick={() => settings.updateSettings({ ollama_url: OLLAMA_LOCAL_URL, ollama_model: "" })}>Lokaal</button>
@@ -305,7 +282,7 @@ export function ProcessingTab() {
               </>
             )}
 
-            {settings.processing_mode === "local" && settings.notulen_provider === "lm-studio" && (
+            {settings.notulen_provider === "lm-studio" && (
               <>
                 <div style={{ padding: "0 20px 4px" }}>
                   <SettingsField label="LM Studio URL">
@@ -331,7 +308,7 @@ export function ProcessingTab() {
               </>
             )}
 
-            {settings.processing_mode === "local" && settings.notulen_provider === "openrouter" && (
+            {settings.notulen_provider === "openrouter" && (
               <div style={{ padding: "0 20px 12px" }}>
                 <p className="settings-desc">Het transcript wordt naar OpenRouter gestuurd. De kosten lopen via je eigen account.</p>
                 <SettingsField label="Model">
@@ -342,8 +319,7 @@ export function ProcessingTab() {
               </div>
             )}
 
-            {settings.processing_mode === "local" &&
-              (settings.notulen_provider === "openai" || settings.notulen_provider === "anthropic") && (
+            {(settings.notulen_provider === "openai" || settings.notulen_provider === "anthropic") && (
               <div style={{ padding: "0 20px 12px" }}>
                 <p className="settings-desc">Dit gebruikt je eigen API-sleutel met aparte API-kosten. Je ChatGPT- of Claude-abonnement wordt hiervoor niet gebruikt.</p>
                 <SettingsField label="Model">
@@ -362,9 +338,9 @@ export function ProcessingTab() {
     <PersonalCorrections /></div><aside className="processing-side">
       <section className="northstar-card"><h3>Jouw pc</h3>{specs ? <dl className="system-specs"><div><dt>Processor</dt><dd>{specs.cpu || "Onbekend"}</dd></div><div><dt>Architectuur</dt><dd>{specs.architecture}</dd></div><div><dt>Geheugen</dt><dd>{specs.memory_gb} GB</dd></div><div><dt>Processorkernen</dt><dd>{specs.threads} threads</dd></div>{specs.free_storage_gb !== null && <div><dt>Opslag vrij</dt><dd>{specs.free_storage_gb} GB</dd></div>}<div><dt>Systeem</dt><dd>{specs.os_version}</dd></div></dl> : <p>{specError || "Systeemgegevens ophalen…"}</p>}</section>
       <section className="northstar-card"><h3>Aanbevolen model</h3><h4>{advice.name}</h4><p>{advice.reason}</p><p>Lokale transcriptie · CPU-verwerking</p>{advice.model && <p>{WHISPER_MODELS.find(m => m.id === advice.model)?.size} · CPU-verwerking</p>}
-        {advice.model && <button className="btn btn-secondary" disabled={downloading} onClick={() => settings.updateSettings({ processing_mode: "local", transcription_engine: "whisper", whisper_model: advice.model ?? settings.whisper_model })}>Gebruik dit model</button>}<p>Downloadstatus en modelkeuze staan bij Transcriptie.</p>
+        {advice.model && <button className="btn btn-secondary" disabled={downloading} onClick={() => settings.updateSettings({ transcription_engine: "whisper", whisper_model: advice.model ?? settings.whisper_model })}>Gebruik dit model</button>}<p>Downloadstatus en modelkeuze staan bij Transcriptie.</p>
       </section>
       <UsageCard />
-      <section className="northstar-card"><h3>Privacy & gegevens</h3><h4>Transcriptie</h4><p>{settings.processing_mode !== "local" ? "Audio wordt naar de ThoughtVault-server geüpload." : settings.transcription_engine === "cloud_api" ? `Audio gaat naar ${settings.cloud_stt_provider === "custom" ? "het opgegeven adres" : CLOUD_STT_PRESETS[settings.cloud_stt_provider].label} voor transcriptie.` : "Audio wordt op deze pc omgezet naar tekst."}</p><h4>Notulen</h4><p>{settings.processing_mode === "cloud" ? "Transcript en notulen worden op de ThoughtVault-server verwerkt." : settings.notulen_provider === "openrouter" ? "Het transcript wordt naar OpenRouter gestuurd. De kosten lopen via je eigen account." : settings.notulen_provider === "openai" ? "Het transcript wordt naar OpenAI gestuurd. Dit kost apart API-tegoed." : settings.notulen_provider === "anthropic" ? "Het transcript wordt naar Anthropic gestuurd. Dit kost apart API-tegoed." : "Het transcript wordt naar je ingestelde Ollama- of LM Studio-server gestuurd. Bij een externe server verlaat het deze pc."}</p><p>API-sleutels worden uitsluitend in Windows Credential Manager bewaard.</p></section>
+      <section className="northstar-card"><h3>Privacy & gegevens</h3><h4>Transcriptie</h4><p>{settings.transcription_engine === "cloud_api" ? `Audio gaat naar ${settings.cloud_stt_provider === "custom" ? "het opgegeven adres" : CLOUD_STT_PRESETS[settings.cloud_stt_provider].label} voor transcriptie.` : "Audio wordt op deze pc omgezet naar tekst."}</p><h4>Notulen</h4><p>{settings.notulen_provider === "openrouter" ? "Het transcript wordt naar OpenRouter gestuurd. De kosten lopen via je eigen account." : settings.notulen_provider === "openai" ? "Het transcript wordt naar OpenAI gestuurd. Dit kost apart API-tegoed." : settings.notulen_provider === "anthropic" ? "Het transcript wordt naar Anthropic gestuurd. Dit kost apart API-tegoed." : "Het transcript wordt naar je ingestelde Ollama- of LM Studio-server gestuurd. Bij een externe server verlaat het deze pc."}</p><p>API-sleutels worden uitsluitend in Windows Credential Manager bewaard.</p></section>
     </aside></div>;
 }

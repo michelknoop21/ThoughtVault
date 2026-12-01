@@ -156,7 +156,7 @@ extension NotulenProvider {
 
     var costKind: CostKind {
         switch self {
-        case .ollama, .lmStudio, .appleIntelligence, .cloud: return .onDevice
+        case .ollama, .lmStudio, .appleIntelligence: return .onDevice
         case .ollamaCloud: return .subscription
         case .openAI, .anthropic, .openAICompatible, .openRouter: return .metered
         }

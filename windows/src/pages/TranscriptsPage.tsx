@@ -17,7 +17,7 @@ import {
   Add24Regular,
 } from "../components/ui/StudioIcons";
 import { useTranscriptsStore } from "../stores/transcriptsStore";
-import { useLocalTranscriptsStore, isLocalId } from "../stores/localTranscriptsStore";
+import { useLocalTranscriptsStore } from "../stores/localTranscriptsStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useProfilesStore } from "../stores/profilesStore";
 import { useRecordingStore } from "../stores/recordingStore";
@@ -29,9 +29,6 @@ import { prepareNotuleHtml } from "../services/notulePresentation";
 import { saveTextExport } from "../services/textExport";
 import { hasUsableNotule, hasUsableTranscription } from "../services/notuleValidation";
 import { extractTitle } from "../services/titleExtractor";
-import { api } from "../services/api";
-import { createSSEClient } from "../services/sse";
-import { persistNotesSection } from "../services/uploadAndTrack";
 import { exportToObsidian, importFromObsidian, acknowledgeObsidianImport, ObsidianBrokenError } from "../services/obsidian";
 import { htmlToMarkdown, htmlToPlainText } from "../utils/htmlToMarkdown";
 import { useToast } from "../components/ui/InfoBar";
@@ -61,7 +58,7 @@ export function TranscriptsPage() {
   const {
     transcripts, selectedId, searchQuery, selectedTags,
     setTranscripts, updateTranscript, deleteTranscript,
-    setSelectedId, setSearchQuery, setSelectedTags, setIsLoading,
+    setSelectedId, setSearchQuery, setSelectedTags,
   } = useTranscriptsStore();
   const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
   const [mergeIDs, setMergeIDs] = useState<string[] | null>(null);
@@ -83,30 +80,9 @@ export function TranscriptsPage() {
     if (!(error instanceof ObsidianBrokenError)) toast.show(error instanceof Error ? error.message : fallback, "error");
   };
   const isLoading = useTranscriptsStore((s) => s.isLoading);
-  const lastLoadRef = useRef<number>(0);
 
-  const refreshTranscripts = useCallback(async () => {
-    lastLoadRef.current = Date.now();
-    setIsLoading(true);
-    // Locally generated transcripts always show, even with no server/login.
-    const local = useLocalTranscriptsStore.getState().items;
-    try {
-      if (useSettingsStore.getState().processing_mode === "local") {
-        setTranscripts(local);
-        return;
-      }
-      const data = await api.getTranscripts();
-      setTranscripts([...local, ...data]);
-    } catch (err) {
-      setTranscripts(local);
-      // In local mode there is no backend, so a failed fetch is expected.
-      if (useSettingsStore.getState().processing_mode !== "local") {
-        const msg = err instanceof Error ? err.message : "Laden mislukt";
-        toast.show("Documenten laden mislukt: " + msg, "error");
-      }
-    } finally {
-      setIsLoading(false);
-    }
+  const refreshTranscripts = useCallback(() => {
+    setTranscripts(useLocalTranscriptsStore.getState().items);
   }, []);
 
   useEffect(() => {
@@ -116,32 +92,12 @@ export function TranscriptsPage() {
   }, []);
 
   useEffect(() => {
-    setTranscripts([...localItems, ...useTranscriptsStore.getState().transcripts.filter(t => !isLocalId(t.id))]);
+    setTranscripts(localItems);
   }, [localItems]);
-
-  // Auto-refresh on focus (debounced)
-  useEffect(() => {
-    function handleFocus() {
-      if (Date.now() - lastLoadRef.current > 10_000) refreshTranscripts();
-    }
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
-  }, [refreshTranscripts]);
 
   // --- Select & load detail ---
   async function selectAndLoadDetail(id: string) {
     setSelectedId(id);
-    // Local records carry full detail already — nothing to fetch.
-    if (isLocalId(id)) return;
-    try {
-      const detail = await api.getTranscript(id);
-      updateTranscript(id, {
-        notule_html: detail.notule_html,
-        raw_transcription: detail.raw_transcription,
-        duration_seconds: detail.duration_seconds,
-        profile_name: detail.profile_name,
-      });
-    } catch { /* listing data still shown */ }
   }
 
   // --- Context menu ---
@@ -155,11 +111,7 @@ export function TranscriptsPage() {
   // --- Delete ---
   async function handleDelete(transcript: Transcript) {
     try {
-      if (isLocalId(transcript.id)) {
-        await useLocalTranscriptsStore.getState().remove(transcript.id);
-      } else {
-        await api.deleteTranscript(transcript.id);
-      }
+      await useLocalTranscriptsStore.getState().remove(transcript.id);
       deleteTranscript(transcript.id);
       toast.show("Verwijderd", "success");
     } catch (err) {
@@ -176,11 +128,8 @@ export function TranscriptsPage() {
   async function handleBulkDelete(ids: string[]): Promise<boolean> {
     const what = ids.length === 1 ? "1 notule wordt" : `${ids.length} notulen worden`;
     if (!await confirm(`${what} definitief verwijderd.`, "Notulen verwijderen", "Verwijderen")) return false;
-    const localIds = ids.filter(isLocalId);
-    const serverIds = ids.filter((id) => !isLocalId(id));
     try {
-      for (const id of localIds) await useLocalTranscriptsStore.getState().remove(id);
-      if (serverIds.length) await api.bulkDeleteTranscripts(serverIds);
+      for (const id of ids) await useLocalTranscriptsStore.getState().remove(id);
       ids.forEach((id) => deleteTranscript(id));
       toast.show(`${ids.length} items verwijderd`, "success");
       return true;
@@ -193,13 +142,8 @@ export function TranscriptsPage() {
   // --- Title update ---
   async function handleUpdateTitle(id: string, title: string) {
     try {
-      if (isLocalId(id)) {
-        await useLocalTranscriptsStore.getState().update(id, { title });
-        updateTranscript(id, { title });
-        return;
-      }
-      const updated = await api.updateTranscript(id, { title });
-      updateTranscript(id, { title: updated.title || title });
+      await useLocalTranscriptsStore.getState().update(id, { title });
+      updateTranscript(id, { title });
     } catch {
       toast.show("Titel opslaan mislukt", "error");
       throw new Error("Titel opslaan mislukt");
@@ -211,21 +155,7 @@ export function TranscriptsPage() {
   async function handleSaveNotule(id: string, html: string, syncObsidian = true, transcription?: string, title?: string) {
     const patch = { ...(title === undefined ? {} : { title }), notule_html: html, has_notes: !!html.trim(), ...(transcription === undefined ? {} : { raw_transcription: transcription }) };
     try {
-      if (isLocalId(id)) {
-        await useLocalTranscriptsStore.getState().update(id, patch);
-        updateTranscript(id, patch);
-        toast.show("Notule opgeslagen", "success");
-        const settings = useSettingsStore.getState();
-        if (syncObsidian && settings.obsidian_enabled) {
-          const saved = useTranscriptsStore.getState().transcripts.find((item) => item.id === id);
-          if (saved) void exportToObsidian(saved, settings).catch((error) =>
-            obsidianToast(error, "Obsidian-sync mislukt"));
-        }
-        return;
-      }
-      await api.updateNotuleHTML(id, html);
-      if (title !== undefined) await api.updateTranscript(id, { title });
-      if (transcription !== undefined) await api.updateTranscription(id, transcription);
+      await useLocalTranscriptsStore.getState().update(id, patch);
       updateTranscript(id, patch);
       toast.show("Notule opgeslagen", "success");
       const settings = useSettingsStore.getState();
@@ -241,14 +171,14 @@ export function TranscriptsPage() {
   }
 
   // --- Regenerate ---
-  // DEC-073: local transcripts get a detail level, preselected by the regenerate rule; the server takes none.
+  // DEC-073: a regenerated notule gets a detail level, preselected by the regenerate rule.
   function regenerateLevelFor(transcript: Transcript, profileId: string): NotuleDetailLevel {
     const profile = useProfilesStore.getState().profiles.find((p) => p.id === profileId);
     return profile ? regenerateDetailLevel(transcript, enrichProfile(profile), useSettingsStore.getState().profile_detail_levels) : "volledig";
   }
-  function showRegenerateLevel(transcript: Transcript, profileId: string): boolean {
+  function showRegenerateLevel(profileId: string): boolean {
     const profile = useProfilesStore.getState().profiles.find((p) => p.id === profileId);
-    return isLocalId(transcript.id) && !!profile && !!enrichProfile(profile).detail_level;
+    return !!profile && !!enrichProfile(profile).detail_level;
   }
   function requestRegenerate(transcript: Transcript) {
     const profiles = useProfilesStore.getState().profiles;
@@ -281,103 +211,58 @@ export function TranscriptsPage() {
     tasks.addBackgroundTask({ task_id: taskId, status: "generating", progress: 10,
       mode: "microphone", profile_id: profileId, extracted_title: transcript.title,
       created_at: new Date().toISOString(), message: `Notulen met ${profile.name}` });
-    // Local records: re-run the on-device LLM over the stored transcription.
-    if (isLocalId(transcript.id)) {
-      let transcription = transcript.raw_transcription ?? "";
-      if (!hasUsableTranscription(transcription)) {
-        tasks.updateBackgroundTask(taskId, { status: "failed", error_message: "Geen bruikbare transcriptie beschikbaar" });
-        toast.show("Geen bruikbare transcriptie beschikbaar", "error");
-        return;
-      }
-      setRegeneratingId(transcript.id);
-      const detailLevel = chosenLevel
-        ?? regenerateDetailLevel(transcript, enrichProfile(profile), useSettingsStore.getState().profile_detail_levels);
-      try {
-        if (!transcript.merge_sources) transcription = await LLMService.correctTranscription(transcription, profile.id, transcript.id);
-        if (transcription !== transcript.raw_transcription) {
-          await useLocalTranscriptsStore.getState().update(transcript.id, { raw_transcription: transcription });
-          updateTranscript(transcript.id, { raw_transcription: transcription });
-        }
-        const meter = new UsageMeter();
-        const generatedHTML = await LLMService.generateNotulen(transcription, profile,
-          () => tasks.updateBackgroundTask(taskId, { progress: 60 }), [], "",
-          step => tasks.updateBackgroundTask(taskId, { message: stepLabel(step) }), meter, !!transcript.merge_sources, undefined, detailLevel);
-        if (!hasUsableNotule(generatedHTML)) throw new Error("Geen bruikbare notule gegenereerd");
-        const html = exportWithOwnNotes(generatedHTML, transcript.quick_note || getTranscriptQuickNote(transcript.id), true);
-        const title = getTranscriptIdentity(transcript.id)?.title ? transcript.title : (extractTitle(html) || transcript.title);
-        const finished = { notule_html: html, notule_usage: meter.usageFor(transcription, html), detail_level: detailLevel, has_notes: true, title, profile_name: profile.name, profile_id: profile.id,
-          notule_draft_html: "", notule_review_reason: "", updated_at: new Date().toISOString() };
-        await useLocalTranscriptsStore.getState().update(transcript.id, finished);
-        updateTranscript(transcript.id, finished);
-        runInBackground(transcript.id, transcription, [], profile.id, profile.name);
-        tasks.updateBackgroundTask(taskId, { status: "completed", progress: 100 });
-        const settings = useSettingsStore.getState();
-        if (settings.obsidian_enabled) {
-          const saved = useLocalTranscriptsStore.getState().items.find((item) => item.id === transcript.id);
-          if (saved) void exportToObsidian(saved, settings).catch((error) =>
-            obsidianToast(error, "Obsidian-sync mislukt"));
-        }
-        toast.show("Notule opnieuw gegenereerd", "success");
-      } catch (error) {
-        let message = error instanceof Error ? error.message : "Regenereren mislukt";
-        if (error instanceof NotuleReviewError) {
-          try {
-            const patch = { notule_draft_html: error.draftHtml, notule_review_reason: message, updated_at: new Date().toISOString() };
-            await useLocalTranscriptsStore.getState().update(transcript.id, patch);
-            updateTranscript(transcript.id, patch);
-            message += ". Het concept is apart bewaard voor beoordeling; de bestaande notule is behouden.";
-          } catch {
-            message += ". Het concept kon niet worden bewaard; de bestaande notule is behouden.";
-          }
-        }
-        tasks.updateBackgroundTask(taskId, { status: "failed", error_message: message });
-        toast.show("Regenereren mislukt", "error");
-      } finally {
-        setRegeneratingId(null);
-      }
+    // Re-run the LLM over the stored transcription.
+    let transcription = transcript.raw_transcription ?? "";
+    if (!hasUsableTranscription(transcription)) {
+      tasks.updateBackgroundTask(taskId, { status: "failed", error_message: "Geen bruikbare transcriptie beschikbaar" });
+      toast.show("Geen bruikbare transcriptie beschikbaar", "error");
       return;
     }
     setRegeneratingId(transcript.id);
+    const detailLevel = chosenLevel
+      ?? regenerateDetailLevel(transcript, enrichProfile(profile), useSettingsStore.getState().profile_detail_levels);
     try {
-      const { task_id } = await api.regenerateNotule(transcript.id, profileId);
-      const sseClient = createSSEClient(api.getStreamUrl(task_id));
-      let finalStatus: string | undefined;
-      sseClient.connect(
-        (update) => {
-          finalStatus = update.status;
-          tasks.updateBackgroundTask(taskId, { status: update.status, progress: update.progress });
-          if (update.notule_html) updateTranscript(transcript.id, { notule_html: update.notule_html });
-          if (update.extracted_title) updateTranscript(transcript.id, { title: update.extracted_title });
-        },
-        () => { tasks.updateBackgroundTask(taskId, { status: "failed", error_message: "Verbinding met server verloren" }); setRegeneratingId(null); toast.show("Regenereren mislukt", "error"); },
-        async () => {
-          if (finalStatus === "failed" || finalStatus === "cancelled" || finalStatus === "error") {
-            setRegeneratingId(null);
-            toast.show("Regenereren mislukt", "error");
-            return;
-          }
-          tasks.updateBackgroundTask(taskId, { status: "completed", progress: 100 });
-          setRegeneratingId(null);
-          setTimeout(async () => {
-            try {
-              const updated = await api.getTranscript(transcript.id);
-              // The server wiped the Notities section when it regenerated.
-              if (updated.notule_html) updated.notule_html = await persistNotesSection(transcript.task_id ?? transcript.id, updated.notule_html, profileId);
-              updateTranscript(transcript.id, { title: updated.title, notule_html: updated.notule_html, profile_id: profileId, profile_name: profile?.name ?? updated.profile_name });
-              const settings = useSettingsStore.getState();
-              if (settings.obsidian_enabled && updated.notule_html) {
-                void exportToObsidian(updated, settings).catch((error) => obsidianToast(error, "Obsidian-sync mislukt"));
-              }
-            } catch (error) {
-              toast.show(error instanceof Error ? error.message : "Notule ophalen mislukt", "error");
-            }
-          }, 8000);
-        }
-      );
+      if (!transcript.merge_sources) transcription = await LLMService.correctTranscription(transcription, profile.id, transcript.id);
+      if (transcription !== transcript.raw_transcription) {
+        await useLocalTranscriptsStore.getState().update(transcript.id, { raw_transcription: transcription });
+        updateTranscript(transcript.id, { raw_transcription: transcription });
+      }
+      const meter = new UsageMeter();
+      const generatedHTML = await LLMService.generateNotulen(transcription, profile,
+        () => tasks.updateBackgroundTask(taskId, { progress: 60 }), [], "",
+        step => tasks.updateBackgroundTask(taskId, { message: stepLabel(step) }), meter, !!transcript.merge_sources, undefined, detailLevel);
+      if (!hasUsableNotule(generatedHTML)) throw new Error("Geen bruikbare notule gegenereerd");
+      const html = exportWithOwnNotes(generatedHTML, transcript.quick_note || getTranscriptQuickNote(transcript.id), true);
+      const title = getTranscriptIdentity(transcript.id)?.title ? transcript.title : (extractTitle(html) || transcript.title);
+      const finished = { notule_html: html, notule_usage: meter.usageFor(transcription, html), detail_level: detailLevel, has_notes: true, title, profile_name: profile.name, profile_id: profile.id,
+        notule_draft_html: "", notule_review_reason: "", updated_at: new Date().toISOString() };
+      await useLocalTranscriptsStore.getState().update(transcript.id, finished);
+      updateTranscript(transcript.id, finished);
+      runInBackground(transcript.id, transcription, [], profile.id, profile.name);
+      tasks.updateBackgroundTask(taskId, { status: "completed", progress: 100 });
+      const settings = useSettingsStore.getState();
+      if (settings.obsidian_enabled) {
+        const saved = useLocalTranscriptsStore.getState().items.find((item) => item.id === transcript.id);
+        if (saved) void exportToObsidian(saved, settings).catch((error) =>
+          obsidianToast(error, "Obsidian-sync mislukt"));
+      }
+      toast.show("Notule opnieuw gegenereerd", "success");
     } catch (error) {
-      tasks.updateBackgroundTask(taskId, { status: "failed", error_message: error instanceof Error ? error.message : "Regenereren mislukt" });
-      setRegeneratingId(null);
+      let message = error instanceof Error ? error.message : "Regenereren mislukt";
+      if (error instanceof NotuleReviewError) {
+        try {
+          const patch = { notule_draft_html: error.draftHtml, notule_review_reason: message, updated_at: new Date().toISOString() };
+          await useLocalTranscriptsStore.getState().update(transcript.id, patch);
+          updateTranscript(transcript.id, patch);
+          message += ". Het concept is apart bewaard voor beoordeling; de bestaande notule is behouden.";
+        } catch {
+          message += ". Het concept kon niet worden bewaard; de bestaande notule is behouden.";
+        }
+      }
+      tasks.updateBackgroundTask(taskId, { status: "failed", error_message: message });
       toast.show("Regenereren mislukt", "error");
+    } finally {
+      setRegeneratingId(null);
     }
   }
 
@@ -521,15 +406,7 @@ export function TranscriptsPage() {
   async function openTagsDialog(transcriptId: string) {
     setTagsDialogId(transcriptId);
     setNewTagInput("");
-    if (isLocalId(transcriptId)) {
-      setAvailableTags(Array.from(new Set(transcripts.flatMap((t) => t.tags))));
-      return;
-    }
-    try {
-      setAvailableTags(await api.getAllTags());
-    } catch {
-      setAvailableTags(Array.from(new Set(transcripts.flatMap((t) => t.tags))));
-    }
+    setAvailableTags(Array.from(new Set(transcripts.flatMap((t) => t.tags))));
   }
 
   async function handleAddTag(transcriptId: string, tag: string) {
@@ -538,11 +415,7 @@ export function TranscriptsPage() {
     try {
       const t = transcripts.find((t) => t.id === transcriptId);
       if (t && !t.tags.includes(trimmed)) {
-        if (isLocalId(transcriptId)) {
-          await useLocalTranscriptsStore.getState().update(transcriptId, { tags: [...t.tags, trimmed] });
-        } else {
-          await api.updateTranscriptTags(transcriptId, [trimmed], []);
-        }
+        await useLocalTranscriptsStore.getState().update(transcriptId, { tags: [...t.tags, trimmed] });
         updateTranscript(transcriptId, { tags: [...t.tags, trimmed] });
       }
       setNewTagInput("");
@@ -556,11 +429,7 @@ export function TranscriptsPage() {
       const t = transcripts.find((t) => t.id === transcriptId);
       if (t) {
         const tags = t.tags.filter((x) => x !== tag);
-        if (isLocalId(transcriptId)) {
-          await useLocalTranscriptsStore.getState().update(transcriptId, { tags });
-        } else {
-          await api.updateTranscriptTags(transcriptId, [], [tag]);
-        }
+        await useLocalTranscriptsStore.getState().update(transcriptId, { tags });
         updateTranscript(transcriptId, { tags });
       }
     } catch {
@@ -708,11 +577,11 @@ export function TranscriptsPage() {
             {useProfilesStore.getState().profiles.map((profile) =>
               <option key={profile.id} value={profile.id}>{profile.name}</option>)}
           </select>
-          {showRegenerateLevel(regenerateTarget, regenerateProfileId) && <DetailLevelPicker value={regenerateLevel} onChange={setRegenerateLevel} />}
+          {showRegenerateLevel(regenerateProfileId) && <DetailLevelPicker value={regenerateLevel} onChange={setRegenerateLevel} />}
           <div className="flex-row gap-8" style={{ justifyContent: "flex-end", marginTop: 16 }}>
             <button className="btn" onClick={() => setRegenerateTarget(null)}>Annuleren</button>
             <button className="btn btn-accent" onClick={() => void handleRegenerate(regenerateTarget, regenerateProfileId,
-              showRegenerateLevel(regenerateTarget, regenerateProfileId) ? regenerateLevel : undefined)}>Regenereren</button>
+              showRegenerateLevel(regenerateProfileId) ? regenerateLevel : undefined)}>Regenereren</button>
           </div>
         </div>
       </DesktopDialog>}

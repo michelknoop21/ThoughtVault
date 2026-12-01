@@ -28,14 +28,12 @@ extension SettingsView {
     }
 
     func setupApplied(_ advice: ProcessingAdvisor.TranscriptionAdvice) -> Bool {
-        isLocalProcessing
-            && localTranscriber == LocalTranscriberEngine.whisperKit.rawValue
+        localTranscriber == LocalTranscriberEngine.whisperKit.rawValue
             && whisperModel == advice.variant
             && activeLocalProvider == recommendedProvider
     }
 
     func applySetup(_ advice: ProcessingAdvisor.TranscriptionAdvice) {
-        processingMode = ProcessingMode.local.rawValue
         localTranscriber = LocalTranscriberEngine.whisperKit.rawValue
         whisperModel = advice.variant
         notulenProvider = recommendedProvider.rawValue
@@ -198,7 +196,6 @@ extension SettingsView {
             case .openAI, .anthropic, .openRouter:
                 HostedProviderConfig(provider: activeLocalProvider, onKeyChange: { hostedKeyRevision += 1 }).id(activeLocalProvider)
             case .ollamaCloud, .openAICompatible: CloudProviderConfig(provider: activeLocalProvider).id(activeLocalProvider)
-            case .cloud:                       EmptyView()
             }
         }
         .padding(16)

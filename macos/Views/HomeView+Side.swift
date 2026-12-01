@@ -57,7 +57,7 @@ extension HomeView {
     private func agendaCard(minHeight: CGFloat = 0) -> some View {
         let calendar = CalendarService.shared
         let meetings = Array(calendar.upcomingMeetings.filter { Calendar.current.isDateInToday($0.date) }.prefix(4))
-        let connected = calendar.hasCalendarAccess || calendar.isMicrosoftConnected
+        let connected = calendar.hasCalendarAccess
         return sideCard(minHeight: minHeight) {
             VStack(alignment: .leading, spacing: 0) {
                 sideTitle("Vandaag")
@@ -69,11 +69,7 @@ extension HomeView {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 16)
                     Button {
-                        if calendar.activeProvider == .apple {
-                            Task { await calendar.requestAccess() }
-                        } else {
-                            onOpenSettings?()
-                        }
+                        Task { await calendar.requestAccess() }
                     } label: {
                         Text("Agenda koppelen")
                             .font(.system(size: 13.5, weight: .medium))
@@ -105,7 +101,7 @@ extension HomeView {
             .padding(.bottom, 20)
         }
         .task {
-            if calendar.hasCalendarAccess || calendar.isMicrosoftConnected {
+            if calendar.hasCalendarAccess {
                 await calendar.fetchUpcomingMeetings()
             }
         }

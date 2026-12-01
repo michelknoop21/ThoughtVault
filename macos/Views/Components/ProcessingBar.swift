@@ -30,10 +30,9 @@ private struct ProcessingBarItem: View {
     @Environment(RecordingViewModel.self) private var recordingVM
     let task: TranscriptTask
 
-    private var isUploading: Bool { task.status == .uploading }
     private var isFailed: Bool { task.status == .error }
     private var isCompleted: Bool { task.status == .completed }
-    private var isProcessing: Bool { !isUploading && !isFailed && !isCompleted }
+    private var isProcessing: Bool { !isFailed && !isCompleted }
     private var isLocalProcessing: Bool { task.status == .transcribing || task.status == .generatingLocal }
 
     var body: some View {
@@ -69,8 +68,8 @@ private struct ProcessingBarItem: View {
 
             // Progress percentage — show actual task.progress for local processing,
             // not the static enum value.
-            if isUploading || isLocalProcessing {
-                let pct = Int((isUploading ? task.progress : task.progress) * 100)
+            if isLocalProcessing {
+                let pct = Int(task.progress * 100)
                 Text("\(pct)%")
                     .font(TS.Font.microBold)
                     .foregroundStyle(statusColor)
@@ -110,17 +109,6 @@ private struct ProcessingBarItem: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Verwijder mislukte taak")
-            } else if isUploading {
-                Button {
-                    recordingVM.cancelUpload(task.id)
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14))
-                        .foregroundStyle(Color.labelTertiary)
-                }
-                .buttonStyle(.plain)
-                .help("Upload annuleren")
-                .accessibilityLabel("Upload annuleren")
             } else if isLocalProcessing {
                 Button {
                     recordingVM.cancelLocalProcessing(task.taskId)
@@ -142,9 +130,9 @@ private struct ProcessingBarItem: View {
                     .fill(statusColor.opacity(0.06))
 
                 // Progress track — use actual task.progress for local processing
-                if isUploading || isProcessing {
+                if isProcessing {
                     GeometryReader { geo in
-                        let normalizedProgress = isUploading ? task.progress : (isLocalProcessing ? task.progress : task.status.progress)
+                        let normalizedProgress = isLocalProcessing ? task.progress : task.status.progress
                         RoundedRectangle(cornerRadius: TS.Radius.xs, style: .continuous)
                             .fill(statusColor.opacity(0.12))
                             .frame(width: geo.size.width * normalizedProgress)
@@ -179,7 +167,6 @@ private struct ProcessingBarItem: View {
     private var statusColor: Color {
         if isFailed { return Color.statusError }
         if isCompleted { return Color.statusSuccess }
-        if isUploading { return Color.brandSecondary }
         return Color.brandPrimary
     }
 }

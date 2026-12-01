@@ -21,8 +21,7 @@ type RecordingPhase =
   | "preparing"
   | "recording"
   | "paused"
-  | "stopping"
-  | "uploading";
+  | "stopping";
 
 interface RecordingState {
   phase: RecordingPhase;
@@ -38,14 +37,13 @@ interface RecordingState {
   processOnStop: boolean;
   setQuickNote: (note: string) => void;
   autoStart: boolean;
-  minimizeOnAutoStart: boolean;
 
   // Timestamp-based timer: survives navigation between pages
   recordingStartedAt: number | null; // Date.now() when recording started
   pausedAt: number | null; // Date.now() when paused
   pausedDuration: number; // accumulated ms spent paused
 
-  // Background processing: tasks that are uploading/processing while user can start new recordings
+  // Background processing: tasks that are processing while user can start new recordings
   backgroundTasks: TranscriptTask[];
 
   // Calendar event attendee emails set when recording starts from a calendar event.
@@ -58,14 +56,6 @@ interface RecordingState {
 
   // Profile selection — persisted in store so global recording handler can access it
   selectedProfileId: string;
-  usePremium: boolean;
-
-  // YouTube transcription
-  isYouTubeEnabled: boolean;
-  youtubeURL: string;
-  isSubmittingYouTube: boolean;
-  youtubeError: string | null;
-  youtubeProfileId: string;
 
   setMode: (mode: RecordingMode) => void;
   setPhase: (phase: RecordingPhase) => void;
@@ -74,7 +64,6 @@ interface RecordingState {
   setElapsedSeconds: (seconds: number) => void;
   setFilePath: (path: string | null) => void;
   setAutoStart: (value: boolean) => void;
-  setMinimizeOnAutoStart: (value: boolean) => void;
   startTimer: () => void;
   pauseTimer: () => void;
   resumeTimer: () => void;
@@ -86,12 +75,6 @@ interface RecordingState {
   clearPendingSeedAttendees: () => void;
   setSelectedParticipantIds: (ids: string[]) => void;
   setSelectedProfileId: (id: string) => void;
-  setUsePremium: (value: boolean) => void;
-  setYouTubeEnabled: (enabled: boolean) => void;
-  setYouTubeURL: (url: string) => void;
-  setSubmittingYouTube: (submitting: boolean) => void;
-  setYouTubeError: (error: string | null) => void;
-  setYouTubeProfileId: (id: string) => void;
   reset: () => void;
 }
 
@@ -113,20 +96,13 @@ export const useRecordingStore = create<RecordingState>()((set, get) => ({
     if ((phase === "recording" || phase === "paused") && filePath) saveQuickNoteDraft(filePath, quickNote);
   },
   autoStart: false,
-  minimizeOnAutoStart: false,
   recordingStartedAt: null,
   pausedAt: null,
   pausedDuration: 0,
   pendingSeedAttendees: [],
   selectedParticipantIds: [],
   selectedProfileId: "",
-  usePremium: false,
   backgroundTasks: [],
-  isYouTubeEnabled: false,
-  youtubeURL: "",
-  isSubmittingYouTube: false,
-  youtubeError: null,
-  youtubeProfileId: "",
   setMode: (mode) => set({ mode }),
   setPhase: (phase) => set({ phase }),
   setCurrentTask: (task) => set({ currentTask: task }),
@@ -134,7 +110,6 @@ export const useRecordingStore = create<RecordingState>()((set, get) => ({
   setElapsedSeconds: (seconds) => set({ elapsedSeconds: seconds }),
   setFilePath: (path) => set({ filePath: path }),
   setAutoStart: (value) => set({ autoStart: value }),
-  setMinimizeOnAutoStart: (value) => set({ minimizeOnAutoStart: value }),
   startTimer: () =>
     set({ recordingStartedAt: Date.now(), pausedAt: null, pausedDuration: 0 }),
   pauseTimer: () =>
@@ -158,7 +133,6 @@ export const useRecordingStore = create<RecordingState>()((set, get) => ({
         t.task_id === taskId ? { ...t, ...update, ...(diagnostic ? { error_message: diagnostic.shown } : {}) } : t
       ),
     }));
-    if (update.task_id && update.task_id !== taskId) useTaskHistory.getState().rekey(taskId, update.task_id);
     const updated = get().backgroundTasks.find(task => task.task_id === (update.task_id || taskId));
     if (updated) useTaskHistory.getState().track(updated);
     if (!previous || !update.status || update.status === previous.status) return;
@@ -187,12 +161,6 @@ export const useRecordingStore = create<RecordingState>()((set, get) => ({
   clearPendingSeedAttendees: () => set({ pendingSeedAttendees: [] }),
   setSelectedParticipantIds: (ids) => set({ selectedParticipantIds: ids }),
   setSelectedProfileId: (id) => set({ selectedProfileId: id }),
-  setUsePremium: (value) => set({ usePremium: value }),
-  setYouTubeEnabled: (enabled) => set({ isYouTubeEnabled: enabled }),
-  setYouTubeURL: (url) => set({ youtubeURL: url }),
-  setSubmittingYouTube: (submitting) => set({ isSubmittingYouTube: submitting }),
-  setYouTubeError: (error) => set({ youtubeError: error }),
-  setYouTubeProfileId: (id) => set({ youtubeProfileId: id }),
   reset: () =>
     set({
       phase: "idle",
@@ -206,7 +174,6 @@ export const useRecordingStore = create<RecordingState>()((set, get) => ({
       activeMeeting: null,
       processOnStop: true,
       autoStart: false,
-      minimizeOnAutoStart: false,
       recordingStartedAt: null,
       pausedAt: null,
       pausedDuration: 0,

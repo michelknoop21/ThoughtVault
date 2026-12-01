@@ -171,35 +171,13 @@ final class AppLogTests: XCTestCase {
     #if os(macOS)
     @MainActor
     func testRecordingActionWritesClickPath() async {
-        let defaults = UserDefaults.standard
-        let previousArguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
-        var localArguments = previousArguments
-        localArguments["processingMode"] = ProcessingMode.local.rawValue
-        defaults.setVolatileDomain(localArguments, forName: UserDefaults.argumentDomain)
-        var vm: RecordingViewModel? = RecordingViewModel()
-        weak var pendingVM = vm
-        XCTAssertEqual(vm?.recordingState, .idle)
-        vm?.resumeRecording()
+        let vm = RecordingViewModel()
+        XCTAssertEqual(vm.recordingState, .idle)
+        vm.resumeRecording()
         await AppLog.flush()
         let tail = await AppLog.tail()
         XCTAssertEqual(AppLog.clickPath(in: tail).last, "Opname hervatten")
-        XCTAssertEqual(vm?.recordingState, .idle)
-        vm = nil
-        // A pending init task must never regain cloud mode, even if this test fails.
-        let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(2))
-        while pendingVM != nil, clock.now < deadline {
-            do { try await Task.sleep(for: .milliseconds(10)) }
-            catch {
-                XCTFail("Initializer wait cancelled; retaining local mode for this test process")
-                return
-            }
-        }
-        guard pendingVM == nil else {
-            XCTFail("Initializer still pending; retaining local mode for this test process")
-            return
-        }
-        defaults.setVolatileDomain(previousArguments, forName: UserDefaults.argumentDomain)
+        XCTAssertEqual(vm.recordingState, .idle)
     }
     #endif
 
@@ -265,10 +243,6 @@ final class AppLogTests: XCTestCase {
             (LLMError.generationFailed(secret), "LLMError.generationFailed"),
             (LLMError.serverError(429), "LLMError.serverError http=429"),
             (LLMError.timedOut, "LLMError.timedOut"),
-            (APIError.httpError(422, secret, secret), "APIError.httpError http=422"),
-            (APIError.networkError(URLError(.notConnectedToInternet)), "APIError.networkError underlying=NSURLErrorDomain -1009"),
-            (APIError.decodingError(NSError(domain: "decoder", code: 1, userInfo: [NSLocalizedDescriptionKey: secret])),
-             "APIError.decodingError underlying=decoder 1"),
             (NotuleReviewError(reason: secret, draftHtml: secret, supportReason: secret), "NotuleReviewError.rejected"),
             (NotuleAuditError(message: secret, finding: secret), "NotuleAuditError.finding"),
             (TranscriberError.recognitionFailed(secret), "TranscriberError.recognitionFailed"),

@@ -5,7 +5,7 @@ import { TaskStatusLabels } from "../types";
 import type { RecordingMode, TaskStatus, TranscriptTask } from "../types";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useProfilesStore } from "../stores/profilesStore";
-import { isLocalId, useLocalTranscriptsStore } from "../stores/localTranscriptsStore";
+import { useLocalTranscriptsStore } from "../stores/localTranscriptsStore";
 import { useTranscriptsStore } from "../stores/transcriptsStore";
 import { capNotice, isMetered, modelRefusal, modelProvider, modelSettingKey, usableModel } from "./suggestedModels";
 
@@ -132,9 +132,6 @@ export function applyTaskUpdate(entries: TaskHistoryEntry[], task: TranscriptTas
 export function currentContext(profileId?: string): TaskHistoryContext {
   const settings = useSettingsStore.getState();
   const profile = useProfilesStore.getState().profiles.find(p => p.id === profileId);
-  if (settings.processing_mode !== "local") {
-    return { transcription_engine: "ThoughtVault-server", notule_provider: "ThoughtVault-server", profile_name: profile?.name };
-  }
   const provider = modelProvider(settings);
   const model = settings[modelSettingKey(provider)];
   const names: Record<string, string> = { openrouter: "OpenRouter", openai: "OpenAI", anthropic: "Claude", ollama: "Ollama", "ollama-cloud": "Ollama Cloud", "lm-studio": "LM Studio" };
@@ -154,8 +151,6 @@ interface TaskHistoryState {
   track: (task: TranscriptTask) => void;
   update: (id: string, patch: Partial<TaskHistoryEntry>) => void;
   remove: (id: string) => void;
-  /** An upload gets its server id once the upload finishes; the entry moves along. */
-  rekey: (from: string, to: string) => void;
   carryTitle: (title: string, key: string) => void;
 }
 
@@ -165,15 +160,15 @@ const isStep = (value: unknown): value is TaskHistoryStep =>
   !!value && typeof (value as TaskHistoryStep).label === "string" && typeof (value as TaskHistoryStep).started_at === "string";
 
 /**
- * A stored entry as the screens need it: required fields present, invalid steps dropped. A local run
- * that was still going cannot survive a restart and becomes interrupted; a server run may still be going.
+ * A stored entry as the screens need it: required fields present, invalid steps dropped. A run
+ * that was still going cannot survive a restart and becomes interrupted.
  */
 function repairEntry(value: unknown): TaskHistoryEntry | undefined {
   const entry = value as TaskHistoryEntry;
   const strings = [entry?.id, entry?.title, entry?.created_at, entry?.status, entry?.transcript_id];
   if (!strings.every(field => typeof field === "string")) return undefined;
   const steps = Array.isArray(entry.steps) ? entry.steps.filter(isStep) : [];
-  const interrupted = !isFinished(entry.status) && isLocalId(entry.transcript_id);
+  const interrupted = !isFinished(entry.status);
   return { ...entry, steps, ...(interrupted ? { status: "error" as const, error_message: INTERRUPTED_MESSAGE } : {}) };
 }
 
@@ -228,9 +223,6 @@ export const useTaskHistory = create<TaskHistoryState>()(persist((set, get) => (
   },
   update: (id, patch) => set(state => ({ entries: state.entries.map(entry => entry.id === id ? { ...entry, ...patch } : entry) })),
   remove: (id) => set(state => ({ entries: state.entries.filter(entry => entry.id !== id) })),
-  rekey: (from, to) => set(state => ({
-    entries: state.entries.filter(entry => entry.id !== to).map(entry => entry.id === from ? { ...entry, id: to, transcript_id: to } : entry),
-  })),
   carryTitle: (title, key) => set(state => ({ pendingTitles: { ...state.pendingTitles, [key]: title } })),
 }), { name: "task-history", storage: historyStorage(), partialize: state => ({ entries: state.entries }) }));
 

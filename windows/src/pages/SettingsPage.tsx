@@ -1,11 +1,10 @@
 import {BrandingTab} from "../components/settings/BrandingTab";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Settings24Regular, WaveformIcon, AdvancedIcon, DocumentText24Regular, Calendar24Regular, VaultIcon, Person24Regular } from "../components/ui/StudioIcons";
+import { Settings24Regular, WaveformIcon, AdvancedIcon, DocumentText24Regular, VaultIcon, Person24Regular } from "../components/ui/StudioIcons";
 import { GeneralTab } from "../components/settings/GeneralTab";
 import { ProcessingTab } from "../components/settings/ProcessingTab";
 import { NotulenTab } from "../components/settings/NotulenTab";
-import { CalendarTab } from "../components/settings/CalendarTab";
 import { ObsidianTab } from "../components/settings/ObsidianTab";
 import { ProspectFlowTab } from "../components/settings/ProspectFlowTab";
 import { AccountTab } from "../components/settings/AccountTab";
@@ -16,7 +15,6 @@ const TABS = [
   { name: "Algemeen", icon: <Settings24Regular /> },
   { name: "Verwerking", icon: <WaveformIcon /> },
   { name: "Notulen", icon: <DocumentText24Regular /> },
-  { name: "Agenda", icon: <Calendar24Regular /> },
   { name: "Obsidian", icon: <VaultIcon /> },
   { name: "Prospect Flow", icon: <DocumentText24Regular /> },
   { name: "Account", icon: <Person24Regular /> },
@@ -34,7 +32,6 @@ export function SettingsPage() {
     {tab === "Algemeen" && <GeneralTab />}
     {tab === "Verwerking" && <ProcessingTab />}
     {tab === "Notulen" && <NotulenTab />}
-    {tab === "Agenda" && <CalendarTab />}
     {tab === "Obsidian" && <ObsidianTab />}
     {tab === "Prospect Flow" && <ProspectFlowTab />}
     {tab === "Account" && <AccountTab />}

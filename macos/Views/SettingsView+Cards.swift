@@ -65,10 +65,6 @@ extension SettingsView {
             SettingsCard(icon: "arrow.triangle.2.circlepath", title: "Updates") { updatesRows }
             #endif
             // No server to connect to in local mode.
-            if !isLocalProcessing {
-                SettingsCard(icon: "network", title: "Verbinding",
-                             subtitle: "Status van de verbinding met de ThoughtVault-server.") { verbindingRows }
-            }
         } right: {
             SettingsCard(icon: "info.circle", title: "Over") { overRows }
         }
@@ -116,14 +112,10 @@ extension SettingsView {
 
     func accountCards(_ layout: SettingsLayout) -> some View {
         cardsPage(layout) {
-            if isLocalProcessing {
-                SettingsCard(icon: "person", title: "Lokale app",
-                             subtitle: "Deze app werkt lokaal zonder ThoughtVault-login.") {
-                    Text("Je profiel stel je in bij Notulen.")
-                        .font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
-                }
-            } else {
-                SettingsCard(icon: "person", title: "Account") { accountRows }
+            SettingsCard(icon: "person", title: "Lokale app",
+                         subtitle: "Deze app werkt lokaal zonder ThoughtVault-login.") {
+                Text("Je profiel stel je in bij Notulen.")
+                    .font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
             }
             supportContactCard
         } right: {

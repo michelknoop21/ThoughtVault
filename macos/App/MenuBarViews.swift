@@ -18,8 +18,6 @@ struct MenuBarContentView: View {
     @AppStorage(SupportIdentity.nameKey) private var supportName = ""
     @AppStorage(SupportIdentity.emailKey) private var supportEmail = ""
     @Environment(RecordingViewModel.self) private var recordingVM
-    @Environment(AuthViewModel.self) private var authVM
-    @AppStorage("processingMode") private var processingMode = ProcessingMode.local.rawValue
     @Environment(CalendarService.self) private var calendarService
 
     var body: some View {
@@ -92,7 +90,7 @@ struct MenuBarContentView: View {
                     Label("Annuleer opname", systemImage: "xmark.circle.fill")
                 }
 
-            case .preparing, .stopping, .uploading:
+            case .preparing, .stopping:
                 Text("Bezig...")
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 12)
@@ -163,8 +161,7 @@ struct MenuBarContentView: View {
     private var statusText: String {
         switch recordingVM.recordingState {
         case .idle:
-            let needsLogin = processingMode == ProcessingMode.cloud.rawValue && !authVM.isAuthenticated
-            return needsLogin ? "Niet ingelogd" : "Niet aan het opnemen"
+            return "Niet aan het opnemen"
         case .preparing:
             return "Voorbereiden..."
         case .recording:
@@ -173,9 +170,6 @@ struct MenuBarContentView: View {
             return "Gepauzeerd"
         case .stopping:
             return "Stoppen..."
-        case .uploading:
-            // Only Cloud mode sends the recording away; locally the app processes it itself.
-            return processingMode == ProcessingMode.cloud.rawValue ? "Uploaden..." : "Verwerken..."
         case .error:
             return "Fout opgetreden"
         }
@@ -218,14 +212,6 @@ struct MenuBarStatusLabel: View {
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
             }
             .opacity(0.7)
-
-        case .uploading:
-            HStack(spacing: 4) {
-                menuBarIcon
-                    .foregroundStyle(.blue)
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 8, weight: .bold))
-            }
 
         case .preparing, .stopping:
             menuBarIcon

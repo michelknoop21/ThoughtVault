@@ -130,7 +130,6 @@ jobs:
             config.app = { windows: base.app.windows };
             config.app.windows[0].title = config.productName;
             config.bundle = { windows: { wix: { upgradeCode: "359d8426-cc94-5d8a-9c80-40137b3a59d9" } } };
-            config.plugins["deep-link"] = { desktop: { schemes: ["transcript-studio-dev"] } };
           }
           process.stdout.write(JSON.stringify(config));
           '@ | node | Set-Content -Encoding utf8NoBOM -NoNewline $ChannelConfig

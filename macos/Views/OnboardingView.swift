@@ -341,8 +341,6 @@ struct OnboardingView: View {
 
     // MARK: Agenda Step
 
-    @State private var connectingMicrosoft = false
-
     var agendaStep: some View {
         VStack(spacing: TS.Spacing.xl) {
             Spacer()
@@ -363,7 +361,6 @@ struct OnboardingView: View {
             VStack(spacing: TS.Spacing.sm) {
                 // Apple Calendar option
                 Button {
-                    calendarService.activeProvider = .apple
                     Task { await requestCalendarPermission() }
                 } label: {
                     HStack(spacing: TS.Spacing.md) {
@@ -389,49 +386,6 @@ struct OnboardingView: View {
                 }
                 .buttonStyle(.plain)
 
-                // Microsoft 365 option (only if configured)
-                if calendarService.isMicrosoftConfigured {
-                    Button {
-                        calendarService.activeProvider = .microsoft
-                        connectingMicrosoft = true
-                        Task {
-                            do {
-                                try await MicrosoftGraphService.shared.initiateAuth()
-                                await calendarService.updateMicrosoftConnection()
-                                advanceStep()
-                            } catch {
-                                // User cancelled or error — stay on step
-                            }
-                            connectingMicrosoft = false
-                        }
-                    } label: {
-                        HStack(spacing: TS.Spacing.md) {
-                            Image(systemName: "cloud")
-                                .font(.title3)
-                                .frame(width: 28)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Microsoft 365")
-                                    .font(TS.Font.bodyMedium)
-                                Text("Koppel rechtstreeks met je Microsoft werkaccount")
-                                    .font(TS.Font.caption)
-                                    .foregroundStyle(Color.labelSecondary)
-                            }
-                            Spacer()
-                            if connectingMicrosoft {
-                                ProgressView()
-                                    .controlSize(.small)
-                            } else if calendarService.isMicrosoftConnected {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(Color.statusSuccess)
-                            }
-                        }
-                        .padding(TS.Spacing.md)
-                        .background(Color.surfaceSecondary)
-                        .clipShape(RoundedRectangle(cornerRadius: TS.Radius.md))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(connectingMicrosoft)
-                }
 
                 Button("Overslaan") {
                     advanceStep()

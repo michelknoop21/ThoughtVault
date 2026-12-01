@@ -128,10 +128,6 @@ struct TranscriptsView: View {
         return result
     }
 
-    var pendingOfflineCount: Int {
-        recordingVM.offlineQueue.count
-    }
-
     var activeTasks: [TranscriptTask] {
         recordingVM.activeTasks.filter { $0.status.isActive }
     }
@@ -422,7 +418,6 @@ struct TranscriptsView: View {
             // Measure every card up front so scrolling cannot revise the document height.
             // shortcut: eager layout suits modest libraries; paginate if opening large libraries becomes slow.
             VStack(spacing: TS.Spacing.sm) {
-                offlineQueueBanner
                 errorBanner
                 activeProcessingSection
                 errorTasksSection
@@ -441,42 +436,6 @@ struct TranscriptsView: View {
             }
             .padding(.horizontal, hPad)
             .padding(.vertical, TS.Spacing.sm)
-        }
-    }
-
-    // MARK: Offline queue banner
-
-    @ViewBuilder
-    private var offlineQueueBanner: some View {
-        if pendingOfflineCount > 0 {
-            HStack(spacing: TS.Spacing.sm) {
-                Image(systemName: "icloud.and.arrow.up")
-                    .foregroundStyle(Color.brandOrange)
-                Text("\(pendingOfflineCount) opname(s) wachten op upload")
-                    .font(TS.Font.footnoteMedium)
-                    .foregroundStyle(Color.brandOrange)
-                Spacer()
-                Button("Upload nu") {
-                    Task { await recordingVM.processQueueOnStartupIfNeeded() }
-                }
-                .font(TS.Font.footnoteSemibold)
-                .foregroundStyle(.white)
-                .padding(.horizontal, TS.Spacing.sm)
-                .padding(.vertical, TS.Spacing.xs)
-                .background {
-                    Capsule().fill(Color.brandOrange)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(TS.Spacing.sm)
-            .background {
-                RoundedRectangle(cornerRadius: TS.Radius.sm, style: .continuous)
-                    .fill(Color.accentBgOrange)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: TS.Radius.sm, style: .continuous)
-                            .stroke(Color.brandOrange.opacity(0.25), lineWidth: 1)
-                    }
-            }
         }
     }
 
@@ -776,40 +735,15 @@ struct TranscriptsView: View {
         isLoading = true
         loadErrorMessage = nil
 
-        // Local records first: always available without the server.
-        let local = LocalTranscriptStore.shared.allTranscripts()
-
-        var server: [Transcript] = []
-        if !ProcessingMode.isLocalMode {
-            do {
-                server = try await APIService.shared.getTranscripts().items
-            } catch {
-                // Server unavailable is fine; only surface if no local records.
-                if local.isEmpty { loadErrorMessage = error.localizedDescription }
-            }
-        }
-
-        let localIds = Set(local.map(\.taskId))
-        transcripts = (local + server.filter { !localIds.contains($0.taskId) })
+        transcripts = LocalTranscriptStore.shared.allTranscripts()
             .sorted { $0.date > $1.date }
         lastRefreshDate = Date()
         isLoading = false
     }
 
     func deleteTranscript(_ transcript: Transcript) async {
-        if isLocalTranscript(transcript.taskId) {
-            do {
-                try LocalTranscriptStore.shared.delete(taskId: transcript.taskId)
-                withAnimation(TS.Animation.smooth) {
-                    transcripts.removeAll { $0.id == transcript.id }
-                }
-            } catch {
-                loadErrorMessage = error.localizedDescription
-            }
-            return
-        }
         do {
-            try await APIService.shared.deleteTranscript(taskId: transcript.taskId)
+            try LocalTranscriptStore.shared.delete(taskId: transcript.taskId)
             withAnimation(TS.Animation.smooth) {
                 transcripts.removeAll { $0.id == transcript.id }
             }
@@ -828,17 +762,8 @@ struct TranscriptsView: View {
                 failCount += 1
                 continue
             }
-            if isLocalTranscript(transcript.taskId) {
-                do {
-                    try LocalTranscriptStore.shared.delete(taskId: transcript.taskId)
-                    deletedIds.insert(id)
-                } catch {
-                    failCount += 1
-                }
-                continue
-            }
             do {
-                try await APIService.shared.deleteTranscript(taskId: transcript.taskId)
+                try LocalTranscriptStore.shared.delete(taskId: transcript.taskId)
                 deletedIds.insert(id)
             } catch {
                 failCount += 1
@@ -1176,10 +1101,10 @@ struct TranscriptDetailView: View {
             // Only local records take a detail level; the server's regenerate call has none.
             ProfileSelectionSheet(mode: profileSheetMode,
                                   record: profileSheetMode == .regenerate && isLocalTranscript(fullTranscript.taskId)
-                                      ? LocalTranscriptStore.shared.record(forTaskId: fullTranscript.taskId) : nil) { profile, usePremium, optimizeAudio, retranscribe, level in
+                                      ? LocalTranscriptStore.shared.record(forTaskId: fullTranscript.taskId) : nil) { profile, optimizeAudio, retranscribe, level in
                 showProfileSheet = false
                 if !retranscribe {
-                    Task { await startRegenerate(profileId: profile.id, usePremium: usePremium, detailLevel: level) }
+                    Task { await startRegenerate(profileId: profile.id, detailLevel: level) }
                 } else {
                     Task { await startRetranscribe(profileId: profile.id, optimizeAudio: optimizeAudio) }
                 }
@@ -1198,40 +1123,11 @@ struct TranscriptDetailView: View {
                 showProfileSheet = true
             }
 
-            // Local records already carry full content (raw + notule), no server fetch.
-            if isLocalTranscript(transcript.taskId) {
-                fullTranscript = transcript
-                let hasNotule = !(transcript.notuleHtml ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                let hasRaw = !(transcript.rawTranscription ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                if !hasNotule && hasRaw { selectedTab = .raw }
-                isLoadingDetail = false
-                return
-            }
-            isLoadingDetail = true
-            do {
-                fullTranscript = try await APIService.shared.getTranscript(taskId: transcript.taskId)
-                logger.info("Detail fetch success for \(LogRedact.mask(transcript.taskId)): notuleHtml=\(fullTranscript.notuleHtml != nil), rawTranscription=\(fullTranscript.rawTranscription != nil)")
-
-                // If notule_html is empty, try fetching linked notes separately
-                let hasNotule = !(fullTranscript.notuleHtml ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                if !hasNotule {
-                    if let html = try? await APIService.shared.getTranscriptNotes(taskId: transcript.taskId),
-                       !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        fullTranscript.notuleHtml = html
-                        logger.info("Loaded notule from /notes endpoint for \(LogRedact.mask(transcript.taskId))")
-                    }
-                }
-
-                // Auto-select appropriate tab
-                let finalHasNotule = !(fullTranscript.notuleHtml ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                let finalHasRaw = !(fullTranscript.rawTranscription ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                if !finalHasNotule && finalHasRaw {
-                    selectedTab = .raw
-                }
-            } catch {
-                logger.error("Detail fetch failed for \(LogRedact.mask(transcript.taskId)): \(LogRedact.mask(String(describing: error)))")
-                errorMessage = error.localizedDescription
-            }
+            // Records carry full content (raw + notule).
+            fullTranscript = transcript
+            let hasNotule = !(transcript.notuleHtml ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let hasRaw = !(transcript.rawTranscription ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            if !hasNotule && hasRaw { selectedTab = .raw }
             isLoadingDetail = false
         }
     }
@@ -2003,11 +1899,7 @@ struct TranscriptDetailView: View {
         let original = fullTranscript.title
         fullTranscript.title = newTitle
         do {
-            if isLocalTranscript(fullTranscript.taskId) {
-                try LocalTranscriptStore.shared.updateTitle(taskId: fullTranscript.taskId, title: newTitle)
-            } else {
-                try await APIService.shared.updateTranscriptTitle(taskId: fullTranscript.taskId, title: newTitle)
-            }
+            try LocalTranscriptStore.shared.updateTitle(taskId: fullTranscript.taskId, title: newTitle)
             isEditingTitle = false
         } catch {
             fullTranscript.title = original
@@ -2067,11 +1959,7 @@ struct TranscriptDetailView: View {
             let original = fullTranscript.title
             fullTranscript.title = newTitle
             do {
-                if isLocalTranscript(fullTranscript.taskId) {
-                    try LocalTranscriptStore.shared.updateTitle(taskId: fullTranscript.taskId, title: newTitle)
-                } else {
-                    try await APIService.shared.updateTranscriptTitle(taskId: fullTranscript.taskId, title: newTitle)
-                }
+                try LocalTranscriptStore.shared.updateTitle(taskId: fullTranscript.taskId, title: newTitle)
             } catch {
                 fullTranscript.title = original
                 errorMessage = error.localizedDescription
@@ -2083,11 +1971,7 @@ struct TranscriptDetailView: View {
         let original = fullTranscript.tags
         fullTranscript.tags.removeAll { $0 == tag }
         do {
-            if isLocalTranscript(fullTranscript.taskId) {
-                try LocalTranscriptStore.shared.updateTags(taskId: fullTranscript.taskId, tags: fullTranscript.tags)
-            } else {
-                try await APIService.shared.updateTranscriptTags(taskId: fullTranscript.taskId, tags: fullTranscript.tags)
-            }
+            try LocalTranscriptStore.shared.updateTags(taskId: fullTranscript.taskId, tags: fullTranscript.tags)
         } catch {
             fullTranscript.tags = original
             errorMessage = error.localizedDescription
@@ -2104,11 +1988,7 @@ struct TranscriptDetailView: View {
         let original = fullTranscript.tags
         fullTranscript.tags.append(tag)
         do {
-            if isLocalTranscript(fullTranscript.taskId) {
-                try LocalTranscriptStore.shared.updateTags(taskId: fullTranscript.taskId, tags: fullTranscript.tags)
-            } else {
-                try await APIService.shared.updateTranscriptTags(taskId: fullTranscript.taskId, tags: fullTranscript.tags)
-            }
+            try LocalTranscriptStore.shared.updateTags(taskId: fullTranscript.taskId, tags: fullTranscript.tags)
             newTagText = ""
             showAddTagField = false
         } catch {
@@ -2147,15 +2027,7 @@ struct TranscriptDetailView: View {
         let original = isEditingNotule ? restoreNotuleMarkup(original: fullTranscript.notuleHtml ?? "", editedBody: editedHTML) : fullTranscript.notuleHtml ?? ""
         let (html, correctedTranscript, title) = PersonalCorrections.apply(entry, notule: original, transcript: fullTranscript.rawTranscription, title: fullTranscript.title)
         let transcript = fullTranscript.mergeSourcesJSON == nil ? correctedTranscript : fullTranscript.rawTranscription
-        if isLocalTranscript(fullTranscript.taskId) {
-            try LocalTranscriptStore.shared.updateNotule(taskId: fullTranscript.taskId, html: html, transcription: transcript, title: title)
-        } else {
-            try await APIService.shared.updateNotuleHTML(taskId: fullTranscript.taskId, html: html)
-            if title != fullTranscript.title { try await APIService.shared.updateTranscriptTitle(taskId: fullTranscript.taskId, title: title) }
-            if let transcript, transcript != fullTranscript.rawTranscription {
-                try await APIService.shared.updateTranscription(taskId: fullTranscript.taskId, text: transcript)
-            }
-        }
+        try LocalTranscriptStore.shared.updateNotule(taskId: fullTranscript.taskId, html: html, transcription: transcript, title: title)
         fullTranscript.notuleHtml = html
         fullTranscript.rawTranscription = transcript
         fullTranscript.title = title
@@ -2176,11 +2048,7 @@ struct TranscriptDetailView: View {
         guard !editedBody.isEmpty else { return }
         let html = restoreNotuleMarkup(original: fullTranscript.notuleHtml ?? "", editedBody: editedBody)
         do {
-            if isLocalTranscript(fullTranscript.taskId) {
-                try LocalTranscriptStore.shared.updateNotule(taskId: fullTranscript.taskId, html: html)
-            } else {
-                try await APIService.shared.updateNotuleHTML(taskId: fullTranscript.taskId, html: html)
-            }
+            try LocalTranscriptStore.shared.updateNotule(taskId: fullTranscript.taskId, html: html)
             fullTranscript.notuleHtml = html
             editedHTML = ""
             withAnimation(TS.Animation.smooth) { isEditingNotule = false }
@@ -2203,78 +2071,24 @@ struct TranscriptDetailView: View {
         }
     }
 
-    private func startRegenerate(profileId: String, usePremium: Bool = false, detailLevel: NotuleDetailLevel? = nil) async {
+    private func startRegenerate(profileId: String, detailLevel: NotuleDetailLevel? = nil) async {
         isRegenerating = true
         regeneratingMessage = "Notule wordt lokaal geregenereerd..."
 
-        // Local records regenerate entirely on-device from the stored transcription.
-        if isLocalTranscript(fullTranscript.taskId) {
-            defer { isRegenerating = false; regeneratingMessage = "" }
-            do {
-                let result = try await recordingVM.regenerateNotuleLocally(
-                    taskId: fullTranscript.taskId, profileId: profileId, detailLevel: detailLevel
-                )
-                fullTranscript.notuleHtml = result.html
-                fullTranscript.title = result.title
-                selectedTab = .notule
-                if let record = LocalTranscriptStore.shared.record(forTaskId: fullTranscript.taskId) {
-                    ObsidianService.autoExport(record)
-                }
-            } catch {
-                errorMessage = error.localizedDescription
-            }
-            return
-        }
-
-        regeneratingMessage = usePremium
-            ? "Notule wordt geregenereerd met premium model..."
-            : "Notule wordt geregenereerd..."
+        defer { isRegenerating = false; regeneratingMessage = "" }
         do {
-            let task = try await APIService.shared.regenerateNotule(
-                taskId: fullTranscript.taskId,
-                profileId: profileId,
-                usePremium: usePremium
+            let result = try await recordingVM.regenerateNotuleLocally(
+                taskId: fullTranscript.taskId, profileId: profileId, detailLevel: detailLevel
             )
-            recordingVM.addTask(task)
-            // Poll every 4 seconds, max 60 iterations (4 minutes)
-            for iteration in 0..<60 {
-                try await Task.sleep(nanoseconds: 4_000_000_000)
-                let updated = try await APIService.shared.getTaskStatus(taskId: task.taskId)
-                let progress = Int((updated.status.progress) * 100)
-                regeneratingMessage = "\(updated.status.displayName)... \(progress)%"
-                recordingVM.updateTask(task.id, status: updated.status, progress: updated.progress,
-                                       errorMessage: updated.errorMessage)
-
-                if updated.status == .completed {
-                    let completed = try await APIService.shared.getTranscript(taskId: fullTranscript.taskId)
-                    if let serverHtml = updated.notuleHtml ?? completed.notuleHtml {
-                        let html = try await recordingVM.addNotesSectionToCloudNotule(
-                            taskId: fullTranscript.taskId, html: serverHtml, profileId: profileId, force: true)
-                        fullTranscript.notuleHtml = html
-                        fullTranscript.title = completed.title
-                        fullTranscript.profileName = recordingVM.availableProfiles.first { $0.id == profileId }?.name ?? completed.profileName
-                        selectedTab = .notule
-                        if ObsidianService.isEnabled {
-                            ObsidianService.tryExportDetached(
-                                title: completed.title, html: html, date: completed.date,
-                                participants: [], profileName: completed.profileName,
-                                tags: completed.tags, noteID: completed.taskId)
-                        }
-                    } else {
-                        errorMessage = "De taak is voltooid, maar de notule ontbreekt. Vernieuw het document."
-                    }
-                    break
-                } else if updated.status == .error {
-                    errorMessage = updated.errorMessage ?? "Generatie mislukt"
-                    break
-                }
-                _ = iteration // suppress warning
+            fullTranscript.notuleHtml = result.html
+            fullTranscript.title = result.title
+            selectedTab = .notule
+            if let record = LocalTranscriptStore.shared.record(forTaskId: fullTranscript.taskId) {
+                ObsidianService.autoExport(record)
             }
         } catch {
             errorMessage = error.localizedDescription
         }
-        isRegenerating = false
-        regeneratingMessage = ""
     }
 
     private func startRetranscribe(profileId: String, optimizeAudio: Bool) async {
@@ -2292,11 +2106,7 @@ struct TranscriptDetailView: View {
         let path = UserDefaults.standard.string(forKey: "localAudio_\(fullTranscript.taskId)")
             ?? LocalTranscriptStore.shared.record(forTaskId: fullTranscript.taskId)?.localAudioPath
         if let path, FileManager.default.fileExists(atPath: path) {
-            if recordingVM.isLocalMode {
-                await recordingVM.processLocally(url: URL(fileURLWithPath: path), profileId: profileId, optimizeAudio: optimizeAudio)
-            } else {
-                await recordingVM.uploadFile(URL(fileURLWithPath: path), profileId: profileId, optimizeAudio: optimizeAudio)
-            }
+            await recordingVM.processLocally(url: URL(fileURLWithPath: path), profileId: profileId, optimizeAudio: optimizeAudio)
         } else {
             errorMessage = "Geen lokale audio gevonden voor hertranscriptie"
         }
@@ -2431,11 +2241,7 @@ struct TranscriptDetailView: View {
         guard let note = pendingObsidianImport else { return }
         pendingObsidianImport = nil
         do {
-            if isLocalTranscript(fullTranscript.taskId) {
-                try LocalTranscriptStore.shared.updateNotule(taskId: fullTranscript.taskId, html: note.html)
-            } else {
-                try await APIService.shared.updateNotuleHTML(taskId: fullTranscript.taskId, html: note.html)
-            }
+            try LocalTranscriptStore.shared.updateNotule(taskId: fullTranscript.taskId, html: note.html)
             fullTranscript.notuleHtml = note.html
             ObsidianService.acknowledgeImport(filename: note.filename, markdown: note.markdown)
             selectedTab = .notule

@@ -100,7 +100,6 @@
 		AA0000W2 /* OnboardingView+NotulenIOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000W2 /* OnboardingView+NotulenIOS.swift */; };
 		AS0000W2 /* OnboardingView+NotulenIOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000W2 /* OnboardingView+NotulenIOS.swift */; };
 		ACON0001 /* OnboardingNotulenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBON0001 /* OnboardingNotulenTests.swift */; };
-		AA0000J1 /* AccountView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000J1 /* AccountView+iOS.swift */; };
 		AA0000I9 /* ProfilesView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000I9 /* ProfilesView+iOS.swift */; };
 		AA0000I8 /* SettingsView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000I8 /* SettingsView+iOS.swift */; };
 		AB0PF005 /* NotuleFallbackPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0PF003 /* NotuleFallbackPicker.swift */; };
@@ -128,7 +127,6 @@
 		AA000004 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000004 /* Theme.swift */; };
 		AA000005 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000005 /* Models.swift */; };
 		AA000006 /* Analytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000006 /* Analytics.swift */; };
-		AA000007 /* APIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000007 /* APIService.swift */; };
 		AA00T19A /* AudioExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA00T19A /* AudioExtractor.swift */; };
 		AA0000M1 /* AudioMixer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000M1 /* AudioMixer.swift */; };
 		AA000008 /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000008 /* AudioRecorder.swift */; };
@@ -180,19 +178,14 @@
 		AA0F0A01 /* AppLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0F0A01 /* AppLog.swift */; };
 		AA0F0C01 /* SupportRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0F0C01 /* SupportRelay.swift */; };
 		AA0F0B01 /* SupportModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0F0B01 /* SupportModels.swift */; };
-		AA000016 /* OfflineQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000016 /* OfflineQueue.swift */; };
 		AA000017 /* OnDeviceTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000017 /* OnDeviceTranscriber.swift */; };
 		AA000018 /* SystemAudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000018 /* SystemAudioCapture.swift */; };
 		AA000059 /* VideoCallDetectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000059 /* VideoCallDetectionService.swift */; };
-		AA000019 /* AuthViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000019 /* AuthViewModel.swift */; };
 		AA000020 /* RecordingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000020 /* RecordingViewModel.swift */; };
 		AA9E5A01 /* RecordingViewModel+Restart.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9E5A01 /* RecordingViewModel+Restart.swift */; };
 		AA0000T2 /* RecordingViewModel+Notule.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000T2 /* RecordingViewModel+Notule.swift */; };
 		AA0000D1 /* RecordingViewModel+Sleep.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000D1 /* RecordingViewModel+Sleep.swift */; };
-		AA000022 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000022 /* AccountView.swift */; };
-		AA000023 /* AdminView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000023 /* AdminView.swift */; };
 		AA000024 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000024 /* HomeView.swift */; };
-		AA000025 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000025 /* LoginView.swift */; };
 		AA000026 /* NotuleResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000026 /* NotuleResultView.swift */; };
 		AA000027 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000027 /* OnboardingView.swift */; };
 		AA000028 /* ProcessingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000028 /* ProcessingView.swift */; };
@@ -225,17 +218,14 @@
 		AA000042 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = FA000042 /* Localizable.strings */; };
 		AA000043 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = FA000043 /* PrivacyInfo.xcprivacy */; };
 		AA000044 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FA000046 /* Assets.xcassets */; };
-		AA000050 /* MicrosoftGraphService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000050 /* MicrosoftGraphService.swift */; };
 		AA000051 /* PermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000051 /* PermissionManager.swift */; };
 		AA000052 /* PermissionBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000052 /* PermissionBanner.swift */; };
 		AA000053 /* EditableHTMLWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000053 /* EditableHTMLWebView.swift */; };
 		AADF1101 /* DraftReviewSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FADF1101 /* DraftReviewSection.swift */; };
 		AA000054 /* MeetingNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000054 /* MeetingNotificationService.swift */; };
-		AA000055 /* TasksViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000055 /* TasksViewModel.swift */; };
 		AA000056 /* TasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000056 /* TasksView.swift */; };
 		CD6F1779103844AFFD3F5EF6 /* TasksView+Empty.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CCB0A7ED0A93DFB8685F497 /* TasksView+Empty.swift */; };
 		AA000057 /* UpdateCheckService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000057 /* UpdateCheckService.swift */; };
-		AA000058 /* GoogleAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000058 /* GoogleAuthService.swift */; };
 		AA000061 /* TranscriptRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000061 /* TranscriptRecord.swift */; };
 		AA000062 /* LocalTranscriptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000062 /* LocalTranscriptStore.swift */; };
 		AA000068 /* PersonProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000068 /* PersonProfile.swift */; };
@@ -262,7 +252,6 @@
 		AB00CST1 /* ContextSuggestionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB00CST1 /* ContextSuggestionsTests.swift */; };
 		AB00PMT1 /* PersonMatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB00PMT1 /* PersonMatcherTests.swift */; };
 		AB00CSBT /* ContextSuggestionBarLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB00CSBT /* ContextSuggestionBarLogicTests.swift */; };
-		AB000005 /* GraphAttendeeDecodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB000005 /* GraphAttendeeDecodeTests.swift */; };
 		AB000007 /* AudioEnvelopeProcessorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB000007 /* AudioEnvelopeProcessorTests.swift */; };
 		AB000008 /* LLMChunkingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB000008 /* LLMChunkingTests.swift */; };
 		AB00T19A /* AudioExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB00T19A /* AudioExtractorTests.swift */; };
@@ -277,7 +266,6 @@
 		AB0000Q1 /* TranscriptSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000Q1 /* TranscriptSearchTests.swift */; };
 		AB0000L1 /* LocalTranscriptionQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000L1 /* LocalTranscriptionQueueTests.swift */; };
 		AB0000X1 /* ExportFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000X1 /* ExportFileTests.swift */; };
-		AB0000P1 /* PendingTaskRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000P1 /* PendingTaskRecoveryTests.swift */; };
 		AB0000N8 /* NotuleAuditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000N8 /* NotuleAuditTests.swift */; };
 		AB0000T3 /* NotuleGeneratorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000T3 /* NotuleGeneratorTests.swift */; };
 		AB0000T5 /* LocalPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000T5 /* LocalPipelineTests.swift */; };
@@ -289,7 +277,6 @@
 		AB0000G2 /* M3LiveContentGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000G2 /* M3LiveContentGate.swift */; };
 		AB0000G3 /* M3GateRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000G3 /* M3GateRecorder.swift */; };
 		AB0000G4 /* M3LiveContentGate.json in Resources */ = {isa = PBXBuildFile; fileRef = FB0000G4 /* M3LiveContentGate.json */; };
-		AB000090 /* AuthViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB000090 /* AuthViewModelTests.swift */; };
 		AB000091 /* TranscriptDecoderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB000091 /* TranscriptDecoderTests.swift */; };
 		AB000006 /* GraphCalendarViewResponse.json in Resources */ = {isa = PBXBuildFile; fileRef = FB000006 /* GraphCalendarViewResponse.json */; };
 		AB0000T4 /* PreDraftFields.store in Resources */ = {isa = PBXBuildFile; fileRef = FB0000T4 /* PreDraftFields.store */; };
@@ -334,7 +321,6 @@
 		1A418B953FAFCEFDCCFFA337 /* AudioEnvelopeProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000091 /* AudioEnvelopeProcessor.swift */; };
 		6C2DFBE9B00BBB4840386CC9 /* NotuleTitleExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000064 /* NotuleTitleExtractor.swift */; };
 		D723621ACD955DDDB101DBD8 /* Analytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000006 /* Analytics.swift */; };
-		DD40A0E6ADF98C867B635301 /* APIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000007 /* APIService.swift */; };
 		27DDA4B5D18D918FF9BB526A /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000008 /* AudioRecorder.swift */; };
 		AE2130EF2C6D5B706A6A446B /* AudioMixer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000M1 /* AudioMixer.swift */; };
 		0BF89D95AB27505DDE904CFF /* AudioExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA00T19A /* AudioExtractor.swift */; };
@@ -350,7 +336,6 @@
 		F2989054FE6E2130E893C3F6 /* NotuleGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000T1 /* NotuleGenerator.swift */; };
 		5A935BD00B5251609DE098B6 /* BiometricService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000009 /* BiometricService.swift */; };
 		AF2C410D5B41F46199D97BEC /* CalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000010 /* CalendarService.swift */; };
-		12FA72337F4AEBB450C3300C /* MicrosoftGraphService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000050 /* MicrosoftGraphService.swift */; };
 		30A4A1590F40E6666B656992 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000011 /* CrashReporter.swift */; };
 		52973B4CF8B2E88345A106D5 /* DebugLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000012 /* DebugLogger.swift */; };
 		454C0B68769007AED3B6A604 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000013 /* KeychainService.swift */; };
@@ -367,20 +352,14 @@
 		AA0F0A02 /* AppLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0F0A01 /* AppLog.swift */; };
 		AA0F0C02 /* SupportRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0F0C01 /* SupportRelay.swift */; };
 		AA0F0B02 /* SupportModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0F0B01 /* SupportModels.swift */; };
-		141F2D5FCC802F15F8DD83BE /* OfflineQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000016 /* OfflineQueue.swift */; };
 		2163B16A7A1E21C9DE0C2044 /* OnDeviceTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000017 /* OnDeviceTranscriber.swift */; };
 		9BB2542FD5E3FC3AF167A963 /* SystemAudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000018 /* SystemAudioCapture.swift */; };
 		423B7A3E6F0DF422C42295C1 /* VideoCallDetectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000059 /* VideoCallDetectionService.swift */; };
-		9C15166FCA4C58DD2D1A2FFD /* AuthViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000019 /* AuthViewModel.swift */; };
 		754D5ED8F4A74EAFEF5B9D29 /* RecordingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000020 /* RecordingViewModel.swift */; };
 		BC1FBC8564A6681ACDCC16C0 /* RecordingViewModel+Restart.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9E5A01 /* RecordingViewModel+Restart.swift */; };
 		FBF07AB70FD0D5C74DD003B4 /* RecordingViewModel+Notule.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000T2 /* RecordingViewModel+Notule.swift */; };
 		A4CA9C573E92699C8A0CE8A3 /* RecordingViewModel+Sleep.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000D1 /* RecordingViewModel+Sleep.swift */; };
-		46FFC6B1D33219939EFB68EB /* TasksViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000055 /* TasksViewModel.swift */; };
-		9F35613718A80A32BCA01EDF /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000022 /* AccountView.swift */; };
-		600B641E715DCF071A4D0286 /* AdminView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000023 /* AdminView.swift */; };
 		67CD2AD20D18FB1AFAE01F10 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000024 /* HomeView.swift */; };
-		87C6FFEA1976B900AEA7E4B2 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000025 /* LoginView.swift */; };
 		A4364D4B6DE1298A381CD02D /* NotuleResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000026 /* NotuleResultView.swift */; };
 		DCDE572FA76CB1118126DDE8 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000027 /* OnboardingView.swift */; };
 		5EF9D76E9D559B8FCDCC8623 /* ProcessingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000028 /* ProcessingView.swift */; };
@@ -390,7 +369,6 @@
 		430991C83EA855CD3103A0A6 /* MainSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000S3 /* MainSidebar.swift */; };
 		CE88FF70931AB410D41B5518 /* HomeView+Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000H1 /* HomeView+Studio.swift */; };
 		9B57EB1502C20EDAA98CFC12 /* OnboardingView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000J2 /* OnboardingView+iOS.swift */; };
-		D2526AF56612BC8B19CD0AEA /* AccountView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000J1 /* AccountView+iOS.swift */; };
 		E79868E1879C0FD03B00A5E6 /* ProfilesView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000I9 /* ProfilesView+iOS.swift */; };
 		ADF08833A647392A15993E47 /* SettingsView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000I8 /* SettingsView+iOS.swift */; };
 		BB8DBC4A23E23CF61059188E /* TranscriptDetail+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000I7 /* TranscriptDetail+iOS.swift */; };
@@ -435,7 +413,6 @@
 		F4DFB15E3F5260AB1C9ED3AB /* DraftReviewSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FADF1101 /* DraftReviewSection.swift */; };
 		E8B48AFE71B57E4829485C26 /* MeetingNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000054 /* MeetingNotificationService.swift */; };
 		A35EF7927202A8BF1D45ECA9 /* UpdateCheckService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000057 /* UpdateCheckService.swift */; };
-		A964E14BD8B550E2AC03919E /* GoogleAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000058 /* GoogleAuthService.swift */; };
 		A07360D3FEBDAF68D9327F02 /* TasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000056 /* TasksView.swift */; };
 		1136434EA81E5496ED41EC8D /* TasksView+Empty.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CCB0A7ED0A93DFB8685F497 /* TasksView+Empty.swift */; };
 		1C0B282982F32DD265B211FB /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = FA000041 /* Localizable.strings */; };
@@ -522,7 +499,6 @@
 		FA0000W1 /* OnboardingView+Notulen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OnboardingView+Notulen.swift"; sourceTree = "<group>"; };
 		FA0000W2 /* OnboardingView+NotulenIOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OnboardingView+NotulenIOS.swift"; sourceTree = "<group>"; };
 		FBON0001 /* OnboardingNotulenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingNotulenTests.swift; sourceTree = "<group>"; };
-		FA0000J1 /* AccountView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AccountView+iOS.swift"; sourceTree = "<group>"; };
 		FA0000I9 /* ProfilesView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProfilesView+iOS.swift"; sourceTree = "<group>"; };
 		FA0000I8 /* SettingsView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView+iOS.swift"; sourceTree = "<group>"; };
 		FB0PF003 /* NotuleFallbackPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotuleFallbackPicker.swift; sourceTree = "<group>"; };
@@ -549,7 +525,6 @@
 		FA000004 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		FA000005 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		FA000006 /* Analytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analytics.swift; sourceTree = "<group>"; };
-		FA000007 /* APIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIService.swift; sourceTree = "<group>"; };
 		FA00T19A /* AudioExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioExtractor.swift; sourceTree = "<group>"; };
 		FA0000M1 /* AudioMixer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioMixer.swift; sourceTree = "<group>"; };
 		FA000008 /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorder.swift; sourceTree = "<group>"; };
@@ -592,20 +567,15 @@
 		FA0F0A01 /* AppLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLog.swift; sourceTree = "<group>"; };
 		FA0F0C01 /* SupportRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportRelay.swift; sourceTree = "<group>"; };
 		FA0F0B01 /* SupportModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportModels.swift; sourceTree = "<group>"; };
-		FA000016 /* OfflineQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineQueue.swift; sourceTree = "<group>"; };
 		FA000017 /* OnDeviceTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceTranscriber.swift; sourceTree = "<group>"; };
 		FA000018 /* SystemAudioCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemAudioCapture.swift; sourceTree = "<group>"; };
 		FA000059 /* VideoCallDetectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoCallDetectionService.swift; sourceTree = "<group>"; };
-		FA000019 /* AuthViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthViewModel.swift; sourceTree = "<group>"; };
 		FA000020 /* RecordingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingViewModel.swift; sourceTree = "<group>"; };
 		FA9E5A01 /* RecordingViewModel+Restart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecordingViewModel+Restart.swift"; sourceTree = "<group>"; };
 		2268C7E4179E40C0AD926DA4 /* RecordingViewModel+TaskHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecordingViewModel+TaskHistory.swift"; sourceTree = "<group>"; };
 		FA0000T2 /* RecordingViewModel+Notule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecordingViewModel+Notule.swift"; sourceTree = "<group>"; };
 		FA0000D1 /* RecordingViewModel+Sleep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecordingViewModel+Sleep.swift"; sourceTree = "<group>"; };
-		FA000022 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
-		FA000023 /* AdminView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminView.swift; sourceTree = "<group>"; };
 		FA000024 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
-		FA000025 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		FA000026 /* NotuleResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotuleResultView.swift; sourceTree = "<group>"; };
 		FA000027 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		FA000028 /* ProcessingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingView.swift; sourceTree = "<group>"; };
@@ -641,13 +611,11 @@
 		FA000045 /* ThoughtVault.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ThoughtVault.entitlements; sourceTree = "<group>"; };
 		FA000046 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FA000047 /* ThoughtVault-iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ThoughtVault-iOS.entitlements"; sourceTree = "<group>"; };
-		FA000050 /* MicrosoftGraphService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrosoftGraphService.swift; sourceTree = "<group>"; };
 		FA000051 /* PermissionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionManager.swift; sourceTree = "<group>"; };
 		FA000052 /* PermissionBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionBanner.swift; sourceTree = "<group>"; };
 		FA000053 /* EditableHTMLWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditableHTMLWebView.swift; sourceTree = "<group>"; };
 		FADF1101 /* DraftReviewSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DraftReviewSection.swift; sourceTree = "<group>"; };
 		FA000054 /* MeetingNotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingNotificationService.swift; sourceTree = "<group>"; };
-		FA000055 /* TasksViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksViewModel.swift; sourceTree = "<group>"; };
 		FA000056 /* TasksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksView.swift; sourceTree = "<group>"; };
 		8CCB0A7ED0A93DFB8685F497 /* TasksView+Empty.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TasksView+Empty.swift"; sourceTree = "<group>"; };
 		0ED7C47424244F318E6E4CD8 /* TaskHistorySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskHistorySection.swift; sourceTree = "<group>"; };
@@ -655,7 +623,6 @@
 		2389270880AB44D8A01A34D9 /* TaskReprocessSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskReprocessSheet.swift; sourceTree = "<group>"; };
 		892727C80FFD43C785D625BD /* TaskHistoryActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskHistoryActions.swift; sourceTree = "<group>"; };
 		FA000057 /* UpdateCheckService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckService.swift; sourceTree = "<group>"; };
-		FA000058 /* GoogleAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleAuthService.swift; sourceTree = "<group>"; };
 		FA000061 /* TranscriptRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptRecord.swift; sourceTree = "<group>"; };
 		FA000062 /* LocalTranscriptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalTranscriptStore.swift; sourceTree = "<group>"; };
 		D5C1AD17E20D4C3BA6057224 /* TaskHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskHistoryStore.swift; sourceTree = "<group>"; };
@@ -685,7 +652,6 @@
 		FB00CST1 /* ContextSuggestionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContextSuggestionsTests.swift; sourceTree = "<group>"; };
 		FB00PMT1 /* PersonMatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonMatcherTests.swift; sourceTree = "<group>"; };
 		FB00CSBT /* ContextSuggestionBarLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContextSuggestionBarLogicTests.swift; sourceTree = "<group>"; };
-		FB000005 /* GraphAttendeeDecodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphAttendeeDecodeTests.swift; sourceTree = "<group>"; };
 		FB000007 /* AudioEnvelopeProcessorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEnvelopeProcessorTests.swift; sourceTree = "<group>"; };
 		FB000008 /* LLMChunkingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMChunkingTests.swift; sourceTree = "<group>"; };
 		FB00T19A /* AudioExtractorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioExtractorTests.swift; sourceTree = "<group>"; };
@@ -700,7 +666,6 @@
 		FB0000Q1 /* TranscriptSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptSearchTests.swift; sourceTree = "<group>"; };
 		FB0000L1 /* LocalTranscriptionQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalTranscriptionQueueTests.swift; sourceTree = "<group>"; };
 		FB0000X1 /* ExportFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportFileTests.swift; sourceTree = "<group>"; };
-		FB0000P1 /* PendingTaskRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingTaskRecoveryTests.swift; sourceTree = "<group>"; };
 		FB0000N8 /* NotuleAuditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotuleAuditTests.swift; sourceTree = "<group>"; };
 		FB0000T3 /* NotuleGeneratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotuleGeneratorTests.swift; sourceTree = "<group>"; };
 		FB0000T5 /* LocalPipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalPipelineTests.swift; sourceTree = "<group>"; };
@@ -712,7 +677,6 @@
 		FB0000G2 /* M3LiveContentGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M3LiveContentGate.swift; sourceTree = "<group>"; };
 		FB0000G3 /* M3GateRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M3GateRecorder.swift; sourceTree = "<group>"; };
 		FB0000G4 /* M3LiveContentGate.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = M3LiveContentGate.json; sourceTree = "<group>"; };
-		FB000090 /* AuthViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthViewModelTests.swift; sourceTree = "<group>"; };
 		FB000091 /* TranscriptDecoderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptDecoderTests.swift; sourceTree = "<group>"; };
 		FB000006 /* GraphCalendarViewResponse.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = GraphCalendarViewResponse.json; sourceTree = "<group>"; };
 		FB0000T4 /* PreDraftFields.store */ = {isa = PBXFileReference; lastKnownFileType = file; path = PreDraftFields.store; sourceTree = "<group>"; };
@@ -840,7 +804,6 @@
 				5B2D19C62C7F4FF595285A2F /* DocumentExporter.swift */,
 				4BF2C5B65CE64E0488CCA454 /* DocumentBranding.swift */,
 				FA000006 /* Analytics.swift */,
-				FA000007 /* APIService.swift */,
 				FA000008 /* AudioRecorder.swift */,
 				FA0000M1 /* AudioMixer.swift */,
 				FA00T19A /* AudioExtractor.swift */,
@@ -860,7 +823,6 @@
 				FA000010 /* CalendarService.swift */,
 				FA000011 /* CrashReporter.swift */,
 				FA000012 /* DebugLogger.swift */,
-				FA000058 /* GoogleAuthService.swift */,
 				FA000013 /* KeychainService.swift */,
 				FA000014 /* LLMService.swift */,
 				FA0000K4 /* ProcessingAdvisor.swift */,
@@ -899,13 +861,11 @@
 				FB0PF001 /* ProspectFlowService.swift */,
 				FB000401 /* VaultFolderStore.swift */,
 				FA000054 /* MeetingNotificationService.swift */,
-				FA000050 /* MicrosoftGraphService.swift */,
 				FA000015 /* NetworkMonitor.swift */,
 				FA0F0A01 /* AppLog.swift */,
 				FA0F0C01 /* SupportRelay.swift */,
 				FA0F0B01 /* SupportModels.swift */,
 				FA000051 /* PermissionManager.swift */,
-				FA000016 /* OfflineQueue.swift */,
 				FA000017 /* OnDeviceTranscriber.swift */,
 				FA000018 /* SystemAudioCapture.swift */,
 				FA000059 /* VideoCallDetectionService.swift */,
@@ -917,7 +877,6 @@
 		GG000050 /* ViewModels */ = {
 			isa = PBXGroup;
 			children = (
-				FA000019 /* AuthViewModel.swift */,
 				FA000020 /* RecordingViewModel.swift */,
 				FA9E5A01 /* RecordingViewModel+Restart.swift */,
 				2268C7E4179E40C0AD926DA4 /* RecordingViewModel+TaskHistory.swift */,
@@ -925,7 +884,6 @@
 				FA0F0D201 /* RecordingViewModel+Support.swift */,
 				FA0F0D101 /* SupportViewModel.swift */,
 				FA0000D1 /* RecordingViewModel+Sleep.swift */,
-				FA000055 /* TasksViewModel.swift */,
 			);
 			path = ViewModels;
 			sourceTree = "<group>";
@@ -934,14 +892,11 @@
 			isa = PBXGroup;
 			children = (
 				7E167CFB34D148A5BE492B97 /* DocumentBrandingView.swift */,
-				FA000022 /* AccountView.swift */,
-				FA000023 /* AdminView.swift */,
 				FA000024 /* HomeView.swift */,
 				FA0000H1 /* HomeView+Studio.swift */,
 				FA0000J2 /* OnboardingView+iOS.swift */,
 				FA0000W1 /* OnboardingView+Notulen.swift */,
 				FA0000W2 /* OnboardingView+NotulenIOS.swift */,
-				FA0000J1 /* AccountView+iOS.swift */,
 				FA0000I9 /* ProfilesView+iOS.swift */,
 				FADU0001 /* DetailLevelPicker.swift */,
 				FADU0002 /* ProfileSelectionSheet.swift */,
@@ -961,7 +916,6 @@
 				FA0000H2 /* HomeView+Card.swift */,
 				FA0000H3 /* HomeView+Panels.swift */,
 				FA0000H4 /* HomeView+Side.swift */,
-				FA000025 /* LoginView.swift */,
 				FA000026 /* NotuleResultView.swift */,
 				FA000027 /* OnboardingView.swift */,
 				FA0F0701 /* SupportIdentityView.swift */,
@@ -1083,7 +1037,6 @@
 				FB00CST1 /* ContextSuggestionsTests.swift */,
 				FB00PMT1 /* PersonMatcherTests.swift */,
 				FB00CSBT /* ContextSuggestionBarLogicTests.swift */,
-				FB000005 /* GraphAttendeeDecodeTests.swift */,
 				FB000007 /* AudioEnvelopeProcessorTests.swift */,
 				FB000008 /* LLMChunkingTests.swift */,
 				FB0000A1 /* SystemAudioStorageTests.swift */,
@@ -1096,7 +1049,6 @@
 				FB0000Q1 /* TranscriptSearchTests.swift */,
 				FB0000L1 /* LocalTranscriptionQueueTests.swift */,
 				FB0000X1 /* ExportFileTests.swift */,
-				FB0000P1 /* PendingTaskRecoveryTests.swift */,
 				FB0000N8 /* NotuleAuditTests.swift */,
 				FB0000T3 /* NotuleGeneratorTests.swift */,
 				FB0000T5 /* LocalPipelineTests.swift */,
@@ -1113,7 +1065,6 @@
 				FB0000G1 /* M3LiveContentGateTests.swift */,
 				FB0000G2 /* M3LiveContentGate.swift */,
 				FB0000G3 /* M3GateRecorder.swift */,
-				FB000090 /* AuthViewModelTests.swift */,
 				FB000091 /* TranscriptDecoderTests.swift */,
 				FC110001 /* WhisperLoadingTests.swift */,
 				FC200001 /* WhisperSilenceTests.swift */,
@@ -1339,7 +1290,6 @@
 				AA000091 /* AudioEnvelopeProcessor.swift in Sources */,
 				AA000064 /* NotuleTitleExtractor.swift in Sources */,
 				AA000006 /* Analytics.swift in Sources */,
-				AA000007 /* APIService.swift in Sources */,
 				AA000008 /* AudioRecorder.swift in Sources */,
 				AA0000M1 /* AudioMixer.swift in Sources */,
 				AA00T19A /* AudioExtractor.swift in Sources */,
@@ -1362,7 +1312,6 @@
 				AA0000T1 /* NotuleGenerator.swift in Sources */,
 				AA000009 /* BiometricService.swift in Sources */,
 				AA000010 /* CalendarService.swift in Sources */,
-				AA000050 /* MicrosoftGraphService.swift in Sources */,
 				AA000011 /* CrashReporter.swift in Sources */,
 				AA000012 /* DebugLogger.swift in Sources */,
 				AA000013 /* KeychainService.swift in Sources */,
@@ -1380,22 +1329,16 @@
 				AA0F0A01 /* AppLog.swift in Sources */,
 				AA0F0C01 /* SupportRelay.swift in Sources */,
 				AA0F0B01 /* SupportModels.swift in Sources */,
-				AA000016 /* OfflineQueue.swift in Sources */,
 				AA000017 /* OnDeviceTranscriber.swift in Sources */,
 				AA000018 /* SystemAudioCapture.swift in Sources */,
 				AA000059 /* VideoCallDetectionService.swift in Sources */,
-				AA000019 /* AuthViewModel.swift in Sources */,
 				AA000020 /* RecordingViewModel.swift in Sources */,
 				AA9E5A01 /* RecordingViewModel+Restart.swift in Sources */,
 				AA0000T2 /* RecordingViewModel+Notule.swift in Sources */,
 				AA0F0D201 /* RecordingViewModel+Support.swift in Sources */,
 				AA0F0D101 /* SupportViewModel.swift in Sources */,
 				AA0000D1 /* RecordingViewModel+Sleep.swift in Sources */,
-				AA000055 /* TasksViewModel.swift in Sources */,
-				AA000022 /* AccountView.swift in Sources */,
-				AA000023 /* AdminView.swift in Sources */,
 				AA000024 /* HomeView.swift in Sources */,
-				AA000025 /* LoginView.swift in Sources */,
 				AA000026 /* NotuleResultView.swift in Sources */,
 				AA000027 /* OnboardingView.swift in Sources */,
 				AA0F0701 /* SupportIdentityView.swift in Sources */,
@@ -1410,7 +1353,6 @@
 				AA0000J2 /* OnboardingView+iOS.swift in Sources */,
 				AA0000W1 /* OnboardingView+Notulen.swift in Sources */,
 				AA0000W2 /* OnboardingView+NotulenIOS.swift in Sources */,
-				AA0000J1 /* AccountView+iOS.swift in Sources */,
 				AA0000I9 /* ProfilesView+iOS.swift in Sources */,
 				AADU0011 /* DetailLevelPicker.swift in Sources */,
 				AADU0021 /* ProfileSelectionSheet.swift in Sources */,
@@ -1463,7 +1405,6 @@
 				AADF1101 /* DraftReviewSection.swift in Sources */,
 				AA000054 /* MeetingNotificationService.swift in Sources */,
 				AA000057 /* UpdateCheckService.swift in Sources */,
-				AA000058 /* GoogleAuthService.swift in Sources */,
 				AA000056 /* TasksView.swift in Sources */,
 				CD6F1779103844AFFD3F5EF6 /* TasksView+Empty.swift in Sources */,
 			);
@@ -1501,7 +1442,6 @@
 				AB00CST1 /* ContextSuggestionsTests.swift in Sources */,
 				AB00PMT1 /* PersonMatcherTests.swift in Sources */,
 				AB00CSBT /* ContextSuggestionBarLogicTests.swift in Sources */,
-				AB000005 /* GraphAttendeeDecodeTests.swift in Sources */,
 				AB000007 /* AudioEnvelopeProcessorTests.swift in Sources */,
 				AB000008 /* LLMChunkingTests.swift in Sources */,
 				AB0000A1 /* SystemAudioStorageTests.swift in Sources */,
@@ -1514,7 +1454,6 @@
 				AB0000Q1 /* TranscriptSearchTests.swift in Sources */,
 				AB0000L1 /* LocalTranscriptionQueueTests.swift in Sources */,
 				AB0000X1 /* ExportFileTests.swift in Sources */,
-				AB0000P1 /* PendingTaskRecoveryTests.swift in Sources */,
 				AB0000N8 /* NotuleAuditTests.swift in Sources */,
 				AB0000T3 /* NotuleGeneratorTests.swift in Sources */,
 				AB0000T5 /* LocalPipelineTests.swift in Sources */,
@@ -1527,7 +1466,6 @@
 				AB0000G1 /* M3LiveContentGateTests.swift in Sources */,
 				AB0000G2 /* M3LiveContentGate.swift in Sources */,
 				AB0000G3 /* M3GateRecorder.swift in Sources */,
-				AB000090 /* AuthViewModelTests.swift in Sources */,
 				AB000091 /* TranscriptDecoderTests.swift in Sources */,
 				AC110001 /* WhisperLoadingTests.swift in Sources */,
 				AC200001 /* WhisperSilenceTests.swift in Sources */,
@@ -1611,7 +1549,6 @@
 				1A418B953FAFCEFDCCFFA337 /* AudioEnvelopeProcessor.swift in Sources */,
 				6C2DFBE9B00BBB4840386CC9 /* NotuleTitleExtractor.swift in Sources */,
 				D723621ACD955DDDB101DBD8 /* Analytics.swift in Sources */,
-				DD40A0E6ADF98C867B635301 /* APIService.swift in Sources */,
 				27DDA4B5D18D918FF9BB526A /* AudioRecorder.swift in Sources */,
 				AE2130EF2C6D5B706A6A446B /* AudioMixer.swift in Sources */,
 				0BF89D95AB27505DDE904CFF /* AudioExtractor.swift in Sources */,
@@ -1634,7 +1571,6 @@
 				F2989054FE6E2130E893C3F6 /* NotuleGenerator.swift in Sources */,
 				5A935BD00B5251609DE098B6 /* BiometricService.swift in Sources */,
 				AF2C410D5B41F46199D97BEC /* CalendarService.swift in Sources */,
-				12FA72337F4AEBB450C3300C /* MicrosoftGraphService.swift in Sources */,
 				30A4A1590F40E6666B656992 /* CrashReporter.swift in Sources */,
 				52973B4CF8B2E88345A106D5 /* DebugLogger.swift in Sources */,
 				454C0B68769007AED3B6A604 /* KeychainService.swift in Sources */,
@@ -1652,22 +1588,16 @@
 				AA0F0A02 /* AppLog.swift in Sources */,
 				AA0F0C02 /* SupportRelay.swift in Sources */,
 				AA0F0B02 /* SupportModels.swift in Sources */,
-				141F2D5FCC802F15F8DD83BE /* OfflineQueue.swift in Sources */,
 				2163B16A7A1E21C9DE0C2044 /* OnDeviceTranscriber.swift in Sources */,
 				9BB2542FD5E3FC3AF167A963 /* SystemAudioCapture.swift in Sources */,
 				423B7A3E6F0DF422C42295C1 /* VideoCallDetectionService.swift in Sources */,
-				9C15166FCA4C58DD2D1A2FFD /* AuthViewModel.swift in Sources */,
 				754D5ED8F4A74EAFEF5B9D29 /* RecordingViewModel.swift in Sources */,
 				BC1FBC8564A6681ACDCC16C0 /* RecordingViewModel+Restart.swift in Sources */,
 				FBF07AB70FD0D5C74DD003B4 /* RecordingViewModel+Notule.swift in Sources */,
 				AA0F0D202 /* RecordingViewModel+Support.swift in Sources */,
 				AA0F0D102 /* SupportViewModel.swift in Sources */,
 				A4CA9C573E92699C8A0CE8A3 /* RecordingViewModel+Sleep.swift in Sources */,
-				46FFC6B1D33219939EFB68EB /* TasksViewModel.swift in Sources */,
-				9F35613718A80A32BCA01EDF /* AccountView.swift in Sources */,
-				600B641E715DCF071A4D0286 /* AdminView.swift in Sources */,
 				67CD2AD20D18FB1AFAE01F10 /* HomeView.swift in Sources */,
-				87C6FFEA1976B900AEA7E4B2 /* LoginView.swift in Sources */,
 				A4364D4B6DE1298A381CD02D /* NotuleResultView.swift in Sources */,
 				DCDE572FA76CB1118126DDE8 /* OnboardingView.swift in Sources */,
 				AA0F0702 /* SupportIdentityView.swift in Sources */,
@@ -1682,7 +1612,6 @@
 				9B57EB1502C20EDAA98CFC12 /* OnboardingView+iOS.swift in Sources */,
 				AS0000W1 /* OnboardingView+Notulen.swift in Sources */,
 				AS0000W2 /* OnboardingView+NotulenIOS.swift in Sources */,
-				D2526AF56612BC8B19CD0AEA /* AccountView+iOS.swift in Sources */,
 				E79868E1879C0FD03B00A5E6 /* ProfilesView+iOS.swift in Sources */,
 				AADU0012 /* DetailLevelPicker.swift in Sources */,
 				AADU0022 /* ProfileSelectionSheet.swift in Sources */,
@@ -1735,7 +1664,6 @@
 				F4DFB15E3F5260AB1C9ED3AB /* DraftReviewSection.swift in Sources */,
 				E8B48AFE71B57E4829485C26 /* MeetingNotificationService.swift in Sources */,
 				A35EF7927202A8BF1D45ECA9 /* UpdateCheckService.swift in Sources */,
-				A964E14BD8B550E2AC03919E /* GoogleAuthService.swift in Sources */,
 				A07360D3FEBDAF68D9327F02 /* TasksView.swift in Sources */,
 				1136434EA81E5496ED41EC8D /* TasksView+Empty.swift in Sources */,
 			);

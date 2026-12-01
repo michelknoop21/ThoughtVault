@@ -6,8 +6,9 @@ De actuele Windows-bron staat op Gitea; gebruik geen oudere GitHub-defaultbranch
 
 ## Stack
 Native macOS/iOS (Swift 6, SwiftUI, `@Observable`) + Windows (Tauri 2, React/TypeScript).
-Windows: lokale opslag/transcriptie, lokale of rechtstreeks geconfigureerde cloud-AI.
-Lokale Windows-schermen werken zonder ThoughtVault-account.
+Beide apps werken zonder ThoughtVault-server of -account: opslag en transcriptie lokaal, notulen met een lokale
+of rechtstreeks geconfigureerde cloud-AI. De Transcript Studio-backend en de cloudmodus zijn in november 2026
+verwijderd; bouw er niets meer tegen.
 Historische opslag-ID’s blijven compatibel.
 Notulen worden in de app zelf gegenereerd (`LLMServiceFactory`): Apple Intelligence, Ollama lokaal of Cloud,
 LM Studio, OpenAI, Anthropic of een OpenAI-compatibel endpoint met eigen sleutel. Profielprompts komen uit
@@ -53,27 +54,24 @@ IMPORTANT: werk in dit project volgens deze vier principes, boven snelheid.
 - Design tokens: `TS.Spacing`, `TS.Font`, `TS.Radius` (Theme.swift)
 - Kleuren: `Color.brandPrimary`, `Color.labelPrimary` (Color+Brand.swift)
 
-## Backend (productie)
-FastAPI op AWS EC2 GPU `michelk@3.69.205.209`, container `n8n_transcript_studio` (bind-mount → deploy = file sync + restart, geen rebuild). Lokale repo: `../transcript-studio-backend/`. **Deploy-commando's + server-paden: lees docs/BACKEND.md.**
-Let op: container `n8n_transcript_studio` draait niet op n8n01 (gecontroleerd 10 november 2026, `/tstudio/api` geeft 502). De support-relay draait als container `thoughtvault-support`: lees `docs/SUPPORT-RELAY.md`.
+## Servers
+Er is geen app-backend. Op n8n01 draaien alleen de support-relay (container `thoughtvault-support`, lees
+`docs/SUPPORT-RELAY.md`) en de website met de updatefeeds (container `thoughtvault-website`, lees
+`deploy/website/README.md`).
 
 ## Gotchas
-- `notifications(named:)` gebruiken, NIET `notifications(for:)` in AuthViewModel
 - Sidebar: custom collapsible sidebar (52px icon column ↔ full sidebar), toggle via `Shift+Cmd+S`. Niet meer `columnVisibility` gebruiken (DEC-029)
 - Combined recording: `AudioMixer.mix` (`macos/Services/AudioMixer.swift`, via `mixAudioFiles()` in RecordingViewModel): gemiddelde (mic+systeem)/2, systeemstart uitgelijnd op het starttijdverschil
-- Auth header: macOS → `X-User-Token`, Windows → `Authorization: Bearer` (beide geaccepteerd)
-- Backend `username` veld is het e-mailadres (niet `email`)
 - macOS TCC/rechten: lokaal **signed** bouwen (`-allowProvisioningUpdates`, cert `Apple Development: info@michelknoop.nl`, team `XL9KN38ATX`). Ad-hoc builds (`CODE_SIGNING_ALLOWED=NO`) hebben geen stabiele designated requirement → macOS vraagt rechten elke build opnieuw. Signed = stabiele identity → **mic / spraak / agenda / documenten blijven behouden** (deze TCC-grants zijn op bundle-ID gekeyed in de user-db). **Uitzondering: Screen Recording** (`kTCCServiceScreenCapture`, via ScreenCaptureKit) re-prompt blijft op macOS 26 Tahoe: die grant leeft in de SIP-protected system-db, is pad/cdhash-gevoelig en wordt door macOS bij elke binary-wijziging + periodiek opnieuw gevraagd, ongeacht stabiele signing. Mitigatie: app altijd vanaf **hetzelfde vaste pad** draaien (`/Applications/ThoughtVault.app`), nooit vanuit roterende DerivedData-pad en nooit meerdere kopieën tegelijk (elke kopie/rebuild = andere cdhash → TCC ziet "andere app").
 - **SwiftData store-divergentie (notulen "ineens kwijt")**: de app is **gesandboxed** (`com.apple.security.app-sandbox`). `URL.applicationSupportDirectory` (zie `LocalTranscriptStore.storeURL`) wijst dan naar de container `~/Library/Containers/com.buildmind.ThoughtVault/Data/Library/Application Support/ThoughtVault/Local.store`. Een **niet-gesandboxde** build schrijft naar `~/Library/Application Support/ThoughtVault/Local.store`: een andere store. Wissel je tussen sandboxed/non-sandboxed builds, dan lijken notulen verdwenen (app leest de verkeerde store; een sandboxed app kán de non-sandbox map niet eens lezen). **Altijd gesandboxed bouwen/draaien.** Herstel = store-bestand handmatig naar de container kopiëren (app eerst afsluiten i.v.m. open WAL).
 - Versioning: elke commit op `main` bumpt automatisch patch via `.githooks/post-commit`
 - Na version bump: `scripts/sync-version.sh` draaien om VERSION naar alle platform configs te syncen
-- Downloads: `https://n8n.prezent.nl/tstudio/download/`; lees docs/RELEASE.md voor infra details
+- Downloads en updatefeeds: `https://thoughtvault.yinga.ai/` (feeds onder `/releases/windows/`); lees docs/RELEASE.md voor infra details
 - **CI/CD**: de Windows-MSI wordt gebouwd door GitHub Actions (`.github/workflows/build-windows.yml` in `michelknoop21/ThoughtVault`), gestart met `deploy-dev.sh`/`deploy-production.sh` op een expliciete GitHub-ref. Gitea (`origin`) is de bron, geen buildrunner, en de scripts pushen zelf niets. Controleer na het starten dat `headSha` van de run de bedoelde commit is. Gebruik nooit een versienummer dat een andere branch al als kandidaat heeft gebouwd. macOS gaat niet mee in deze workflow. Details: `docs/WINDOWS-BUILD-WORKFLOW.md`.
 - **Multi-instance deployment**: lees docs/PLAN-MULTI-INSTANCE.md en DEC-033 wanneer relevant
-- **n8n notule flow is legacy (TranscriptStudio)**: macOS zet provider `cloud` om naar een lokale provider; notulen gaan niet meer via n8n. Zie docs/ARCHITECTURE.md "Notulegeneratie (lokaal)" (DEC-060). Oude flow: DEC-057.
+- **Opgeslagen provider `cloud`** (uit de oude servermodus): macOS valt terug op Ollama, Windows migreert naar OpenRouter (settings-store versie 4). Notulen gaan niet via n8n (DEC-060; oude flow DEC-057).
 - **Notulekwaliteit hangt vooral af van het model**: eval 9 nov 2026 (schadebezoek, 43k tekens) scoorde gpt-oss:120b 8-9/18 feiten, mistral-large-4 17/18 met hetzelfde profiel. Zie DEC-060.
 - **HTMLWebView + eigen CSS**: Als notule-HTML een `<style>` block bevat (handleiding-profiel), dan `extractStyles()` gebruiken om CSS naar `<head>` te verplaatsen. WKWebView past counters/grid/pseudo-elements niet toe vanuit `<style>` in `<body>`.
-- **Notule titels**: Backend extraheert titels via `_extract_title_from_html()` in `transcription.py`. Sectiekoppen (bijv. "Kernargumenten") worden gefilterd via `_SECTION_WORDS`. Titel-extractie gebeurt in twee codepaths: `/callback/notule` route EN `app.py` queue callback; beide moeten in sync blijven.
 
 ## Credentials & Environment Variables
 Beheerd door Claude Vault: vrijgave via `/grant NAAM`, gebruik via `vault-exec` (zie globale instructies). Vereiste variabelen: zie `.env.example`.

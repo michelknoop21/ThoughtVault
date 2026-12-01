@@ -5,7 +5,6 @@ import { Store } from "@tauri-apps/plugin-store";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { TranscriptsPage } from "../TranscriptsPage";
-import { api } from "../../services/api";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useLocalTranscriptsStore } from "../../stores/localTranscriptsStore";
 import { useTranscriptsStore } from "../../stores/transcriptsStore";
@@ -23,7 +22,6 @@ function typeInto(input: HTMLInputElement, value: string) {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  useSettingsStore.getState().updateSettings({ processing_mode: "cloud" });
   useLocalTranscriptsStore.setState({ items: [] });
   useTranscriptsStore.setState({ transcripts: [], selectedId: null });
   useRecordingStore.setState({ backgroundTasks: [] });
@@ -36,7 +34,6 @@ it.each([false, true])("asks for a template and regenerates the saved snapshot (
     notule_html: "<p>Oud</p>", duration_seconds: 12, profile_name: "Standaard", tags: [],
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   };
-  useSettingsStore.getState().updateSettings({ processing_mode: "local" });
   useProfilesStore.setState({ profiles: [
     { id: "standard", name: "Standaard" }, { id: "decisions", name: "Besluiten" },
   ] });
@@ -71,7 +68,7 @@ it("acknowledges Obsidian metadata edits even when imported HTML is unchanged", 
     id: "local-obsidian", title: "Overleg", notule_html: "<p>Planning.</p>", duration_seconds: 12,
     tags: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   };
-  useSettingsStore.getState().updateSettings({ processing_mode: "local", obsidian_enabled: true });
+  useSettingsStore.getState().updateSettings({ obsidian_enabled: true });
   vi.spyOn(Store, "load").mockImplementation(async (file) => ({
     get: vi.fn(async (key: string) => key === "library" && file === "document-branding.json" ? {schemaVersion:1,defaultId:null,styles:[]} : []), set: vi.fn(), save: vi.fn(),
   } as unknown as Store));
@@ -91,20 +88,18 @@ it("acknowledges Obsidian metadata edits even when imported HTML is unchanged", 
   useSettingsStore.getState().updateSettings({ obsidian_enabled: false });
 });
 
-it("adds a tag to a local note without a server request", async () => {
+it("adds a tag to a local note", async () => {
   const note: Transcript = {
     id: "local-note", title: "Overleg", raw_transcription: "We hebben een planning besproken.",
     notule_html: "<p>De planning is besproken.</p>", duration_seconds: 12,
     tags: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   };
-  useSettingsStore.getState().updateSettings({ processing_mode: "local" });
   vi.spyOn(Store, "load").mockImplementation(async (file) => ({
     get: vi.fn(async (key: string) => key === "library" && file === "document-branding.json" ? {schemaVersion:1,defaultId:null,styles:[]} : []), set: vi.fn(), save: vi.fn(),
   } as unknown as Store));
   await useLocalTranscriptsStore.getState().hydrate();
   await useLocalTranscriptsStore.getState().add(note);
   useTranscriptsStore.setState({ transcripts: [note], selectedId: note.id });
-  const serverTags = vi.spyOn(api, "updateTranscriptTags");
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => { root.render(<MemoryRouter><TranscriptsPage /></MemoryRouter>); });
@@ -115,14 +110,12 @@ it("adds a tag to a local note without a server request", async () => {
   });
   await act(async () => { container.querySelector<HTMLButtonElement>(".td-tags-add button")!.click(); });
   expect(useLocalTranscriptsStore.getState().items[0].tags).toContain("prioriteit");
-  expect(serverTags).not.toHaveBeenCalled();
   await act(async () => { root.unmount(); });
 });
 
 it("prints a sanitized note inside the app without relying on a popup", async () => {
   const note: Transcript = { id: "local-print", title: "Overleg <test>", notule_html: '<p>Planning</p><script>alert(1)</script>',
     duration_seconds: 43.553, tags: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-  useSettingsStore.getState().updateSettings({ processing_mode: "local" });
   vi.spyOn(Store, "load").mockImplementation(async (file) => ({ get: vi.fn(async (key: string) => key === "library" && file === "document-branding.json" ? {schemaVersion:1,defaultId:null,styles:[]} : []), set: vi.fn(), save: vi.fn() } as unknown as Store));
   await useLocalTranscriptsStore.getState().hydrate();
   await useLocalTranscriptsStore.getState().add(note);
@@ -155,7 +148,7 @@ it.each([false, true])("keeps accepted notes intact when review is required (dra
   const note: Transcript = { id: "local-review", title: "Bestaande notule", raw_transcription: "Sam controleert vrijdag de offerte.",
     notule_html: "<p>Bestaande goedgekeurde tekst</p>", has_notes: true, duration_seconds: 12, profile_name: "Standaard",
     tags: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-  useSettingsStore.getState().updateSettings({ processing_mode: "local", obsidian_enabled: true });
+  useSettingsStore.getState().updateSettings({ obsidian_enabled: true });
   useProfilesStore.setState({ profiles: [{ id: "standard", name: "Standaard" }] });
   useLocalTranscriptsStore.setState({ items: [note] });
   useTranscriptsStore.setState({ transcripts: [note], selectedId: note.id });
@@ -185,7 +178,7 @@ it.each([false, true])("keeps accepted notes intact when review is required (dra
 
 it("uses an existing merge profile when the saved default no longer exists", async () => {
   const previous = useSettingsStore.getState().default_profile_id;
-  useSettingsStore.getState().updateSettings({ processing_mode: "local", default_profile_id: "removed-profile" });
+  useSettingsStore.getState().updateSettings({ default_profile_id: "removed-profile" });
   useProfilesStore.setState({ profiles: [{ id: "standard", name: "Standaard" }] });
   const now = new Date().toISOString();
   const notes: Transcript[] = ["a", "b"].map(id => ({ id: `local-merge-${id}`, title: `Bron ${id}`,

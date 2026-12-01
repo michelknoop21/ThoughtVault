@@ -5,8 +5,6 @@ private let log = AppLog(category: "RecordingVM")
 extension RecordingViewModel {
     nonisolated static func supportFailureMessage(_ error: Error) -> String {
         switch error {
-        case APIError.httpError(let status, _, _): return "Serverfout (HTTP \(status))."
-        case APIError.decodingError: return "Fout bij verwerken van serverrespons."
         case LLMError.generationFailed: return "Generatie mislukt."
         case let review as NotuleReviewError: return review.supportReason ?? "Inhoudscontrole mislukt."
         default: return error.localizedDescription
@@ -65,7 +63,7 @@ extension RecordingViewModel {
     }
 
     func logSettings(trigger: String) {
-        DiagnosticLog.logSettings(trigger: trigger, recordingMode: selectedMode, liveTranscription: preferOnDeviceTranscription)
+        DiagnosticLog.logSettings(trigger: trigger, recordingMode: selectedMode)
     }
 
     /// Logs engine progress once at 25, 50 and 75 percent per task.
@@ -79,7 +77,7 @@ extension RecordingViewModel {
     func syncSessionStage() {
         let stage: SupportStage?
         switch recordingState {
-        case .preparing, .recording, .paused, .stopping, .uploading: stage = .opnemen
+        case .preparing, .recording, .paused, .stopping: stage = .opnemen
         case .idle, .error:
             stage = activeTasks.last(where: { $0.status.isActive })
                 .map { SupportViewModel.stage(afterFailureOf: $0.status) }

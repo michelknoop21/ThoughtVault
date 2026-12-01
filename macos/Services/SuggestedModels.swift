@@ -181,10 +181,9 @@ enum SuggestedModels {
         }
     }
 
-    /// The provider local notule generation uses; the server setting falls back to the local default.
+    /// The provider notule generation uses.
     static var currentProvider: NotulenProvider {
-        let provider = NotulenProvider.configured()
-        return provider == .cloud ? .ollama : provider
+        NotulenProvider.configured()
     }
 
     /// The model a notule request uses. A stored model that a metered provider does not allow

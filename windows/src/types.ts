@@ -1,7 +1,6 @@
 // Task status pipeline (10 stages)
 export type TaskStatus =
   | "pending"
-  | "uploading"
   | "downloading"
   | "converting"
   | "transcribing"
@@ -15,7 +14,6 @@ export type TaskStatus =
 
 export const TaskStatusLabels: Record<TaskStatus, string> = {
   pending: "Wachten...",
-  uploading: "Uploaden...",
   downloading: "Downloaden...",
   converting: "Converteren...",
   transcribing: "Transcriberen...",
@@ -32,11 +30,7 @@ export const TaskStatusLabels: Record<TaskStatus, string> = {
 export type RecordingMode = "microphone" | "combined";
 
 // Notulen providers
-export type NotulenProvider = "cloud" | "ollama" | "lm-studio" | "openai" | "anthropic" | "openrouter";
-
-// Processing mode: "cloud" = upload to backend, "local" = transcribe + generate
-// fully on-device (Whisper + Ollama/LM Studio). Mirrors the macOS processingMode.
-export type ProcessingMode = "cloud" | "local";
+export type NotulenProvider = "ollama" | "lm-studio" | "openai" | "anthropic" | "openrouter";
 
 // Existing model IDs stay compatible with saved settings.
 export const WHISPER_MODELS: { id: string; label: string; size: string }[] = [
@@ -78,8 +72,6 @@ export interface TranscriptTask {
   duration_seconds?: number;
   created_at: string;
   updated_at?: string;
-  queue_position?: number;
-  username?: string;
 }
 
 /** How a notule run is billed: OpenRouter reports a cost, OpenAI and Anthropic do not, local servers are free,
@@ -183,12 +175,6 @@ export interface Profile {
   detail_level?: string;
   is_default?: boolean;
   isDefault?: boolean;
-  is_public?: boolean;       // Backend uses is_public
-  isOwn?: boolean;
-  isPublic?: boolean;
-  user_id?: string;
-  count?: number;            // For profile list endpoint
-  limit?: number;            // For profile list endpoint
 }
 
 import profileTemplates from "./data/profileTemplates.json";
@@ -205,132 +191,7 @@ export const DEFAULT_PROFILES: Profile[] = profileTemplates.map((entry) => ({
   is_default: true,
 }));
 
-// Authentication
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: "user" | "admin";
-  is_active: boolean;
-  created_at: string;
-}
-
-export interface LoginResponse {
-  token: string;
-  user_id: string;
-  role: "user" | "admin";
-  requires_2fa?: boolean;
-  temp_token?: string;
-}
-
-export interface TwoFactorSetup {
-  qr_code: string;
-  secret: string;
-  backup_codes: string[];
-}
-
-// Admin
-// Backend sends AdminUser with these exact field names:
-// - id, username (this is the email!), name, role
-// - created_at, updated_at, last_login
-// - twofa_enabled, note_count, invite_code_used
-export interface AdminUser {
-  id: string;
-  username?: string;  // Backend sends 'username' which is the email address
-  name?: string;
-  role: string;
-  created_at?: string;
-  updated_at?: string;
-  last_login?: string;
-  twofa_enabled?: boolean;
-  note_count?: number;
-  invite_code_used?: string;
-
-  // Frontend convenience property (computed from username)
-  email?: string;  // Alias for username (not sent by backend)
-  transcripts_count?: number;  // Alias for note_count
-  storage_bytes?: number;  // Not in backend, kept for legacy
-}
-
-export interface BugReport {
-  id: string;
-  user_id: string;
-  user_email: string;
-  description: string;
-  status: "open" | "in_progress" | "resolved" | "closed";
-  created_at: string;
-}
-
-export interface AdminFeedback {
-  id: string;
-  category: string;
-  status: string;
-  title: string;
-  description: string;
-  user_id?: string;
-  username?: string;
-  created_at?: string;
-  updated_at?: string;
-  response?: string;  // Frontend uses 'response' (backend accepts this in PUT)
-  admin_response?: string;  // Backend sends 'admin_response' in GET
-  admin_user_id?: string;
-  resolved_at?: string;
-  response_read_at?: string;
-}
-
-export interface SystemHealth {
-  api_status: "ok" | "degraded" | "down" | "unknown";
-  transcription_queue_length: number;
-  active_tasks: number;
-  storage_used_gb: number;
-  version: string;
-  model?: string;
-  device?: string;
-  max_upload_size_mb?: number;
-}
-
-export interface InviteCode {
-  code: string;
-  created_by?: string;  // Backend may send 'created_by'
-  uses_remaining?: number;  // Backend sends 'uses_remaining'
-  max_uses?: number;
-  expires_at?: string;
-  created_at?: string;
-}
-
-// Admin stats (dashboard metrics)
-export interface AdminStats {
-  total_users: number;
-  total_notes: number;
-  transcriptions_today: number;
-  errors_7d: number;
-}
-
-// Admin errors
-export interface AdminError {
-  id: string;
-  error_type?: string;
-  endpoint?: string;
-  method?: string;
-  error_message?: string;
-  error_detail?: string;
-  status_code?: number;
-  severity?: string;
-  user_id?: string;
-  username?: string;
-  created_at?: string;
-}
-
-// Admin activity
-export interface AdminActivity {
-  id: string;
-  action_type: string;
-  user_id?: string;
-  details?: string;
-  created_at?: string;
-}
-
-// Calendar / Microsoft 365
+// Calendar meeting linked to a recording
 export interface CalendarEvent {
   id: string;
   title: string;
@@ -342,82 +203,10 @@ export interface CalendarEvent {
   attendees?: string[];
 }
 
-// Offline queue
-export interface QueuedUpload {
-  id: string;
-  file_path: string;
-  profile_id: string;
-  mode: RecordingMode;
-  created_at: string;
-  retry_count: number;
-  file_size_bytes?: number;
-  recording_duration_secs?: number;
-  file_name?: string;
-  last_error?: string;
-  // ISO timestamp; queue worker skips this item until now() >= next_retry_at.
-  // Absent on legacy items — those are treated as immediately ready.
-  next_retry_at?: string;
-}
-
-// 2FA
-export interface TwoFAStatus {
-  enabled: boolean;
-  backup_codes_remaining?: number;
-}
-
-export interface TwoFASetupResponse {
-  qr_code: string;
-  secret: string;
-  totp_secret?: string;  // Backend may use totp_secret
-}
-
-export interface TwoFAVerifyResponse {
-  backup_codes: string[];
-  message?: string;
-}
-
-// Feedback (user-facing)
-export interface FeedbackSubmission {
-  category: "bug" | "feature" | "general";
-  title: string;
-  description: string;
-}
-
-export interface UserFeedback {
-  id: string;
-  category: string;
-  title: string;
-  description: string;
-  status: string;
-  response?: string;
-  created_at: string;
-}
-
-// Version check
-export interface VersionCheck {
-  minimum_version: string;
-  current_version: string;
-  is_supported: boolean;
-}
-
-// API response wrappers for different backend response formats
-export interface PaginatedResponse<T> {
-  items?: T[];
-  total?: number;
-  limit?: number;
-  offset?: number;
-}
-
-export interface ProfilesResponse {
-  profiles?: Profile[];
-}
-
 // Settings
 export interface AppSettings {
   /** Usage per month, counted on this pc only. */
   usage_ledger: Record<string, MonthUsage>;
-  server_url: string;
-  processing_mode: ProcessingMode;
   whisper_model: string;
   transcription_engine: TranscriptionEngine;
   cloud_stt_provider: CloudSttProvider;
@@ -441,8 +230,6 @@ export interface AppSettings {
   check_for_updates: boolean;
   waveform_motion: "system" | "full" | "reduced";
   dismissed_update_version: string;
-  ms365_tenant_id?: string;
-  ms365_client_id?: string;
   obsidian_enabled: boolean;
   obsidian_base_url: string;
   obsidian_vault_path: string;
@@ -451,8 +238,6 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   usage_ledger: {},
-  server_url: "https://n8n.prezent.nl/tstudio/api",
-  processing_mode: "local",
   whisper_model: "medium",
   transcription_engine: "whisper",
   cloud_stt_provider: "openai",

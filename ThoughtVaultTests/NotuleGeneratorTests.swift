@@ -419,8 +419,8 @@ final class NotuleFallbackProviderTests: XCTestCase {
         XCTAssertNil(NotuleGenerator.fallbackProvider(for: .ollama), "unset means no fallback")
         UserDefaults.standard.set(NotulenProvider.ollama.rawValue, forKey: key)
         XCTAssertNil(NotuleGenerator.fallbackProvider(for: .ollama), "same as primary")
-        UserDefaults.standard.set(NotulenProvider.cloud.rawValue, forKey: key)
-        XCTAssertNil(NotuleGenerator.fallbackProvider(for: .ollama), "cloud is never a local fallback")
+        UserDefaults.standard.set("cloud", forKey: key)
+        XCTAssertNil(NotuleGenerator.fallbackProvider(for: .ollama), "the removed server provider is no fallback")
         UserDefaults.standard.set(NotulenProvider.anthropic.rawValue, forKey: key)
         XCTAssertEqual(NotuleGenerator.fallbackProvider(for: .ollama), .anthropic)
     }

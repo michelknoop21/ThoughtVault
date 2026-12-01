@@ -83,7 +83,7 @@ Object.assign(window, { __TAURI_INTERNALS__: {
 }, __TAURI_EVENT_PLUGIN_INTERNALS__: {unregisterListener: () => {}} });
 window.fetch = async () => { throw new Error("Review fixture blocks network access"); };
 useSupportStore.setState({ installation_id: "11111111-1111-4111-8111-111111111111", name: "Review", email: "fake@example.com", unread_count: 1, queue: [] });
-useSettingsStore.setState({processing_mode:"local",has_completed_onboarding:true});
+useSettingsStore.setState({has_completed_onboarding:true});
 useLocalTranscriptsStore.setState({items:Array.from({length:8}, (_, i) => ({id:`local-review-${i}`,title:["Projectoverleg","Idee voor volgende week","Voorbereiding klantgesprek"][i%3],duration_seconds:180,tags:[],created_at:new Date().toISOString(),updated_at:new Date().toISOString(),raw_transcription:"Jengo bespreekt de planning.",notule_html:"<h2>Besproken</h2><p>Jengo bespreekt de planning.</p>"}))});
 usePeopleDirectoryStore.setState({people: [usePeopleDirectoryStore.getState().createDefaultPerson({name:"Voorbeeld persoon",role:"Projectleider",organization:"Voorbeeldteam",responsibilities:["Planning bewaken"]})]});
 // Suggestions on the first local notule: a term, a new person and a remainder for the directory person.

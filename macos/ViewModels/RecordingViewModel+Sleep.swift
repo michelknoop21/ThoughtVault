@@ -40,7 +40,6 @@ extension RecordingViewModel {
         guard recordingState.isRecording else { return }
         log.info("[RecordingVM] System will sleep — stopping active recording")
         Task {
-            await stopLiveTranscription()
             // The mixed file lands in the saved recordings; it is not processed automatically.
             let url = await finishCapturedSession()
             await MainActor.run {

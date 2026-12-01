@@ -15,7 +15,6 @@ vi.mock("../../services/tauriCommands", () => ({
 }));
 
 import { SettingsPage } from "../SettingsPage";
-import { useSettingsStore } from "../../stores/settingsStore";
 import { invoke } from "@tauri-apps/api/core";
 
 // One heading per tab; guards the per-tab split against dropped or miswired tabs.
@@ -23,18 +22,17 @@ const TABS: [string, string][] = [
   ["Algemeen", "Automatisch bijwerken"],
   ["Verwerking", "Snelle setup"],
   ["Notulen", "Standaard notulentemplate"],
-  ["Agenda", "Microsoft 365"],
   ["Obsidian", "Obsidian-koppeling"],
   ["Account", "Probleem melden of suggestie"],
   ["Geavanceerd", "Systeeminstellingen openen"],
 ];
 
 it("renders every settings tab with its own content", async () => {
-  useSettingsStore.setState({ processing_mode: "local" });
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () => { root.render(<MemoryRouter><SettingsPage /></MemoryRouter>); });
+  expect([...container.querySelectorAll(".settings-tabs button")].map(b => b.textContent)).not.toContain("Agenda");
   for (const [name, marker] of TABS) {
     const button = [...container.querySelectorAll<HTMLButtonElement>(".settings-tabs button")].find(b => b.textContent === name)!;
     await act(async () => { button.click(); });
@@ -61,9 +59,6 @@ it("renders every settings tab with its own content", async () => {
       vi.mocked(invoke).mockRejectedValueOnce(new Error("unavailable"));
       await act(async () => { open.click(); });
       expect(container.querySelector('[role="alert"]')?.textContent).toContain("Privacy en beveiliging");
-      await act(async () => { useSettingsStore.setState({ processing_mode: "cloud" }); });
-      expect(container.textContent).toContain("Server URL");
-      await act(async () => { useSettingsStore.setState({ processing_mode: "local" }); });
     }
   }
   await act(async () => { root.unmount(); });

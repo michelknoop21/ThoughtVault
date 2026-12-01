@@ -174,7 +174,6 @@ struct TranscriptDecoderTests {
     @Test("TaskStatus isActive is false only for terminal states")
     func taskStatusIsActive() {
         #expect(TaskStatus.pending.isActive == true)
-        #expect(TaskStatus.uploading.isActive == true)
         #expect(TaskStatus.converting.isActive == true)
         #expect(TaskStatus.transcribing.isActive == true)
         #expect(TaskStatus.transcribed.isActive == true)
@@ -185,10 +184,17 @@ struct TranscriptDecoderTests {
         #expect(TaskStatus.error.isActive == false)
     }
 
+    @Test("A stored server upload status decodes as a failed task")
+    func removedUploadingStatusDecodesAsError() throws {
+        let status = try JSONDecoder().decode(TaskStatus.self, from: Data(#""uploading""#.utf8))
+        #expect(status == .error)
+        #expect(try JSONDecoder().decode(TaskStatus.self, from: Data(#""generating_local""#.utf8)) == .generatingLocal)
+    }
+
     @Test("TaskStatus progress values are ordered")
     func taskStatusProgressOrdering() {
         let orderedStatuses: [TaskStatus] = [
-            .pending, .uploading, .converting, .transcribing,
+            .pending, .converting, .transcribing,
             .transcribed, .queued, .processingWebhook, .generatingLocal, .completed
         ]
         for i in 0..<(orderedStatuses.count - 1) {
@@ -240,32 +246,5 @@ struct TranscriptDecoderTests {
             #expect(profile.notulePrompt?.isEmpty == false)
             #expect(profile.isDefault == true)
         }
-    }
-
-    // MARK: - TranscriptsResponse Decoding
-
-    @Test("Decode TranscriptsResponse with items key mapping")
-    func decodeTranscriptsResponse() throws {
-        let json = """
-        {
-            "items": [
-                {
-                    "id": "1",
-                    "title": "Test",
-                    "date": "2026-03-01T10:00:00Z",
-                    "tags": []
-                }
-            ],
-            "total": 1,
-            "page": 1,
-            "limit": 20
-        }
-        """.data(using: .utf8)!
-
-        let decoder = JSONDecoder()
-        let response = try decoder.decode(TranscriptsResponse.self, from: json)
-
-        #expect(response.items.count == 1)
-        #expect(response.items[0].title == "Test")
     }
 }

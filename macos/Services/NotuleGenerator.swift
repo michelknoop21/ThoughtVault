@@ -185,7 +185,7 @@ extension NotuleGenerator {
     /// The configured fallback, or nil when none is set or it is the primary itself.
     static func fallbackProvider(for primary: NotulenProvider) -> NotulenProvider? {
         guard let raw = UserDefaults.standard.string(forKey: fallbackProviderKey),
-              let provider = NotulenProvider(rawValue: raw), provider != .cloud, provider != primary else { return nil }
+              let provider = NotulenProvider(rawValue: raw), provider != primary else { return nil }
         return provider
     }
 

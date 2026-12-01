@@ -3,7 +3,7 @@
 //
 // Right-hand inspector of the macOS Opnemen screen (approved NorthStar). Shows
 // only information and actions that already exist: participants, the live
-// duration/level, source and profile, the quick note, import, YouTube and the
+// duration/level, source and profile, the quick note, import and the
 // saved-recordings list. Tags and the notule are filled in after processing.
 
 #if os(macOS)
@@ -201,9 +201,6 @@ extension RecordingView {
             ]
         }
         var actions = [StudioAction(id: "import", icon: "square.and.arrow.down", title: "Audiobestand importeren") { showImporter = true }]
-        if recordingVM.isYouTubeEnabled {
-            actions.append(StudioAction(id: "youtube", icon: "play.rectangle", title: "YouTube-video") { showYouTubeSection = true })
-        }
         let pending = recordingVM.savedRecordings.count + recordingVM.activeTasks.count
         actions.append(StudioAction(id: "saved", icon: "tray.full", title: "Opgeslagen opnames",
                                     badge: pending > 0 ? "\(pending)" : nil) { showSavedRecordings = true })

@@ -28,7 +28,7 @@ const answer = (text: string) => ({ status: 200, body: JSON.stringify({
 
 beforeEach(() => {
   vi.resetAllMocks();
-  useSettingsStore.setState({ processing_mode: "local", notulen_provider: "ollama",
+  useSettingsStore.setState({ notulen_provider: "ollama",
     ollama_url: "http://localhost:11434", ollama_model: "qa-fixture" });
 });
 

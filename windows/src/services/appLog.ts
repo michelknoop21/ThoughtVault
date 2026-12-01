@@ -61,7 +61,7 @@ export function installClickPath(): void {
   }, true);
 }
 
-const routes = new Set(["/", "/recording", "/tasks", "/transcripts", "/profiles", "/people", "/account", "/settings", "/admin", "/login"]);
+const routes = new Set(["/", "/recording", "/tasks", "/transcripts", "/profiles", "/people", "/settings"]);
 export function logRoute(pathname: string): void {
   const path = pathname.split(/[?#]/, 1)[0];
   log.info("Klikpad", `scherm: ${routes.has(path) ? path : mask(path)}`);

@@ -20,20 +20,14 @@ struct ProcessingView: View {
 
     @State private var navigateToResult: Bool = false
     @State private var showError: Bool = false
-    @State private var isFetchingResult: Bool = false
-    @State private var fetchedTask: TranscriptTask?
     @State private var shimmerPhase: CGFloat = -1.0
     @State private var isStalled = false
     @State private var lastStatusChange = Date()
     @State private var stalledCheckTask: Task<Void, Never>? = nil
 
-    private var displayTask: TranscriptTask {
-        fetchedTask ?? task
-    }
-
     var body: some View {
         Group {
-            if navigateToResult, let resultTask = fetchedTask ?? (hasResultContent(task) ? task : nil) {
+            if navigateToResult, let resultTask = hasResultContent(task) ? task : nil {
                 NotuleResultView(task: resultTask, onDismiss: onDismiss)
             } else {
                 processingContent
@@ -61,8 +55,6 @@ struct ProcessingView: View {
             if task.status == .completed {
                 if hasResultContent(task) {
                     scheduleNavigation()
-                } else {
-                    Task { await fetchResultFromServer() }
                 }
             }
             stalledCheckTask = Task {
@@ -110,17 +102,11 @@ struct ProcessingView: View {
 
                 // Status message
                 VStack(spacing: TS.Spacing.sm) {
-                    Text(processingMessage(for: displayTask.status))
+                    Text(processingMessage(for: task.status))
                         .font(TS.Font.title3Semibold)
                         .foregroundStyle(Color.labelPrimary)
                         .multilineTextAlignment(.center)
-                        .animation(TS.Animation.smooth, value: displayTask.status)
-
-                    if displayTask.status == .uploading {
-                        Text("\(Int(displayTask.progress * 100))%")
-                            .font(TS.Font.captionMonospaced)
-                            .foregroundStyle(Color.brandSecondary)
-                    }
+                        .animation(TS.Animation.smooth, value: task.status)
                 }
 
                 // Transcript preview panel
@@ -156,7 +142,7 @@ struct ProcessingView: View {
                 Spacer()
 
                 // Error overlay (shown inline at bottom)
-                if showError || displayTask.status == .error {
+                if showError || task.status == .error {
                     errorPanel
                 }
             }
@@ -167,7 +153,7 @@ struct ProcessingView: View {
         // background via activeTasks, so the user is never trapped on a long file.
         // Hidden while stalled/errored, which surface their own dismiss affordance.
         .overlay(alignment: .topTrailing) {
-            if !isStalled && displayTask.status != .error && displayTask.status != .completed {
+            if !isStalled && task.status != .error && task.status != .completed {
                 Button {
                     onDismiss()
                 } label: {
@@ -204,23 +190,17 @@ struct ProcessingView: View {
 
             // Steps
             progressStep(
-                icon: "arrow.up.circle.fill",
-                label: "Audio uploaden",
-                state: stepState(for: .uploading)
-            )
-            stepConnector(completed: displayTask.status.progress > 0.15)
-            progressStep(
                 icon: "waveform.badge.magnifyingglass",
                 label: "Audio converteren",
                 state: stepState(for: .converting)
             )
-            stepConnector(completed: displayTask.status.progress > 0.25)
+            stepConnector(completed: task.status.progress > 0.25)
             progressStep(
                 icon: "bubble.left.fill",
                 label: "Spraak naar tekst",
                 state: stepState(for: .transcribing)
             )
-            stepConnector(completed: displayTask.status.progress > 0.60)
+            stepConnector(completed: task.status.progress > 0.60)
             progressStep(
                 icon: "sparkles",
                 label: "AI notulen structureren",
@@ -241,7 +221,7 @@ struct ProcessingView: View {
     }
 
     private func stepState(for step: TaskStatus) -> StepState {
-        let current = displayTask.status
+        let current = task.status
         if current == .error { return current.progress >= step.progress ? .completed : .pending }
         if current == .completed { return .completed }
         if current.progress > step.progress { return .completed }
@@ -310,7 +290,7 @@ struct ProcessingView: View {
 
             // Progress arc
             Circle()
-                .trim(from: 0, to: displayTask.status.progress)
+                .trim(from: 0, to: task.status.progress)
                 .stroke(
                     LinearGradient(
                         colors: [Color.brandPrimary, Color.neonBlue],
@@ -321,25 +301,19 @@ struct ProcessingView: View {
                 )
                 .frame(width: 140, height: 140)
                 .rotationEffect(.degrees(-90))
-                .animation(TS.Animation.gentle, value: displayTask.status.progress)
+                .animation(TS.Animation.gentle, value: task.status.progress)
 
             // Center icon
             Group {
-                if isFetchingResult {
-                    ProgressView()
-                        .tint(.white)
-                        .scaleEffect(1.2)
-                } else {
-                    Image(systemName: statusIcon(for: displayTask.status))
-                        .font(.system(size: 32, weight: .medium))
-                        .foregroundStyle(
-                            displayTask.status == .error
-                                ? Color.statusError
-                                : Color.neonBlue
-                        )
-                }
+                Image(systemName: statusIcon(for: task.status))
+                    .font(.system(size: 32, weight: .medium))
+                    .foregroundStyle(
+                        task.status == .error
+                            ? Color.statusError
+                            : Color.neonBlue
+                    )
             }
-            .animation(TS.Animation.smooth, value: displayTask.status)
+            .animation(TS.Animation.smooth, value: task.status)
         }
     }
 
@@ -356,7 +330,7 @@ struct ProcessingView: View {
                 Spacer()
             }
 
-            if let transcription = displayTask.rawTranscription, !transcription.isEmpty {
+            if let transcription = task.rawTranscription, !transcription.isEmpty {
                 // Actual transcription text
                 ScrollView {
                     Text(transcription)
@@ -421,7 +395,7 @@ struct ProcessingView: View {
                     Text("Verwerking mislukt")
                         .font(TS.Font.bodyMedium)
                         .foregroundStyle(Color.labelPrimary)
-                    if let errorMessage = displayTask.errorMessage {
+                    if let errorMessage = task.errorMessage {
                         Text(errorMessage)
                             .font(TS.Font.caption)
                             .foregroundStyle(Color.labelSecondary)
@@ -457,7 +431,6 @@ struct ProcessingView: View {
     private func processingMessage(for status: TaskStatus) -> String {
         switch status {
         case .pending:           return "Wachten op verwerking..."
-        case .uploading:         return "Audio wordt geüpload..."
         case .downloading:       return "YouTube video wordt gedownload..."
         case .converting:        return "Audio wordt verwerkt..."
         case .transcribing:      return "Spraak wordt omgezet naar tekst..."
@@ -487,8 +460,6 @@ struct ProcessingView: View {
         if status == .completed {
             if hasResultContent(task) {
                 scheduleNavigation()
-            } else {
-                Task { await fetchResultFromServer() }
             }
         }
     }
@@ -499,36 +470,6 @@ struct ProcessingView: View {
             await MainActor.run {
                 navigateToResult = true
             }
-        }
-    }
-
-    private func fetchResultFromServer() async {
-        await MainActor.run { isFetchingResult = true }
-
-        // First attempt
-        if let result = try? await APIService.shared.getTaskStatus(taskId: task.taskId) {
-            if hasResultContent(result) {
-                await MainActor.run {
-                    fetchedTask = result
-                    isFetchingResult = false
-                }
-                scheduleNavigation()
-                return
-            }
-        }
-
-        // One automatic retry after 2-second delay
-        try? await Task.sleep(nanoseconds: 2_000_000_000)
-        if let result = try? await APIService.shared.getTaskStatus(taskId: task.taskId) {
-            await MainActor.run {
-                fetchedTask = result
-                isFetchingResult = false
-            }
-            if hasResultContent(result) {
-                scheduleNavigation()
-            }
-        } else {
-            await MainActor.run { isFetchingResult = false }
         }
     }
 

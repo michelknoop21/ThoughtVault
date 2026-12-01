@@ -19,7 +19,7 @@ enum OnboardingNotulen {
     /// Tile that a stored provider belongs to (a re-run of the wizard starts on it).
     static func choice(for provider: NotulenProvider) -> Choice {
         switch provider {
-        case .openRouter, .cloud: return .openRouter
+        case .openRouter: return .openRouter
         case .appleIntelligence, .ollama, .lmStudio: return .onDevice
         case .openAI, .anthropic, .ollamaCloud, .openAICompatible: return .other
         }
@@ -27,7 +27,7 @@ enum OnboardingNotulen {
 
     /// Provider a tile installs. The current provider stays when it already belongs to the tile.
     static func provider(for choice: Choice, current: NotulenProvider, appleIntelligence: Bool) -> NotulenProvider {
-        if current != .cloud, Self.choice(for: current) == choice { return current }
+        if Self.choice(for: current) == choice { return current }
         switch choice {
         case .openRouter: return .openRouter
         case .onDevice: return appleIntelligence ? .appleIntelligence : .ollama
@@ -48,7 +48,7 @@ enum OnboardingNotulen {
         switch provider {
         case .openRouter, .openAI, .anthropic, .ollamaCloud, .openAICompatible: return !keyRejected && provider.hasAPIKey
         case .ollama, .lmStudio: return localServers
-        case .appleIntelligence, .cloud: return true
+        case .appleIntelligence: return true
         }
     }
 

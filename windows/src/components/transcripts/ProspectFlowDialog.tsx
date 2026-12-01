@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { DesktopDialog } from "../ui/DesktopDialog";
 import { htmlToPlainText } from "../../utils/htmlToMarkdown";
 import { createOffer, loadOfferRef, match, openOffer, searchCustomers, type OfferResult } from "../../services/prospectFlow";
-import { customerSources, meetingContext, suggestCustomer, type CustomerSuggestion } from "../../services/customerSuggestion";
-import { useCalendarStore } from "../../stores/calendarStore";
+import { customerSources, suggestCustomer, type CustomerSuggestion } from "../../services/customerSuggestion";
 import "./prospectFlowDialog.css";
 import type { Transcript } from "../../types";
 
@@ -48,7 +47,7 @@ export function ProspectFlowDialog({ transcript, onClose }: { transcript: Transc
     setMatching(true);
     setOptions([]);
     const sources = customerSources(transcript.title, htmlToPlainText(transcript.notule_html ?? ""),
-      transcript.raw_transcription ?? "", meetingContext(transcript.created_at, useCalendarStore.getState().events));
+      transcript.raw_transcription ?? "", "");
     async function load() {
       let proposed: CustomerSuggestion | null = null;
       try {

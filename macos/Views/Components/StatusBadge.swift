@@ -107,7 +107,6 @@ struct StatusBadge: View {
     VStack(spacing: TS.Spacing.sm) {
         HStack(spacing: TS.Spacing.sm) {
             StatusBadge(status: .pending)
-            StatusBadge(status: .uploading)
             StatusBadge(status: .converting)
         }
         HStack(spacing: TS.Spacing.sm) {

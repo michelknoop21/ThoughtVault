@@ -22,7 +22,7 @@ export function isRunning(entry: TaskHistoryEntry): boolean {
 
 /** Local reprocessing needs the recording on this pc. */
 export function canReprocess(entry: TaskHistoryEntry): boolean {
-  return !isRunning(entry) && hasRecording(entry) && useSettingsStore.getState().processing_mode === "local";
+  return !isRunning(entry) && hasRecording(entry);
 }
 
 /** Saves a new title on the history entry and on the notule, when there is one. */

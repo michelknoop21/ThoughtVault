@@ -7,7 +7,6 @@ import { useGlobalRecordingHandler } from "../useGlobalRecordingHandler";
 import { useRecordingStore } from "../../stores/recordingStore";
 import { reportFailure } from "../../services/crashReporter";
 import { useToast } from "../../components/ui/InfoBar";
-import { useSettingsStore } from "../../stores/settingsStore";
 
 const mocks = vi.hoisted(() => ({
   emit: vi.fn(async () => {}),
@@ -18,7 +17,6 @@ vi.mock("@tauri-apps/api/event", () => ({ emit: mocks.emit, listen: vi.fn(async 
   mocks.events.set(name, callback); return () => { if (mocks.events.get(name) === callback) mocks.events.delete(name); };
 }) }));
 vi.mock("../../services/localPipeline", () => ({ processLocally: mocks.process }));
-vi.mock("../../services/uploadAndTrack", () => ({ uploadAndTrack: vi.fn() }));
 vi.mock("../../services/participants", () => ({ resolveParticipants: () => [] }));
 vi.mock("../useWidgetWindow", () => ({ closeWidgetWindow: vi.fn(async () => {}) }));
 vi.mock("../../services/crashReporter", async original => ({
@@ -27,7 +25,6 @@ vi.mock("../../services/crashReporter", async original => ({
 function Handler() { useGlobalRecordingHandler(); return null; }
 afterEach(() => { useRecordingStore.getState().reset(); mocks.process.mockClear(); });
 it("processes a second recording while the first job is pending and ignores stale stop events", async () => {
-  useSettingsStore.setState({ processing_mode: "local" });
   const root = createRoot(document.createElement("div"));
   await act(async () => root.render(<Handler />));
   const stop = mocks.events.get("recording-stopped")!;
@@ -150,7 +147,6 @@ it("StrictMode late old listener cannot activate the replacement generation", as
 });
 
 it("keeps recording and processes normally after a non-fatal system audio warning", async () => {
-  useSettingsStore.setState({ processing_mode: "local" });
   const root = createRoot(document.createElement("div"));
   await act(async () => root.render(<Handler />));
   useRecordingStore.setState({ phase: "recording", filePath: "partial.wav", recordingStartedAt: 5000 });

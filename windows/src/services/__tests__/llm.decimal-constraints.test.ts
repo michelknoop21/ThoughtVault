@@ -31,7 +31,7 @@ const response = (html: string) => ({
 beforeEach(() => {
   vi.resetAllMocks();
   useSettingsStore.setState({
-    processing_mode: "local", notulen_provider: "ollama",
+    notulen_provider: "ollama",
     ollama_url: "http://localhost:11434", ollama_model: "qa-fixture",
   });
 });

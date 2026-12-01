@@ -8,7 +8,7 @@ mod main_navigation;
 
 use commands::audio::SharedRecordingState;
 use std::sync::{Arc, Mutex};
-use tauri::{Emitter, Listener, Manager};
+use tauri::Manager;
 
 #[tauri::command]
 fn app_architecture() -> &'static str { std::env::consts::ARCH }
@@ -31,7 +31,6 @@ pub fn run() {
         .manage(transcribe::ModelDownloadControl::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
@@ -40,7 +39,6 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }))
-        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -73,19 +71,6 @@ pub fn run() {
             // No vibrancy effect on the recording-widget — it uses CSS background
             // with transparent: true on the window, so acrylic would fill the
             // entire rectangular window behind the pill shape.
-
-            // Handle deep-link OAuth callbacks (Microsoft 365)
-            let app_handle2 = app.handle().clone();
-            app.listen("deep-link://new-url", move |event| {
-                let payload = event.payload().to_string();
-                elog!("[DeepLink] OAuth callback ontvangen");
-
-                if let Some(window) = app_handle2.get_webview_window("main") {
-                    let _ = window.emit("oauth-callback", payload);
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
-            });
 
             // Open DevTools in debug builds
             #[cfg(debug_assertions)]
@@ -126,8 +111,6 @@ pub fn run() {
             commands::http::proxy_request,
             commands::http::register_proxy_request,
             commands::http::cancel_proxy_request,
-            commands::http::proxy_upload,
-            commands::http::http_sse_stream,
             commands::http::obsidian_put,
             commands::http::obsidian_get,
             commands::http::obsidian_test,

@@ -87,7 +87,6 @@ enum ProcessingAdvisor {
     /// assumed reachable (the user configured them); hosted ones need a key.
     static func isUsable(_ provider: NotulenProvider) -> Bool {
         switch provider {
-        case .cloud: return false
         case .ollama, .lmStudio: return true
         case .openAI, .anthropic, .ollamaCloud, .openAICompatible, .openRouter: return provider.hasAPIKey
         case .appleIntelligence: return appleIntelligenceAvailable

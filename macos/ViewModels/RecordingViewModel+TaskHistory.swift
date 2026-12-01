@@ -36,9 +36,6 @@ extension RecordingViewModel {
         let profileName = profileId.flatMap { id in
             (availableProfiles.first { $0.id == id } ?? Profile.defaults.first { $0.id == id })?.name
         }
-        guard isLocalMode else {
-            return TaskHistoryContext(transcriptionEngine: "ThoughtVault-server", notuleProvider: "ThoughtVault-server", profileName: profileName)
-        }
         let rawEngine = UserDefaults.standard.string(forKey: "localTranscriber") ?? LocalTranscriberEngine.whisperKit.rawValue
         let engine = LocalTranscriberEngine(rawValue: rawEngine) ?? .whisperKit
         let engineLabel = switch engine {
@@ -100,16 +97,13 @@ extension RecordingViewModel {
         let chosenTitle = TaskHistoryStore.shared.entry(entry.id).flatMap { $0.titleEdited ? $0.title : nil }
         if activeTasks.contains(where: { $0.taskId == entry.id }) { removeTask(entry.id) }
 
-        if !retranscribe, isLocalMode, historyRecord(for: entry) != nil {
+        if !retranscribe, historyRecord(for: entry) != nil {
             if let chosenTitle { TaskHistoryStore.shared.carryTitle(chosenTitle, to: entry.transcriptId) }
             let recordId = entry.transcriptId
             Task { _ = try? await regenerateNotuleLocally(taskId: recordId, profileId: profileId) }
         } else if let url = historyAudioURL(for: entry) {
             if let chosenTitle { TaskHistoryStore.shared.carryTitle(chosenTitle, to: url.path) }
-            Task {
-                if isLocalMode { await processLocally(url: url, profileId: profileId, optimizeAudio: optimizeAudio) }
-                else { await uploadFile(url, profileId: profileId, optimizeAudio: optimizeAudio) }
-            }
+            Task { await processLocally(url: url, profileId: profileId, optimizeAudio: optimizeAudio) }
         }
     }
 

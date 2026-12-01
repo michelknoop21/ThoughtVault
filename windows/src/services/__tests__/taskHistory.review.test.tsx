@@ -42,17 +42,6 @@ describe("task history review findings", () => {
     expect(useTaskHistory.getState().entries.map(e => e.id)).toEqual(["local-1"]);
   });
 
-  it("moves the upload entry to the server task id", () => {
-    const store = useRecordingStore.getState();
-    store.addBackgroundTask({ task_id: "pending-1", status: "uploading", progress: 0, mode: "microphone" });
-    store.updateBackgroundTask("pending-1", { task_id: "srv-1", status: "uploading", progress: 10 });
-    store.updateBackgroundTask("srv-1", { status: "completed", progress: 100 });
-    const entries = useTaskHistory.getState().entries;
-    expect(entries.map(e => e.id)).toEqual(["srv-1"]);
-    expect(entries[0].transcript_id).toBe("srv-1");
-    expect(entries[0].finished_at).toBeDefined();
-  });
-
   it("repairs nested history data so the details never throw", async () => {
     const entry = { id: "local-1", title: "Overleg", created_at: "2026-11-16T10:00:00.000Z", status: "completed", transcript_id: "local-1",
       steps: [null, { label: "Transcriberen" }, { label: "Concept", started_at: "2026-11-16T10:00:00.000Z" }] };
@@ -66,16 +55,16 @@ describe("task history review findings", () => {
     act(() => root.unmount());
   });
 
-  it("marks a local run cut off by a quit as interrupted and starts the next run clean", async () => {
+  it("marks runs cut off by a quit as interrupted and starts the next run clean", async () => {
     const stale = { id: "local-1", title: "Oude titel", title_edited: true, created_at: "2026-11-16T10:00:00.000Z", status: "transcribing",
       transcript_id: "local-1", steps: [{ label: "Transcriberen", started_at: "2026-11-16T10:00:00.000Z" }] };
-    const server = { ...stale, id: "srv-1", transcript_id: "srv-1", title_edited: false };
-    localStorage.setItem("task-history", JSON.stringify({ state: { entries: [stale, server] }, version: 0 }));
+    const old = { ...stale, id: "srv-1", transcript_id: "srv-1", title_edited: false };
+    localStorage.setItem("task-history", JSON.stringify({ state: { entries: [stale, old] }, version: 0 }));
     await useTaskHistory.persist.rehydrate();
-    const [local, remote] = useTaskHistory.getState().entries;
+    const [local, older] = useTaskHistory.getState().entries;
     expect(isFinished(local.status)).toBe(true);
     expect(outcomeLabel(local, false)).toBe("Onderbroken");
-    expect(remote.status).toBe("transcribing");  // a server run may still be going
+    expect(outcomeLabel(older, false)).toBe("Onderbroken");  // an old server run can no longer finish
 
     useTaskHistory.getState().track(task({ status: "transcribing", extracted_title: "Nieuwe titel" }));
     const rerun = useTaskHistory.getState().entries[0];

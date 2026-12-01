@@ -48,12 +48,7 @@ const FACTUALITY_RULES = "Behoud expliciete ontkenningen, verboden, voorwaarden 
 
 function getConfig(override?: NotulenProvider): LLMConfig {
   const settings = useSettingsStore.getState();
-  // In local mode the cloud provider is unreachable, so a leftover "cloud"
-  // selection would transcribe locally and then throw. Coerce to OpenRouter, the default provider.
-  let provider = override || settings.notulen_provider || "cloud";
-  if (settings.processing_mode === "local" && provider === "cloud") {
-    provider = "openrouter";
-  }
+  const provider = override || settings.notulen_provider || "openrouter";
   return {
     provider,
     ollamaUrl: settings.ollama_url || "http://localhost:11434",
@@ -288,8 +283,7 @@ export function auditNoteConcurrency(provider: NotulenProvider, compatibleBaseUR
 
 /**
  * Removes the markdown code fences some models wrap around their HTML output.
- * The cloud backend strips these server-side; local generation needs the same
- * guard because the prompt discourages fences but cannot prevent them.
+ * The prompt discourages fences but cannot prevent them.
  */
 function stripCodeFences(html: string): string {
   return html
@@ -310,7 +304,7 @@ export class LLMService {
   /** One plain request to the selected provider, for small helper prompts (no audit, no chunking). */
   static async complete(systemPrompt: string, userMessage: string, step?: ModelStep): Promise<string> {
     const config = getConfig();
-    const provider = config.provider === "cloud" ? "ollama" : config.provider;
+    const provider = config.provider;
     if (provider === "openrouter") return generateWithOpenRouter(config.openRouterModel, systemPrompt, userMessage, step);
     if (provider === "openai" || provider === "anthropic") {
       const key = await loadCredential(`${provider}_api_key`);
@@ -458,7 +452,7 @@ export class LLMService {
         return generateWithHostedAPI(provider, provider === "openai" ? config.openAIModel : config.anthropicModel,
           system, user, key, undefined, step, meter, signal);
       }
-      throw new Error("Cloud provider moet via de server worden verwerkt");
+      throw new Error("Kies een notulenaanbieder bij Instellingen.");
     };
     // Explicit constraints remain mandatory audit obligations (rules in constraintSentences). Below volledig only
     // the essential ones stay mandatory, for the draft and for the audit.

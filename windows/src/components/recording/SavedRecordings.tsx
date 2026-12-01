@@ -12,7 +12,6 @@ import {
   getRecordingsDir,
   type RecordingFile,
 } from "../../services/tauriCommands";
-import { uploadAndTrack } from "../../services/uploadAndTrack";
 import { processLocally } from "../../services/localPipeline";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useToast } from "../ui/InfoBar";
@@ -100,25 +99,16 @@ export function SavedRecordings({
       onReprocess(file.path);
       return;
     }
-    // Local mode: process fully on-device, mirroring the recording handler.
-    if (settings.processing_mode === "local") {
-      toast.show("Lokale verwerking gestart, voortgang zichtbaar in de verwerkingsbalk", "success");
-      await processLocally(
-        file.path,
-        settings.default_profile_id,
-        settings.default_recording_mode,
-        [],
-        file.duration_seconds ?? 0,
-        undefined,
-        optimizeAudio,
-      );
-      return;
-    }
-    toast.show("Upload gestart, voortgang zichtbaar in de verwerkingsbalk", "success");
-    await uploadAndTrack(
+    // Process fully on-device, mirroring the recording handler.
+    toast.show("Lokale verwerking gestart, voortgang zichtbaar in de verwerkingsbalk", "success");
+    await processLocally(
       file.path,
       settings.default_profile_id,
       settings.default_recording_mode,
+      [],
+      file.duration_seconds ?? 0,
+      undefined,
+      optimizeAudio,
     );
   }
 
@@ -138,7 +128,7 @@ export function SavedRecordings({
   return (
     <div className="card card-static" style={{ width: "100%", padding: 0, overflow: "hidden" }}>
       {confirmation}
-      {settings.processing_mode === "local" && <label style={{ display: "block", padding: 14 }}><input type="checkbox" checked={optimizeAudio} onChange={e => setOptimizeAudio(e.target.checked)} /> Audio optimaliseren bij opnieuw transcriberen</label>}
+      <label style={{ display: "block", padding: 14 }}><input type="checkbox" checked={optimizeAudio} onChange={e => setOptimizeAudio(e.target.checked)} /> Audio optimaliseren bij opnieuw transcriberen</label>
       {/* Header */}
       <div
         className="flex-row justify-between"

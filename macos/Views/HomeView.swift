@@ -16,7 +16,7 @@ struct HomeView: View {
     // MARK: Dependencies
 
     @Environment(RecordingViewModel.self) var recordingVM
-    @Environment(AuthViewModel.self) var authVM
+    @AppStorage(SupportIdentity.nameKey) var supportName = ""
     @Environment(UpdateCheckService.self) var updateCheck
 
     // MARK: Closure delegation
@@ -83,15 +83,12 @@ struct HomeView: View {
     }
 
     var firstName: String {
-        if let name = authVM.currentUser?.name,
-           let first = name.split(separator: " ").first, !first.isEmpty {
-            return String(first)
-        }
-        if let email = authVM.currentUser?.email,
-           let local = email.split(separator: "@").first, !local.isEmpty {
-            return String(local)
-        }
-        return ""
+        supportName.split(separator: " ").first.map(String.init) ?? ""
+    }
+
+    /// Up to two initials from the name the user entered in the app.
+    var initials: String {
+        supportName.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
     }
 
     var greeting: String {
@@ -123,7 +120,6 @@ struct HomeView: View {
 #Preview {
     HomeView()
         .environment(RecordingViewModel())
-        .environment(AuthViewModel())
         .environment(UpdateCheckService())
 }
 

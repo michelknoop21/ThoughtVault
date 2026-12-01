@@ -27,8 +27,7 @@ extension RecordingViewModel {
 
     /// The configured notule provider; the cloud is meaningless for on-device generation.
     private static func localNotuleProvider() -> NotulenProvider {
-        let provider = NotulenProvider.configured()
-        return provider == .cloud ? .ollama : provider
+        NotulenProvider.configured()
     }
 
     /// Generates with `provider`, and once with the configured fallback provider when that fails.
@@ -61,7 +60,7 @@ extension RecordingViewModel {
         // Context-checked spellings must not become global correction instructions to the generator.
         let fixedContext = corrections.map { entry in var entry = entry; entry.learned = nil; return entry }
         log.info("Notule start provider=\(provider.rawValue) \(DiagnosticLog.notuleTarget(provider)) transcript_chars=\(transcription.count)")
-        return try await NotuleGenerator(service: LLMServiceFactory.service(for: provider, serverURL: ""),
+        return try await NotuleGenerator(service: LLMServiceFactory.service(for: provider),
                                          noteConcurrency: provider.auditNoteConcurrency, provider: provider, merging: merging).generate(
             transcription: transcription, profile: profile, participants: participants, quickNote: RecordingFeatures.enabled ? nil : quickNote,
             createdAt: createdAt, corrections: corrections,
@@ -74,7 +73,7 @@ extension RecordingViewModel {
         let corrections = PersonalCorrections.loadOrEmpty()
         let fixed = PersonalCorrections.text(transcription, entries: corrections, profileId: profile.id)
         let corrected = await GlossaryAutoMatch.matchGlossary(fixed, corrections: corrections, profileId: profile.id,
-                                                             service: LLMServiceFactory.service(for: provider, serverURL: ""), taskId: taskId)
+                                                             service: LLMServiceFactory.service(for: provider), taskId: taskId)
         try Task.checkCancellation()
         guard let record = LocalTranscriptStore.shared.record(forTaskId: taskId) else { throw LocalStoreError.recordNotFound }
         if corrected != transcription {
@@ -250,17 +249,8 @@ extension RecordingViewModel {
             var sources: [Transcript] = []
             for sourceID in Set(sourceIDs).sorted() {
                 try Task.checkCancellation()
-                if let record = LocalTranscriptStore.shared.record(forTaskId: sourceID),
-                   record.source != "cloud" || !record.notuleHtml.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    sources.append(record.asTranscript)
-                } else {
-                    guard !sourceID.hasPrefix("local-") else { throw LocalStoreError.recordNotFound }
-                    var source = try await APIService.shared.getTranscript(taskId: sourceID)
-                    if (source.notuleHtml ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        source.notuleHtml = try await APIService.shared.getTranscriptNotes(taskId: sourceID)
-                    }
-                    sources.append(source)
-                }
+                guard let record = LocalTranscriptStore.shared.record(forTaskId: sourceID) else { throw LocalStoreError.recordNotFound }
+                sources.append(record.asTranscript)
             }
             let snapshot = try NotuleMerge.prepare(sources)
             try Task.checkCancellation()

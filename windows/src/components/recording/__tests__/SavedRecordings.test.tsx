@@ -8,9 +8,8 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("../../ui/useConfirmation", () => ({ useConfirmation: () => ({ confirm: mocks.confirm, confirmation: null }) }));
 vi.mock("../../ui/InfoBar", () => ({ useToast: () => ({ show: vi.fn() }) }));
-vi.mock("../../../stores/settingsStore", () => ({ useSettingsStore: () => ({ processing_mode: "local" }) }));
+vi.mock("../../../stores/settingsStore", () => ({ useSettingsStore: () => ({}) }));
 vi.mock("../../../services/localPipeline", () => ({ processLocally: vi.fn() }));
-vi.mock("../../../services/uploadAndTrack", () => ({ uploadAndTrack: vi.fn() }));
 vi.mock("../../../services/tauriCommands", () => ({
   getRecordingsDir: vi.fn(async () => "recordings"),
   listRecordings: vi.fn(async () => [{ path: "recordings/qa.wav", filename: "qa.wav", created_at: 1, size_bytes: 100, duration_seconds: 1 }]),

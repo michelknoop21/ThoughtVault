@@ -247,13 +247,8 @@ func buildNotuleUserContent(
 /// Creates the appropriate LLMService implementation based on the selected NotulenProvider.
 class LLMServiceFactory {
 
-    static func service(for provider: NotulenProvider, serverURL: String) -> any LLMService {
+    static func service(for provider: NotulenProvider) -> any LLMService {
         switch provider {
-        case .cloud:
-            // Cloud uses APIService + n8n webhook, not a local LLM.
-            // Return a no-op stub; cloud generation is handled server-side.
-            return CloudLLMServiceStub()
-
         case .ollama:
             let model = UserDefaults.standard.string(forKey: "ollamaModel") ?? "llama3.2"
             let baseURL = UserDefaults.standard.string(forKey: "ollamaURL") ?? "http://localhost:11434"
@@ -307,12 +302,12 @@ class LLMServiceFactory {
             if #available(macOS 26, iOS 26, *) {
                 return AppleFoundationModelService()
             } else {
-                logger.warning("LLMServiceFactory: Apple Intelligence requested but OS version too low; falling back to stub")
-                return CloudLLMServiceStub()
+                logger.warning("LLMServiceFactory: Apple Intelligence requested but OS version too low")
+                return UnavailableLLMService(message: "Apple Intelligence is niet beschikbaar op deze versie van het besturingssysteem.")
             }
             #else
-            logger.warning("LLMServiceFactory: Apple Intelligence not available on this SDK; falling back to stub")
-            return CloudLLMServiceStub()
+            logger.warning("LLMServiceFactory: Apple Intelligence not available on this SDK")
+            return UnavailableLLMService(message: "Apple Intelligence is niet beschikbaar op dit apparaat.")
             #endif
         }
     }
@@ -344,29 +339,6 @@ private struct UnavailableLLMService: LLMService {
 
     func complete(system: String, user: String) async throws -> String {
         throw LLMError.generationFailed(message)
-    }
-}
-
-// MARK: - CloudLLMServiceStub
-
-/// Stub for cloud provider. Cloud generation is handled entirely server-side via n8n webhooks.
-private struct CloudLLMServiceStub: LLMService {
-    var isAvailable: Bool { true }
-
-    func generateNotulen(
-        transcription: String,
-        systemPrompt: String,
-        notulePrompt: String,
-        outputTemplate: String?,
-        constraints: [String],
-        detailBlock: String,
-        onProgress: @Sendable (String) -> Void
-    ) async throws -> String {
-        throw LLMError.generationFailed("Cloud provider genereert notulen server-side via n8n.")
-    }
-
-    func complete(system: String, user: String) async throws -> String {
-        throw LLMError.generationFailed("Cloud provider genereert notulen server-side via n8n.")
     }
 }
 

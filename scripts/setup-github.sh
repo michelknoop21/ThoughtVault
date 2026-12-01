@@ -69,7 +69,7 @@ echo "--- Stap 4: Push naar GitHub ---"
 read -p "  Nu pushen naar GitHub? (j/n) " -n 1 -r
 echo
 if [[ $REPLY =~ ^[Jj]$ ]]; then
-    git push github main --tags
+    git push --no-follow-tags github main
     echo "  Gepusht!"
 fi
 
@@ -77,7 +77,7 @@ echo ""
 echo "=== Setup compleet! ==="
 echo ""
 echo "Gebruik:"
-echo "  git push github main --tags    # Push naar GitHub (triggert build bij tags)"
+echo "  git push --no-follow-tags github main    # Push alleen main naar GitHub (v*- en dev-v*-tags starten daar een build)"
 echo "  git push --all                 # Push naar alle remotes"
 echo ""
 echo "Of configureer git om naar beide remotes te pushen:"

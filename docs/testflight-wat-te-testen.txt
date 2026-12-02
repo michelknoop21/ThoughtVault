@@ -1,20 +1,4 @@
-versie: 1.0.358
-Vloeiende golf (macOS, eerst testen): neem een gesprek op en kijk naar de golf. De hoogte hoort vloeiend op en neer te gaan, zonder sprongen. De tijd hoort elke seconde door te lopen.
+versie: 1.0.363
+Open Meldingen vanaf Home. Krijg je een nieuw antwoord, dan zie je bij Meldingen hoeveel meldingen je nog moet lezen. Met Lees antwoord ga je direct naar het gesprek. Je eigen berichten staan rechts en die van support links. Controleer of de teller daalt zodra je het antwoord opent en of de status van de melding blijft staan.
 
-YouTube via de AI-koppeling (macOS, eerst testen): zet AI-koppeling en Wijzigingen toestaan aan, stel een OpenRouter-sleutel in en geef je AI-programma de link van een korte publieke video. Je hoort een concepttranscript en een Nederlandse samenvatting met tijdcodes te krijgen.
-
-Microfoon bezet bij opname starten (iOS, eerst testen): laat je bellen en neem op. Open tijdens het gesprek ThoughtVault en tik op Opname starten. Je hoort de melding "De microfoon is bezet door een gesprek of een andere app. Rond dat af en probeer het opnieuw." te krijgen, niet een foutcode zoals 561017449. Hang op en tik opnieuw op Opname starten: de opname hoort gewoon te beginnen. Start daarna een opname en roep Siri aan: de opname hoort op Gepauzeerd te gaan en daarna verder te lopen.
-
-Geen crashmelding na een stop van buitenaf (eerst testen): sluit ThoughtVault geforceerd af (macOS: Activiteitenweergave > Stop geforceerd; Windows: Taakbeheer) terwijl er niets loopt, installeer of start daarna een andere versie en open de app. Er hoort geen melding "onverwacht gestopt" in Mijn meldingen te komen. Herhaal het tijdens een lopende transcriptie: dan hoort de melding wel te komen, ook als je intussen een andere versie hebt geinstalleerd.
-
-Transcriptiemodellen van OpenRouter (eerst testen): kies in Instellingen > Verwerking voor de cloud-transcriptie OpenRouter, met een opgeslagen sleutel. De keuzelijst met modellen hoort alle transcriptiemodellen te tonen die jullie sleutel mag gebruiken (nu negen, waaronder Whisper, Voxtral, Gemini en Nemotron), met gpt-4o-transcribe en whisper-large-v3 bovenaan. Kies een ander model, neem een kort fragment op en controleer dat de transcriptie werkt.
-
-Notule bij een haperende verbinding (Windows, eerst testen): kies een AI-aanbieder op internet, zoals OpenRouter, start een notule en zet het netwerk tijdens het verwerken een paar seconden uit en weer aan. De notule hoort gewoon klaar te komen. Laat het netwerk daarna eens langer uit tijdens een notule: dan hoort de melding "Kan de AI-aanbieder niet bereiken. Controleer je internetverbinding en probeer het opnieuw." te verschijnen, en het supportrapport hoort notule_provider_unreachable te noemen in plaats van background_task_failed.
-
-Hostnamen met koppelteken (eerst testen): noem in een gesprek "de secure.yinga.nl-fix" of "de yinga.nl-pagina". In de notule hoort de hostnaam in kleine letters te staan, ook als de spraakherkenning Yinga met een hoofdletter schreef. "Yinga.AI-tools" hoort ongewijzigd te blijven.
-
-OpenRouter-modellen (eerst testen): open Instellingen > Verwerking met OpenRouter en een opgeslagen sleutel. De keuzelijst hoort zonder extra klik alle modellen te tonen die jullie OpenRouter-sleutel mag gebruiken (nu negen), en geen model dat de sleutel niet mag gebruiken. Kies een GPT-6- of Mistral Small-model, maak een notule en controleer in de taakdetails dat precies dat model is gebruikt.
-
-Adressen in notulen (eerst testen): zet in de woordenlijst Yinga met de verkeerde spelling Jinga en maak een notule van een gesprek waarin je secure.yinga.nl en analytics@yinga.nl noemt. Hostnamen en e-mailadressen horen in kleine letters te staan, ook als de spraakherkenning Yinga met een hoofdletter of als Jinga schreef. Gewone tekst zoals "Yinga.AI" hoort ongewijzigd te blijven.
-
-Woordenlijst (eerst testen): zet in de woordenlijst Yinga met de verkeerde spelling Jinga en maak een notule van een gesprek waarin je "AI" zegt en het e-mailadres analytics@jinga.nl noemt. AI hoort overal AI te blijven en het adres hoort analytics@yinga.nl te worden. Kijk daarna in de woordenlijst bij de geleerde spellingen: daar horen geen woordgroepen bij te komen waar de term zelf al in staat, zoals "de Prospectflow", en bij AI geen "API".
+Maak op de Mac het venster smaller. Je ziet dan één paneel tegelijk. Met de terugknop ga je terug naar de lijst. Op de iPhone staan de lijst en het gesprek op aparte schermen.

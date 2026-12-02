@@ -88,7 +88,7 @@ await writeFile(
 );
 await writeFile(
   new URL("dist/editor.html", root),
-  `<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Huisstijlen</title><body style="color-scheme:light dark;background:Canvas;color:CanvasText"><main id="editor"></main><script src="document.js"></script><script>window.brandingEditor=TVDocument.mountEditor(document.getElementById('editor'));</script></body></html>`,
+  `<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Huisstijlen</title><body style="margin:0;color-scheme:light dark;background:Canvas;color:CanvasText"><main id="editor"></main><script src="document.js"></script><script>window.brandingEditor=TVDocument.mountEditor(document.getElementById('editor'));</script></body></html>`,
 );
 
 await writeFile(

@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 import SwiftData
 import CloudKit
@@ -11,6 +12,43 @@ import UIKit
 @testable import ThoughtVault
 
 @MainActor final class DocumentBrandingTests: XCTestCase {
+    #if os(macOS)
+    func testHuisstijlenEditorInDesktopWindow() async throws {
+        var browser: WKWebView?
+        let editor = DocumentWebView(editor: true, onWebViewReady: { browser = $0 })
+        let window = NSWindow(contentViewController: NSHostingController(rootView: editor))
+        window.setContentSize(NSSize(width: 850, height: 650))
+        window.contentView?.layoutSubtreeIfNeeded()
+        defer { window.orderOut(nil) }
+        for _ in 0..<100 {
+            if let browser, (try? await browser.evaluateJavaScript("typeof window.brandingEditor")) as? String == "object" { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let view = try XCTUnwrap(browser)
+        let result = try await view.callAsyncJavaScript("""
+            const click = label => [...document.querySelectorAll('button')].find(b => b.textContent === label).click();
+            click('Beheren');
+            if (!document.querySelector('dialog').open) return false;
+            click('Nieuwe huisstijl');
+            const fields = document.querySelector('.fields');
+            const preview = document.querySelector('.preview');
+            const groups = fields.querySelectorAll('details');
+            const frame = preview.querySelector('iframe');
+            for (let n = 0; n < 100 && !frame.contentDocument?.querySelector('.tv-page'); n++)
+              await new Promise(resolve => setTimeout(resolve, 50));
+            return !!frame.contentDocument?.querySelector('.tv-page') && groups.length === 5 && preview.offsetWidth > 0 &&
+              preview.getBoundingClientRect().right <= fields.getBoundingClientRect().left + 1 &&
+              document.querySelector('footer .primary').textContent === 'Opslaan';
+            """, arguments: [:], in: nil, contentWorld: .page)
+        XCTAssertEqual(result as? Bool, true)
+        let screenshot = try await view.takeSnapshot(configuration: nil)
+        let attachment = XCTAttachment(image: screenshot)
+        attachment.name = "Huisstijlen op macOS"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+    #endif
+
     private func example() throws -> DocumentBranding {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "Yinga", withExtension: "tvhuisstijl", subdirectory: "Document"))
         return try DocumentBranding.parse(String(contentsOf: url, encoding: .utf8))

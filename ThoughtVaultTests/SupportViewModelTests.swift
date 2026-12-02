@@ -398,8 +398,13 @@ final class SupportViewModelTests: XCTestCase {
         await vm.loadTickets()
         XCTAssertEqual(vm.unreadCount, 1)
         let ticket = try XCTUnwrap(vm.tickets.first)
+        vm.showInbox(ticket: ticket)
+        XCTAssertEqual(vm.requestedTicket?.id, ticket.id)
+        XCTAssertEqual(vm.unreadCount, 1)
         await vm.openThread(ticket)
         XCTAssertEqual(vm.unreadCount, 0)
+        XCTAssertEqual(vm.tickets.first?.unread, false)
+        XCTAssertEqual(vm.tickets.first?.status, "WAITING_FOR_USER")
     }
 
     @MainActor func testTicketReadFailuresPreserveExistingState() async {

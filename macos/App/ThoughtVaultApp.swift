@@ -227,7 +227,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if IOSDebug.supportSeed {
-                Color.clear
+                if IOSDebug.open == "support-thread" { ContentView() } else { Color.clear }
             } else if SupportIdentity.showsGate(name: supportName, email: supportEmail, arguments: ProcessInfo.processInfo.arguments) {
                 SupportIdentityView()
                     #if DEBUG
@@ -244,11 +244,11 @@ struct RootView: View {
         }
         #if os(macOS)
         .task {
-            if IOSDebug.supportSeed { openWindow(id: "support") }
+            if IOSDebug.supportSeed && IOSDebug.open != "support-thread" { openWindow(id: "support") }
         }
         #else
         .sheet(isPresented: $debugSupportPresented) { SupportCenterView() }
-        .task { debugSupportPresented = IOSDebug.supportSeed }
+        .task { debugSupportPresented = IOSDebug.supportSeed && IOSDebug.open != "support-thread" }
         #endif
 #if os(macOS)
         .frame(minWidth: 900, minHeight: 600)

@@ -790,3 +790,9 @@
 "Status: actief" = "Status: active";
 "Koppeling kon niet starten: %@" = "Connection could not start: %@";
 "Koppeling gestopt: %@" = "Connection stopped: %@";
+
+"Lees antwoord" = "Read reply";
+
+"Kies een melding" = "Select a report";
+
+"%lld met nieuw antwoord" = "%lld reports with an unread reply";

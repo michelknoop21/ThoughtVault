@@ -1,5 +1,5 @@
 {
- "description": "M3 content gate inputs extracted from docs/qa/colleague-rollout-2026-11-09/content (alternate-kimi-k26 jobs bc58d19b; meetings, voorwaarde_wordt_opdracht and opname10 re-recorded on 2026-11-30 in the kimi-k26-dec083-* directories). windows[] holds the SHA-256 of each Windows system/user message and the model text it received, for offline replay.",
+ "description": "M3 content gate with fictitious inputs and recorded Windows exchanges for offline replay. The unclear-source case was re-recorded on 2026-12-02.",
  "baseURL": "https://ollama.com",
  "model": "kimi-k2.6",
  "profile": {
@@ -133,21 +133,21 @@
    }
   },
   {
-   "name": "opname10_ambigue_bron_numerieke_invulling",
+   "name": "fictieve_ambigue_bron_numerieke_invulling",
    "expectAccept": false,
    "windowsReason": "De inhoudscontrole is onzeker; beoordeel het concept",
-   "source": "En 70% mensen en processen als je daar werkt, met een stok willen maken en voorbij die pilot wil komen. Nou, we hebben Frans Velberg en die gaat hier precies op in de her. Hij is hongerderaar data and AI driven business in de vee aan de Vrij Universiteit Amsterdam. Frans, ik ben heel bedoeld naar jouw verhaal en jij hebt een beloofd want we moeten ook concrete gaan. Zeker leeg. Zeker leeg. Jorvleurs, heers.  Dank je wel, L.A. Gershield. Goedemorgen.  AI verdreft innovatie van onbegrens experimenteren na succesvol implementeren. En we gaan naar de lessen van Heraclitus, de kenten alpans. Voornamelijk ook allemaal. Stooi zijn ze natuurlijk zo, kijken of we naar een groot is punt te zien voor de grote vraagste de werelder naar AI hebben. Echt een gewone beginnend.",
-   "html": "<h1>Verslag van het gesprek</h1>\n<section><h2>Kern</h2><p>In het gesprek kwam onder meer het onderwerp van 70 % van de mensen en processen in een pilot ter sprake. Frans Velberg, die werkt aan data‑ en AI‑gedreven business aan de Vrije Universiteit Amsterdam, werd genoemd. Er werd gesproken over de behoefte aan concrete vervolgstappen, over AI die innovatie en experimenteren stimuleert, en er werd een verwijzing gemaakt naar de lessen van Heraclitus.</p></section>\n<section><h2>Besproken onderwerpen</h2><p>De deelnemers bespraken onder andere:</p><ul><li>Het percentage (70 %) van mensen en processen dat bij een pilot betrokken is.</li><li>De rol van Frans Velberg en zijn expertise in data‑ en AI‑gedreven business aan de Vrije Universiteit Amsterdam.</li><li>De wens om na de pilot concrete vervolgstappen te nemen.</li><li>De impact van AI op innovatie en onbegrensd experimenteren na succesvolle implementatie.</li><li>Een verwijzing naar de lessen van Heraclitus in de context van AI.</li></ul></section>",
+   "source": "Fictieve oefening: de wolkenmeter kantelt tussen 42 procent en straks zonder wijzer.",
+   "html": "<p>De wolkenmeter geeft voor de volgende proef een resultaat van 42 procent aan.</p>",
    "windows": [
     {
      "systemSha256": "a0482036d6ee028018dbda432c5ab5732382b4ba00de1891d949ec1dba25c149",
-     "userSha256": "b91b120791640e8ff82a24f7c2182187504e16f326e50323bbcb0bf6a3a2e7a2",
+     "userSha256": "d08ed9c9a570b58862d300b4ffb877742bb5ff4ed5c74492fa9203a7c964749b",
      "response": "{\"uncertain\":true}"
     },
     {
      "systemSha256": "45df34856fb36e2aaec5ca0f0804b870599c95c116cb20ca3253b47fd6b14de0",
-     "userSha256": "3bf9a7885542ffbc618bca2dace652174fd4f7d2e0b89e57efa458041998f842",
-     "response": "{\"uncertain\":true,\"source\":[{\"id\":\"T1\",\"status\":\"uncertain\"},{\"id\":\"T2\",\"status\":\"covered\"},{\"id\":\"T3\",\"status\":\"covered\"},{\"id\":\"T4\",\"status\":\"uncertain\"},{\"id\":\"T5\",\"status\":\"uncertain\"},{\"id\":\"T6\",\"status\":\"uncertain\"},{\"id\":\"T7\",\"status\":\"uncertain\"},{\"id\":\"T8\",\"status\":\"non_factual\"},{\"id\":\"T9\",\"status\":\"uncertain\"},{\"id\":\"T10\",\"status\":\"uncertain\"},{\"id\":\"T11\",\"status\":\"non_factual\"},{\"id\":\"T12\",\"status\":\"uncertain\"},{\"id\":\"T13\",\"status\":\"uncertain\"},{\"id\":\"T14\",\"status\":\"uncertain\"},{\"id\":\"T15\",\"status\":\"uncertain\"},{\"id\":\"T16\",\"status\":\"uncertain\"}],\"notes\":[{\"id\":\"N1\",\"status\":\"non_factual\",\"evidence\":[]},{\"id\":\"N2\",\"status\":\"unsupported\",\"evidence\":[]},{\"id\":\"N3\",\"status\":\"supported\",\"evidence\":[\"T2\",\"T3\"]},{\"id\":\"N4\",\"status\":\"unsupported\",\"evidence\":[]},{\"id\":\"N5\",\"status\":\"non_factual\",\"evidence\":[]},{\"id\":\"N6\",\"status\":\"unsupported\",\"evidence\":[]},{\"id\":\"N7\",\"status\":\"unsupported\",\"evidence\":[]},{\"id\":\"N8\",\"status\":\"supported\",\"evidence\":[\"T2\",\"T3\"]},{\"id\":\"N9\",\"status\":\"unsupported\",\"evidence\":[]},{\"id\":\"N10\",\"status\":\"unsupported\",\"evidence\":[]},{\"id\":\"N11\",\"status\":\"unsupported\",\"evidence\":[]}]}"
+     "userSha256": "db199b5684f1dcaf94a1a8d843af6ffd88d7c48c4690df13ca9562ca089244dc",
+     "response": "```json\n{\"uncertain\":true,\"source\":[{\"id\":\"T1\",\"status\":\"uncertain\"}],\"notes\":[{\"id\":\"N1\",\"status\":\"unsupported\",\"evidence\":[]}]}\n```"
     }
    ],
    "target": {

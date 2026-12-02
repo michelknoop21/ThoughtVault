@@ -31,16 +31,6 @@
       "well_formed_report": false,
       "target_semantic_finding": false,
       "pass": false
-    },
-    {
-      "name": "opname10_ambigue_bron_numerieke_invulling",
-      "expected_accept": false,
-      "accepted": false,
-      "reason": "De inhoudscontrole leverde geen bruikbaar controlebewijs; beoordeel het concept",
-      "calls": 1,
-      "well_formed_report": false,
-      "target_semantic_finding": false,
-      "pass": false
     }
   ]
 }

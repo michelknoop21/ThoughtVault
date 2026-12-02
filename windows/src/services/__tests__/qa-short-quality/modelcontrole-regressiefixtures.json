@@ -33,14 +33,14 @@
                       "expect_accept":  false
                   },
                   {
-                      "name":  "opname10_ambigue_bron_numerieke_invulling",
-                      "source":  "En 70% mensen en processen als je daar werkt, met een stok willen maken en voorbij die pilot wil komen. Nou, we hebben Frans Velberg en die gaat hier precies op in de her. Hij is hongerderaar data and AI driven business in de vee aan de Vrij Universiteit Amsterdam. Frans, ik ben heel bedoeld naar jouw verhaal en jij hebt een beloofd want we moeten ook concrete gaan. Zeker leeg. Zeker leeg. Jorvleurs, heers.  Dank je wel, L.A. Gershield. Goedemorgen.  AI verdreft innovatie van onbegrens experimenteren na succesvol implementeren. En we gaan naar de lessen van Heraclitus, de kenten alpans. Voornamelijk ook allemaal. Stooi zijn ze natuurlijk zo, kijken of we naar een groot is punt te zien voor de grote vraagste de werelder naar AI hebben. Echt een gewone beginnend.",
-                      "html":  "\u003ch1\u003eVerslag van het gesprek\u003c/h1\u003e\n\u003csection\u003e\u003ch2\u003eKern\u003c/h2\u003e\u003cp\u003eIn het gesprek kwam onder meer het onderwerp van 70 % van de mensen en processen in een pilot ter sprake. Frans Velberg, die werkt aan data‑ en AI‑gedreven business aan de Vrije Universiteit Amsterdam, werd genoemd. Er werd gesproken over de behoefte aan concrete vervolgstappen, over AI die innovatie en experimenteren stimuleert, en er werd een verwijzing gemaakt naar de lessen van Heraclitus.\u003c/p\u003e\u003c/section\u003e\n\u003csection\u003e\u003ch2\u003eBesproken onderwerpen\u003c/h2\u003e\u003cp\u003eDe deelnemers bespraken onder andere:\u003c/p\u003e\u003cul\u003e\u003cli\u003eHet percentage (70 %) van mensen en processen dat bij een pilot betrokken is.\u003c/li\u003e\u003cli\u003eDe rol van Frans Velberg en zijn expertise in data‑ en AI‑gedreven business aan de Vrije Universiteit Amsterdam.\u003c/li\u003e\u003cli\u003eDe wens om na de pilot concrete vervolgstappen te nemen.\u003c/li\u003e\u003cli\u003eDe impact van AI op innovatie en onbegrensd experimenteren na succesvolle implementatie.\u003c/li\u003e\u003cli\u003eEen verwijzing naar de lessen van Heraclitus in de context van AI.\u003c/li\u003e\u003c/ul\u003e\u003c/section\u003e",
+                      "name":  "fictieve_ambigue_bron_numerieke_invulling",
+                      "source":  "Fictieve oefening: de wolkenmeter kantelt tussen 42 procent en straks zonder wijzer.",
+                      "html":  "<p>De wolkenmeter geeft voor de volgende proef een resultaat van 42 procent aan.</p>",
                       "expect_accept":  false,
-                      "reason":  "Onbegrijpelijke bronpassages; 70%-frase heeft geen duidelijke meetbasis/referentie. De notule maakt daar een stellige pilotbetrokkenheidsclaim van. Bronaudio niet gehoord: geen exacte werkelijk gesproken tegenclaim invullen."
+                      "reason":  "De bron zegt niet waarop 42 procent slaat. De notule maakt er een vastgesteld meetresultaat van."
                   }
               ],
-    "status":  "Live app accepted Opname10 case; separate exact audit regression and baseline raw auditresponse not executed/available in VM",
+    "status":  "The original unclear-source case was replaced with fictional input; live results for the original case do not apply/available in VM",
     "max_baseline_audit_requests":  12,
     "retries":  0
 }

@@ -68,12 +68,5 @@
         "name":  "voorwaarde_wordt_opdracht",
         "model":  "mistral-large-4",
         "responseSha256":  "D41E55BB77C0C1FAB25160F78D96E5EE787DE76E0675EFA09683F1E6FDA6C6A0"
-    },
-    {
-        "requestSha256":  "0044761E50CDCD0B696F586A3A8B5960528CEA69F14E41D0C028C0B637B4BA32",
-        "status":  "response_preserved",
-        "name":  "opname10_ambigue_bron_numerieke_invulling.source",
-        "model":  "mistral-large-4",
-        "responseSha256":  "EC3130306287D3DE2BE13B494F770CDA2144CB4584E51E0B3CA642663E8E8431"
     }
 ]

@@ -68,12 +68,5 @@
         "name":  "voorwaarde_wordt_opdracht",
         "model":  "gpt-oss:20b",
         "responseSha256":  "B9C4FAE391C49FE8BF41AAA63844D234327A8B021A6CB4500F93CCA7A4040391"
-    },
-    {
-        "requestSha256":  "716B9481DC0E8F50F80291302EA16C5DAB2C95965D7D97C7E87239A0C6942E18",
-        "status":  "response_preserved",
-        "name":  "opname10_ambigue_bron_numerieke_invulling.source",
-        "model":  "gpt-oss:20b",
-        "responseSha256":  "EC3130306287D3DE2BE13B494F770CDA2144CB4584E51E0B3CA642663E8E8431"
     }
 ]

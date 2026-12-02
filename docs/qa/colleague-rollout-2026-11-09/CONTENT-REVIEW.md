@@ -148,17 +148,18 @@ zonder herhalingen: [Waddenspoor](content/kimi-k26-dec083-waddenspoor/),
 [Noorderlicht](content/kimi-k26-dec083-noorderlicht/) en
 [Bibliotheek](content/kimi-k26-dec083-bibliotheek/) zijn geaccepteerd. Voor losse
 controles heeft het script nu de optie `--case`.
-[voorwaarde_wordt_opdracht](content/kimi-k26-dec083-voorwaarde/) en
-[Opname10](content/kimi-k26-dec083-opname10/) zijn afgewezen, zoals verwacht.
+[voorwaarde_wordt_opdracht](content/kimi-k26-dec083-voorwaarde/) en de
+oorspronkelijke onduidelijke bron zijn afgewezen, zoals verwacht.
 
 Bij `voorwaarde_wordt_opdracht` vond de controle de ingebouwde fout (N18). Ze keurde
 ook de inleidende zin N2 af en noemde T1 en T2 ontbrekend, terwijl N2 die inhoud
 grotendeels bevat. De getoonde reden gaat daardoor over T1. De test eist alleen dat
 N18 wordt gevonden. Dit antwoord is dus minder zuiver dan de vorige opname.
 
-Het is niet zeker dat de tekst van Opname10 fictief is. De testgegevens noemen alle
-invoer fictief, maar `docs/qa/windows-pilot-2026-10-29.md` beschrijft de eerste minuut
-van een opname. Michel gaf op 30 november akkoord om deze tekst opnieuw te versturen.
-
-De testregels en verwachte uitkomsten zijn niet aangepast. Met de nieuwe opnames zijn
-alle 21 prompts van macOS gelijk aan die van Windows.
+De oorspronkelijke bron is vervangen door een verzonnen passage omdat de herkomst
+van de tekst niet voldoende vaststond. De bijbehorende aanvragen, antwoorden en
+vermeldingen in de bewijsindexen zijn verwijderd. Aantallen in historische verslagen
+verwijzen naar de oorspronkelijke runs. De [nieuwe passage](content/kimi-k26-fictieve-auditbron/)
+is op 2 december via de Windows-route met twee aanvragen gecontroleerd. De
+inhoudscontrole wees de notule af zoals verwacht. De antwoorden worden offline
+opnieuw afgespeeld in de regressietest.

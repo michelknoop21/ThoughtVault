@@ -17,6 +17,18 @@ window.runEditorTest=async()=>{
  click('Standaard maken');await wait(()=>library.defaultId==='yinga');await wait(()=>!document.querySelector('button').disabled);trace.push('standaard');
  click('Exporteren');await wait(()=>!!exported);if(TVDocument.parseBranding(exported.text).name!=='Yinga aangepast')throw Error('Wrong export');trace.push('export');
  click('Dupliceren');click('Opslaan');await wait(()=>library.styles.length===2);await wait(()=>!document.querySelector('button').disabled);trace.push('duplicaat');
+ const savedCopy = library.styles[1];
+ const picker = document.querySelector('[aria-label="Huisstijl kiezen"]');
+ click('Dupliceren');click('Annuleren');
+ const restoredSelection = picker.value === savedCopy.id;
+ // Select the saved copy explicitly so the second scenario runs independently.
+ picker.value = savedCopy.id;picker.dispatchEvent(new Event('change'));
+ document.querySelector('details[open] summary').click();
+ click('Opslaan');await wait(()=>library.styles.find(style=>style.id===savedCopy.id)?.revision===2);
+ await wait(()=>!document.querySelector('button').disabled);
+ const stayedClosed = !document.querySelector('details[open]');
+ if(!restoredSelection || !stayedClosed)throw Error('Selectie hersteld: '+restoredSelection+', secties dicht gebleven: '+stayedClosed);
+ trace.push('oorspronkelijke selectie hersteld','gesloten secties behouden');
  click('Verwijderen');await wait(()=>library.styles.length===1);await wait(()=>!document.querySelector('button').disabled);trace.push('verwijderd');
  const file=document.querySelector('input[type=file]');
  const upload=text=>{const transfer=new DataTransfer();transfer.items.add(new File([text],'Yinga.tvhuisstijl',{type:'application/json'}));file.files=transfer.files;file.dispatchEvent(new Event('change',{bubbles:true}));};

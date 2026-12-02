@@ -154,7 +154,7 @@ export function mountEditor(
   root.append(menu);
   button(nav, "Beheren", () => menu.showModal());
   menu.addEventListener("click", event => {
-    if (event.target.closest("button")) menu.close();
+    if (menu.open && event.target.closest("button")) menu.close();
   });
   const footer = document.createElement("footer");
   const hint = document.createElement("small");
@@ -162,6 +162,7 @@ export function mountEditor(
   footer.append(hint);
   root.append(footer);
   let activeGroup = "Bedrijf";
+  let lastSavedSelection = selected;
   button(menu, "Nieuwe huisstijl", () => {
     draft = { ...blankBranding(), id: crypto.randomUUID() };
     selected = draft.id;
@@ -283,7 +284,6 @@ export function mountEditor(
     legend.textContent = title;
     f.name = "huisstijlinstellingen";
     f.open = title === activeGroup;
-    f.ontoggle = () => { if (f.open) activeGroup = title; };
     f.append(legend);
     fields.append(f);
     return f;
@@ -357,6 +357,10 @@ export function mountEditor(
     }
   }
   function draw() {
+    if (fields.querySelector("details")) {
+      activeGroup = fields.querySelector("details[open] > summary")?.textContent;
+    }
+    if (saved.styles.some(style => style.id === selected)) lastSavedSelection = selected;
     picker.replaceChildren();
     for (const b of saved.styles) {
       const option = document.createElement("option");
@@ -449,7 +453,7 @@ export function mountEditor(
     ])
       field(recurring, label, key, { type: "checkbox" });
     button(footer, "Annuleren", () => {
-      const previous = saved.styles.find(b => b.id === selected) || saved.styles[0];
+      const previous = saved.styles.find(b => b.id === lastSavedSelection) || saved.styles[0];
       draft = previous ? clone(previous) : null;
       selected = previous?.id || "";
       draw();

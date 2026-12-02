@@ -98,3 +98,18 @@ it("keeps unread reports and offers retry after mark-all fails", async () => {
   expect(button("Alles als gelezen markeren").disabled).toBe(false);
   expect(show).toHaveBeenCalledWith("Als gelezen markeren lukt nu niet. Probeer het opnieuw.", "error");
 });
+
+
+it("shows the inbox without reading a ticket and opens an unread reply only from the direct route", async () => {
+  await act(async () => root.render(<FeedbackWidget key="inbox" inbox="list" />));
+  expect(host.querySelector("h1")?.textContent).toBe("Mijn meldingen");
+  expect(ticketMessages).not.toHaveBeenCalled();
+  expect(useSupportStore.getState().unread_count).toBe(2);
+
+  vi.mocked(ticketMessages).mockResolvedValue([{ id: "m1", senderRole: "ADMIN", body: "Een nieuw antwoord", createdAt: ticket.createdAt }]);
+  await act(async () => root.render(<FeedbackWidget key="direct" inbox="unread" />));
+  expect(ticketMessages).toHaveBeenCalledWith(expect.anything(), ticket.id);
+  expect(host.querySelector(".support-message")?.textContent).toContain("Een nieuw antwoord");
+  expect(host.querySelector('[aria-label="Ongelezen"]')).toBeNull();
+  expect(useSupportStore.getState().refreshUnread).toHaveBeenCalledOnce();
+});

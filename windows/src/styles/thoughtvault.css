@@ -717,3 +717,25 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-primary)
 @media (prefers-reduced-motion:no-preference) { .merge-notulen-dialog { transition:opacity 180ms var(--ease-out),transform 180ms var(--ease-out); } @starting-style { .merge-notulen-dialog { opacity:0; transform:scale(.97); } } }
 .library-navigation { padding: 12px 16px; display: grid; gap: 8px; border-bottom: 1px solid var(--stroke-default); }
 .library-navigation [aria-pressed="true"] { color: var(--fill-accent); font-weight: 600; }
+
+.support-home-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 10px 16px;
+  background: #17152a;
+  border: 1px solid #443561;
+  border-radius: 12px;
+}
+.support-home-notice a { color: #dec8ff; }
+.thoughtvault-home-content:has(> .support-home-compact) {
+  grid-template-rows: 51px auto minmax(0, 1fr);
+}
+.support-home-compact { padding-top: 8px; }
+.thoughtvault-home-side .support-home-notice { display: none; }
+@container (min-width: 1180px) {
+  .thoughtvault-home-content:has(> .support-home-compact) { grid-template-rows: 51px minmax(0, 1fr); }
+  .support-home-compact { display: none; }
+  .thoughtvault-home-side .support-home-notice { display: flex; }
+}

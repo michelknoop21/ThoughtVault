@@ -229,15 +229,23 @@ extension SupportReportForm {
 extension SupportTicketList {
 
     var macBody: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                markAllReadButton
-                    .buttonStyle(StudioQuietButtonStyle(height: 30))
-                Spacer()
-                Button { Task { await support.loadTickets() } } label: {
-                    Label("Vernieuwen", systemImage: "arrow.clockwise")
+        let readAll = markAllReadButton.buttonStyle(StudioQuietButtonStyle(height: 30))
+        let refresh = Button { Task { await support.loadTickets() } } label: {
+            Label("Vernieuwen", systemImage: "arrow.clockwise")
+        }
+        .buttonStyle(StudioQuietButtonStyle(height: 30))
+
+        return VStack(alignment: .leading, spacing: 10) {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    readAll
+                    Spacer()
+                    refresh
                 }
-                .buttonStyle(StudioQuietButtonStyle(height: 30))
+                VStack(alignment: .leading, spacing: 8) {
+                    readAll
+                    refresh
+                }
             }
             if let error = support.markReadError {
                 Text(error).font(TS.Font.caption).foregroundStyle(Color.statusError)

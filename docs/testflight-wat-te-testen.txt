@@ -1,4 +1,2 @@
-versie: 1.0.363
-Open Meldingen vanaf Home. Krijg je een nieuw antwoord, dan zie je bij Meldingen hoeveel meldingen je nog moet lezen. Met Lees antwoord ga je direct naar het gesprek. Je eigen berichten staan rechts en die van support links. Controleer of de teller daalt zodra je het antwoord opent en of de status van de melding blijft staan.
-
-Maak op de Mac het venster smaller. Je ziet dan één paneel tegelijk. Met de terugknop ga je terug naar de lijst. Op de iPhone staan de lijst en het gesprek op aparte schermen.
+versie: 1.0.367
+Laat op de Mac een opname transcriberen met cloudtranscriptie. Mislukt dat, maak dan een melding vanuit ThoughtVault. In het logbestand staat nu welk soort fout het was: een instelling, de verbinding, een foutcode van de aanbieder of een onverwacht antwoord.

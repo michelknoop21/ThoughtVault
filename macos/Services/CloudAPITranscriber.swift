@@ -140,10 +140,10 @@ struct CloudAPITranscriber: LocalTranscriber {
 
     func transcribeTimed(url: URL, profileId: String?, onProgress: @Sendable @escaping (Double) -> Void) async throws -> TimedTranscript {
         guard !apiKey.trimmingCharacters(in: .whitespaces).isEmpty else {
-            throw LocalTranscriberError.cloudFailed("Geen API-sleutel ingesteld voor \(providerName).")
+            throw LocalTranscriberError.cloudFailed(.configuration, "Geen API-sleutel ingesteld voor \(providerName).")
         }
         guard endpoint != nil, !model.isEmpty else {
-            throw LocalTranscriberError.cloudFailed("Adres of model ontbreekt in de instellingen.")
+            throw LocalTranscriberError.cloudFailed(.configuration, "Adres of model ontbreekt in de instellingen.")
         }
         onProgress(0.02)
 
@@ -165,7 +165,7 @@ struct CloudAPITranscriber: LocalTranscriber {
 
     /// Uploads one WAV chunk and returns its `text`, with segment times when the model gives them.
     func upload(audio: Data, prompt: String?) async throws -> TimedTranscript {
-        guard let endpoint else { throw LocalTranscriberError.cloudFailed("Ongeldig adres: \(baseURL)") }
+        guard let endpoint else { throw LocalTranscriberError.cloudFailed(.configuration, "Ongeldig adres: \(baseURL)") }
         let boundary = "ThoughtVault-\(UUID().uuidString)"
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
@@ -177,14 +177,21 @@ struct CloudAPITranscriber: LocalTranscriber {
         if let prompt { fields.append(("prompt", prompt)) }
         let body = Self.multipartBody(boundary: boundary, fields: fields, audio: audio)
 
-        let (data, response) = try await session.upload(for: request, from: body)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.upload(for: request, from: body)
+        } catch let error as URLError where error.code != .cancelled {
+            throw LocalTranscriberError.cloudFailed(.connection, error.localizedDescription)
+        }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            throw LocalTranscriberError.cloudFailed(Self.errorMessage(status: status, body: data, provider: providerName))
+            let message = Self.errorMessage(status: status, body: data, provider: providerName)
+            throw LocalTranscriberError.cloudFailed(status == 0 ? .unexpectedResponse : .http(status), message)
         }
         struct Reply: Decodable { let text: String; let segments: [TimedPiece]? }
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else {
-            throw LocalTranscriberError.cloudFailed("Onverwacht antwoord van \(providerName).")
+            throw LocalTranscriberError.cloudFailed(.unexpectedResponse, "Onverwacht antwoord van \(providerName).")
         }
         return TimedTranscript(text: reply.text, pieces: reply.segments ?? [])
     }

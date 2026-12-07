@@ -345,7 +345,12 @@ enum LocalTranscriberEngine: String, CaseIterable, Identifiable, Sendable {
 enum LocalTranscriberError: LocalizedError {
     case engineUnavailable(String)
     case transcriptionFailed(String)
-    case cloudFailed(String)
+    enum CloudFailure {
+        case configuration, connection, unexpectedResponse
+        case http(Int)
+    }
+
+    case cloudFailed(CloudFailure, String)
     case emptyResult
     case modelNotInstalled(String)
     /// A step (`stage` is a fixed name such as "model-load") ran past its limit; same text as `transcriptionFailed`.
@@ -355,7 +360,8 @@ enum LocalTranscriberError: LocalizedError {
         switch self {
         case .engineUnavailable(let name): return "Transcriptie-engine '\(name)' is niet beschikbaar."
         case .transcriptionFailed(let msg), .timedOut(_, let msg): return "Lokale transcriptie mislukt: \(msg)"
-        case .cloudFailed(let msg): return "Cloud-transcriptie mislukt: \(msg)"
+        case .cloudFailed(.connection, let message): return message
+        case .cloudFailed(_, let message): return "Cloud-transcriptie mislukt: \(message)"
         case .emptyResult: return "De transcriptie was leeg."
         case .modelNotInstalled: return "Het spraakmodel is nog niet gedownload. Download het in Instellingen; de opname blijft bewaard."
         }

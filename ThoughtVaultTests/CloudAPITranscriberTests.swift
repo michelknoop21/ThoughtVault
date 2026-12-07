@@ -14,6 +14,10 @@ final class CloudAPITranscriberTests: XCTestCase {
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
         override func startLoading() {
             Self.lastRequest = request
+            if Self.status == 0 {
+                client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+                return
+            }
             let response = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: nil, headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: Self.body)
@@ -66,12 +70,45 @@ final class CloudAPITranscriberTests: XCTestCase {
 
     func testRateLimitWrapsProviderMessage() async {
         StubProtocol.status = 429
-        StubProtocol.body = Data(#"{"error":{"message":"Rate limit reached"}}"#.utf8)
+        StubProtocol.body = Data(#"{"error":{"message":"PRIVATE-PROVIDER-DETAIL"}}"#.utf8)
         do {
             _ = try await transcriber().upload(audio: Data(), prompt: nil)
             XCTFail("expected error")
         } catch {
-            XCTAssertEqual(error.localizedDescription, "Cloud-transcriptie mislukt: Groq gaf fout 429: Rate limit reached")
+            XCTAssertEqual(error.localizedDescription, "Cloud-transcriptie mislukt: Groq gaf fout 429: PRIVATE-PROVIDER-DETAIL")
+            XCTAssertEqual(LogRedact.describe(error), "LocalTranscriberError.cloudFailed http=429")
+        }
+    }
+
+    func testMissingKeyLogsConfiguration() async {
+        let cloud = CloudAPITranscriber(providerName: "Groq", baseURL: "https://example.invalid", model: "test", apiKey: "")
+        do {
+            _ = try await cloud.transcribeTimed(url: URL(fileURLWithPath: "/unused"), profileId: nil) { _ in }
+            XCTFail("expected configuration error")
+        } catch {
+            XCTAssertEqual(LogRedact.describe(error), "LocalTranscriberError.cloudFailed configuration")
+        }
+    }
+
+    func testConnectionFailureKeepsMessageAndLogsOnlyKind() async {
+        StubProtocol.status = 0
+        do {
+            _ = try await transcriber().upload(audio: Data(), prompt: nil)
+            XCTFail("expected connection error")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, URLError(.notConnectedToInternet).localizedDescription)
+            XCTAssertEqual(LogRedact.describe(error), "LocalTranscriberError.cloudFailed connection")
+        }
+    }
+
+    func testMalformedSuccessLogsUnexpectedResponse() async {
+        StubProtocol.status = 200
+        StubProtocol.body = Data("PRIVATE-PROVIDER-DETAIL".utf8)
+        do {
+            _ = try await transcriber().upload(audio: Data(), prompt: nil)
+            XCTFail("expected invalid response")
+        } catch {
+            XCTAssertEqual(LogRedact.describe(error), "LocalTranscriberError.cloudFailed unexpectedResponse")
         }
     }
 

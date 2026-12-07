@@ -262,7 +262,13 @@ extension LocalTranscriberError: LogCoded {
         switch self {
         case .engineUnavailable: return "engineUnavailable"
         case .transcriptionFailed: return "transcriptionFailed"
-        case .cloudFailed: return "cloudFailed"
+        case .cloudFailed(let reason, _):
+            switch reason {
+            case .configuration: return "cloudFailed configuration"
+            case .connection: return "cloudFailed connection"
+            case .unexpectedResponse: return "cloudFailed unexpectedResponse"
+            case .http(let status): return "cloudFailed http=\(status)"
+            }
         case .emptyResult: return "emptyResult"
         case .modelNotInstalled: return "modelNotInstalled"
         case .timedOut(let stage, _): return "timedOut stage=\(stage) reason=timeout"

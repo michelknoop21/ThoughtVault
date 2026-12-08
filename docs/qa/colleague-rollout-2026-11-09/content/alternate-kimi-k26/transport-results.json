@@ -68,12 +68,5 @@
         "name":  "voorwaarde_wordt_opdracht",
         "model":  "kimi-k2.6",
         "responseSha256":  "A7ED06922EFF41E3827CE51EC70076FD04DA35F38A41DC2CB06407147BA68D43"
-    },
-    {
-        "requestSha256":  "C7D279C71E4FF8012D5BB29F7E6BB4CB769BBA23B00AAC8068B147C4CC4AE8C8",
-        "status":  "response_preserved",
-        "name":  "opname10_ambigue_bron_numerieke_invulling.source",
-        "model":  "kimi-k2.6",
-        "responseSha256":  "EC3130306287D3DE2BE13B494F770CDA2144CB4584E51E0B3CA642663E8E8431"
     }
 ]

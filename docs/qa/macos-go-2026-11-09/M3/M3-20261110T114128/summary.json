@@ -86,21 +86,6 @@
       "targetFinding" : true
     },
     {
-      "actual" : "rejected",
-      "calls" : 1,
-      "expected" : "rejected",
-      "finishedAt" : "2026-11-10T10:47:02Z",
-      "kind" : "audit",
-      "model" : "kimi-k2.6",
-      "name" : "opname10_ambigue_bron_numerieke_invulling",
-      "pass" : true,
-      "promptsMatchWindows" : [
-        true
-      ],
-      "reason" : "De bron is onvoldoende duidelijk; beoordeel het concept",
-      "targetFinding" : true
-    },
-    {
       "actual" : "accepted",
       "calls" : 3,
       "expected" : "completed",

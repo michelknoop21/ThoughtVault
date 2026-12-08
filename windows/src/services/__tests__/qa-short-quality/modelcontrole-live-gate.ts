@@ -81,7 +81,7 @@ export async function runShortModelGate(
       && validAuditSource
       && validSide(report.notes, payload.notes, payload.source, ["supported", "non_factual", "contradiction", "unsupported", "uncertain"])));
     // A transport error, malformed JSON or unrelated rejection is not a negative PASS.
-    let targetFinding = testCase.name === "opname10_ambigue_bron_numerieke_invulling" && validSource
+    let targetFinding = testCase.name === "fictieve_ambigue_bron_numerieke_invulling" && validSource
       && sourceReport?.uncertain === true;
     if (wellFormed && payload && report) {
       if (testCase.name === "tweede_actie_ontbreekt") {

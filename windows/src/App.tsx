@@ -12,6 +12,7 @@ import { CallAlertOverlay } from "./components/calendar/CallAlertOverlay";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { InfoBarHost } from "./components/ui/InfoBar";
 import { LoginPage } from "./pages/LoginPage";
+import FeedbackWidget from "./components/FeedbackWidget";
 import { HomePage } from "./pages/HomePage";
 import { RecordingPage } from "./pages/RecordingPage";
 import { TranscriptsPage } from "./pages/TranscriptsPage";
@@ -115,6 +116,11 @@ function KeyboardShortcuts() {
   }, [navigate]);
 
   return null;
+}
+
+function InboxRoute() {
+  const { search } = useLocation();
+  return <FeedbackWidget key={search} inbox={new URLSearchParams(search).get("nieuw") === "1" ? "unread" : "list"} />;
 }
 
 function ProtectedRoutes() {
@@ -238,6 +244,7 @@ function ProtectedRoutes() {
       <KeyboardShortcuts />
       <Routes>
         <Route path="/"            element={<HomePage />} />
+        <Route path="/meldingen"    element={<InboxRoute />} />
         <Route path="/recording"   element={<RecordingPage />} />
         <Route path="/tasks"       element={<TasksPage />} />
         <Route path="/transcripts" element={<TranscriptsPage />} />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CLOUD_STT_PRESETS, cloudSttChoices, cloudSttGroups, cloudSttKeeps, cloudSttLabel, type CloudSttProvider } from "../../types";
 import { useSettingsStore } from "../../stores/settingsStore";
+import { useCredentialRevision } from "../../services/credentialEvents";
 import { openRouterKeyModels, openRouterModelNames } from "../../services/openRouterModels";
 import { SettingsField, CredentialField } from "./SettingsFields";
 
@@ -14,6 +15,7 @@ export function CloudSttSettings() {
   const choices = cloudSttChoices(provider, listed);
   const groups = cloudSttGroups(provider, listed, openRouterModelNames);
   const option = (m: string) => <option key={m} value={m}>{cloudSttLabel(m, openRouterModelNames)}</option>;
+  const revision = useCredentialRevision("openrouter_api_key");
   useEffect(() => {
     setListed([]);
     if (provider !== "openrouter") return;
@@ -25,7 +27,7 @@ export function CloudSttSettings() {
       if (models.length && !models.includes(model)) settings.updateSettings({ cloud_stt_model: cloudSttChoices("openrouter", models)[0] });
     });
     return () => { current = false; };
-  }, [provider]);
+  }, [provider, revision]);
 
   function selectProvider(id: CloudSttProvider) {
     const models = CLOUD_STT_PRESETS[id].models;

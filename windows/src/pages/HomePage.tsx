@@ -2,7 +2,7 @@ import { DesktopDialog } from "../components/ui/DesktopDialog";
 import { invoke } from "@tauri-apps/api/core";
 import { getAudioDevices } from "../services/tauriCommands";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   MicRecord24Regular,
   VideoChat24Regular,
@@ -20,6 +20,7 @@ import { useTranscriptsStore } from "../stores/transcriptsStore";
 import { useLocalTranscriptsStore, isLocalId } from "../stores/localTranscriptsStore";
 import { useCalendarStore } from "../stores/calendarStore";
 import { useAuthStore } from "../stores/authStore";
+import { useSupportStore } from "../stores/supportStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { api } from "../services/api";
 import { MicrosoftGraphService } from "../services/microsoftGraph";
@@ -33,6 +34,7 @@ function getGreeting(): string {
 
 export function HomePage() {
   const navigate = useNavigate();
+  const unread = useSupportStore(state => state.unread_count);
   const { setMode, setAutoStart, phase } = useRecordingStore();
   const sessionActive = phase !== "idle";
   const { transcripts, setTranscripts, deleteTranscript, setSelectedId, isLoading, setIsLoading } = useTranscriptsStore();
@@ -111,6 +113,11 @@ export function HomePage() {
     }
   }
 
+  const unreadNotice = unread > 0 && <section className="support-home-notice">
+    <strong>{unread === 1 ? "Nieuw antwoord van support" : `${unread} meldingen met nieuw antwoord`}</strong>
+    <Link to="/meldingen?nieuw=1">Lees antwoord <span aria-hidden="true">→</span></Link>
+  </section>;
+
   return (
     <div className="page-scroll thoughtvault-home" data-theme="dark">
     <div className="thoughtvault-home-content">
@@ -121,6 +128,7 @@ export function HomePage() {
         </form>
         <button className="thoughtvault-account" aria-label={user ? "Account" : "Instellingen"} onClick={() => navigate(user ? "/account" : "/settings")}><Person24Regular /></button>
       </div>
+      {unreadNotice && <div className="support-home-compact">{unreadNotice}</div>}
       <div className="thoughtvault-home-body"><div className="thoughtvault-home-main">
       <header className="thoughtvault-welcome">
         <svg className="thoughtvault-landscape" viewBox="0 0 480 190" aria-hidden="true">
@@ -247,7 +255,7 @@ export function HomePage() {
         <button className="btn btn-secondary" onClick={() => navigate("/recording")}><DocumentText24Regular />Audiobestand importeren</button>
       </section>
 
-      <section className="thoughtvault-brand-note"><strong>Laat gedachten groeien tot kennis.</strong><p>Eén gesprek kan meerdere inzichten, taken en plannen opleveren.</p></section>
+      {unread > 0 ? unreadNotice : <section className="thoughtvault-brand-note"><strong>Laat gedachten groeien tot kennis.</strong><p>Eén gesprek kan meerdere inzichten, taken en plannen opleveren.</p></section>}
       </aside>
       </div>
     </div>

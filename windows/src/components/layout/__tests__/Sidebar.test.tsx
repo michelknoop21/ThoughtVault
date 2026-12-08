@@ -8,7 +8,7 @@ it("toggles desktop navigation with Ctrl+Shift+S, keeping every destination", as
  await act(async () => {root.render(<MemoryRouter><Sidebar/></MemoryRouter>);});
  await act(async () => {window.dispatchEvent(new KeyboardEvent("keydown",{key:"s",ctrlKey:true,shiftKey:true}));});
  expect(host.querySelector(".sidebar.collapsed")).not.toBeNull();
- expect(host.querySelectorAll(".sidebar a")).toHaveLength(6);
+ expect(host.querySelectorAll(".sidebar a")).toHaveLength(7);
  expect(host.querySelector('a[href="/profiles"]')).toBeNull();
  await act(async () => {window.dispatchEvent(new KeyboardEvent("keydown",{key:"s",ctrlKey:true}));});
  expect(host.querySelector(".sidebar.collapsed")).not.toBeNull();
@@ -32,25 +32,25 @@ it("opens notes by keyboard without activating the row from its menu", async () 
 });
 
 import { useSupportStore } from "../../../stores/supportStore";
-it("shows positive unread counts on the same settings item while expanded and collapsed", async () => {
+it("shows positive unread counts on the Meldingen item while expanded and collapsed", async () => {
  const initial = useSupportStore.getState().unread_count;
  useSupportStore.setState({ unread_count: 2 });
  const host = document.createElement("div"), root = createRoot(host);
  try {
   await act(async () => {root.render(<MemoryRouter><Sidebar/></MemoryRouter>);});
-  const settings = host.querySelector('a[href="/settings"]')!;
+  const settings = host.querySelector('a[href="/meldingen"]')!;
   expect(settings.querySelector(".sidebar-item-badge")?.textContent).toBe("2");
   expect(settings.querySelector(".sidebar-item-badge")?.getAttribute("aria-label")).toBe("2 ongelezen");
-  expect(settings.getAttribute("aria-label")).toBe("Instellingen, 2 ongelezen");
+  expect(settings.getAttribute("aria-label")).toBe("Meldingen, 2 ongelezen");
   await act(async () => {host.querySelector<HTMLButtonElement>(".sidebar-toggle")!.click();});
   expect(host.querySelector(".sidebar.collapsed")).not.toBeNull();
   expect(settings.querySelector(".sidebar-item-badge")?.textContent).toBe("2");
   expect(host.querySelectorAll(".sidebar-item-badge")).toHaveLength(1);
-  expect(host.querySelectorAll(".sidebar a")).toHaveLength(6);
+  expect(host.querySelectorAll(".sidebar a")).toHaveLength(7);
   for (const unread_count of [0, -1]) {
    await act(async () => {useSupportStore.setState({ unread_count });});
    expect(host.querySelector(".sidebar-item-badge")).toBeNull();
-   expect(settings.getAttribute("aria-label")).toBe("Instellingen");
+   expect(settings.getAttribute("aria-label")).toBe("Meldingen");
   }
  } finally {
   await act(async () => root.unmount());

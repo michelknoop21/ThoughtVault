@@ -14,10 +14,10 @@ function formatDate(value: string): string {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? date.toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" }) : "";
 }
-export function TicketRow({ ticket, onOpen }: { ticket: SupportTicket; onOpen: () => void }) {
-  return <button className="btn btn-secondary" onClick={onOpen} style={{ display: "flex", flexDirection: "column", alignItems: "stretch", textAlign: "left", padding: 12, gap: 8, whiteSpace: "normal", overflowWrap: "anywhere", minHeight: 44 }}>
+export function TicketRow({ ticket, onOpen, selected = false, disabled = false }: { ticket: SupportTicket; onOpen: () => void; selected?: boolean; disabled?: boolean }) {
+  return <button className="btn btn-secondary support-ticket-row" aria-current={selected || undefined} disabled={disabled} onClick={onOpen} style={{ display: "flex", flexDirection: "column", alignItems: "stretch", textAlign: "left", padding: 12, gap: 8, whiteSpace: "normal", overflowWrap: "anywhere", minHeight: 44 }}>
     <span className="flex-row" style={{ justifyContent: "space-between", gap: 8 }}>
-      <strong>{ticket.ref}{ticket.unread && <span aria-label="Ongelezen"> •</span>}</strong>
+      <strong>{ticket.ref}{ticket.unread && <span aria-label="Ongelezen"> · Nieuw antwoord</span>}</strong>
       <span className={ticket.status === "RESOLVED" || ticket.status === "CLOSED" ? "status-badge-success" : "status-badge-neutral"}>{statusLabel(ticket.status)}</span>
     </span>
     <span style={{ whiteSpace: "pre-wrap" }}>{ticket.description}</span>
@@ -26,9 +26,9 @@ export function TicketRow({ ticket, onOpen }: { ticket: SupportTicket; onOpen: (
   </button>;
 }
 
-export function SupportThread({ ticket, onBack, draft, onDraftChange, onBusyChange }: {
+export function SupportThread({ ticket, onBack, draft, onDraftChange, onBusyChange, onRead }: {
   ticket: SupportTicket; onBack: () => void; draft?: string;
-  onDraftChange?: (value: string) => void; onBusyChange?: (busy: boolean) => void;
+  onDraftChange?: (value: string) => void; onBusyChange?: (busy: boolean) => void; onRead?: () => void;
 }) {
   const [loaded, setLoaded] = useState<{ ticketId: string; messages: SupportMessage[] }>({ ticketId: ticket.id, messages: [] });
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -49,6 +49,7 @@ export function SupportThread({ ticket, onBack, draft, onDraftChange, onBusyChan
     void withInstallation(inst => ticketMessages(inst, ticket.id)).then(messages => {
       if (generation !== request.current) return;
       setLoaded({ ticketId: ticket.id, messages: ordered(messages) });
+      onRead?.();
       void useSupportStore.getState().refreshUnread();
     }).catch(() => {
       if (generation === request.current) setError("Berichten ophalen lukt nu niet.");
@@ -74,17 +75,21 @@ export function SupportThread({ ticket, onBack, draft, onDraftChange, onBusyChan
     }
   };
   const messages = loaded.ticketId === ticket.id ? loaded.messages : [];
-  return <section className="flex-col" aria-label={`Melding ${ticket.ref}`} style={{ gap: 12, overflowWrap: "anywhere" }}>
-    <button className="btn btn-secondary" aria-label="Terug naar mijn meldingen" disabled={sending} onClick={onBack} style={{ minHeight: 44 }}>Terug naar mijn meldingen</button>
+  return <section className="flex-col support-conversation" aria-label={`Melding ${ticket.ref}`} style={{ gap: 12, overflowWrap: "anywhere" }}>
+    <button className="btn btn-secondary support-back" aria-label="Terug naar mijn meldingen" disabled={sending} onClick={onBack} style={{ minHeight: 44 }}>Terug naar mijn meldingen</button>
     <div className="flex-row" style={{ justifyContent: "space-between", gap: 8 }}><strong>{ticket.ref}</strong><span className="status-badge-neutral">{statusLabel(ticket.status)}</span></div>
     <p style={{ whiteSpace: "pre-wrap" }}>{ticket.description}</p>
     {loading && <p role="status">Berichten laden...</p>}
     {error && <p role="alert">{error}</p>}
-    {messages.map(message => <article key={message.id} style={{ padding: 12, borderRadius: "var(--radius-xs)", background: message.senderRole.toLowerCase() === "user" ? "var(--surface-secondary)" : "var(--accent-bg-secondary)", border: "1px solid var(--border-secondary)" }}>
-      <strong>{message.senderRole.toLowerCase() === "user" ? "Jij" : "ThoughtVault"}</strong>
-      <p style={{ whiteSpace: "pre-wrap", margin: "8px 0" }}>{message.body}</p>
-      <time className="text-caption" dateTime={message.createdAt}>{formatDate(message.createdAt)}</time>
-    </article>)}
+    {messages.map(message => {
+      const mine = message.senderRole.toLowerCase() === "user";
+      return <article key={message.id} className={mine ? "support-message mine" : "support-message"}>
+        <div className="support-message-meta"><strong>{mine ? "Jij" : "Support"}</strong>
+          <time dateTime={message.createdAt}>{formatDate(message.createdAt)}</time>
+        </div>
+        <p>{message.body}</p>
+      </article>;
+    })}
     <label className="form-label">Antwoord
       <textarea className="input" rows={4} maxLength={5000} value={value} disabled={sending} onChange={event => setDraft(event.target.value)} style={{ display: "block", width: "100%", resize: "vertical" }} />
     </label>

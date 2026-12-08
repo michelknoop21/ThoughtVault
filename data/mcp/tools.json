@@ -384,6 +384,30 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "transcribe_youtube",
+      "scope": "write",
+      "openWorld": true,
+      "description": "Process one public YouTube video through OpenRouter using the key configured in ThoughtVault. Returns an AI draft transcript and Dutch summary with timestamps. With save=true, creates a ThoughtVault note. This call uses OpenRouter credits.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "save": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

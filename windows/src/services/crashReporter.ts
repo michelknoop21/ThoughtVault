@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { log, mask, readClickPath, scrubReportText } from "./appLog";
 import { isSupportReportDurable, useSupportStore } from "../stores/supportStore";
+import { getAppVersion } from "./tauriCommands";
 import type { ReportStage } from "./supportRelay";
 import type { TaskStatus } from "../types";
 
@@ -67,13 +68,14 @@ export async function enqueueFailure(stage: ReportStage, shown: string, error: s
   try {
     log.error("Fout", `${stage}: ${mask(error)}`);
     if (!useSupportStore.getState().auto_report) return "discarded";
-    const [key, shownMessage, errorText, clickPath] = await Promise.all([
+    const [key, shownMessage, errorText, clickPath, appVersion] = await Promise.all([
       fingerprint(stage, error), scrubReportText(shown), scrubReportText(error),
       readClickPath().then(lines => Promise.all(lines.map(line => scrubReportText(line)))),
+      getAppVersion().catch(() => undefined),
     ]);
     const store = useSupportStore.getState();
     if (!store.auto_report) return "discarded";
-    store.enqueue({ id, kind: "auto", category: "BUG", stage,
+    store.enqueue({ id, appVersion, kind: "auto", category: "BUG", stage,
       shownMessage: Array.from(shownMessage).slice(0, 5000).join(""),
       errorText: Array.from(errorText).slice(0, 2000).join(""), fingerprint: key,
       clickPath: clickPath.slice(-30).map(line => Array.from(line).slice(0, 80).join("")), occurredAt: new Date().toISOString() });

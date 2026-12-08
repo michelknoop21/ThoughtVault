@@ -96,7 +96,10 @@ struct MainSidebar: View {
 
             VStack(spacing: 2) {
                 ForEach(visibleTabs.filter { !Self.utilityTabs.contains($0) }) { tab in
-                    SidebarNavItem(tab: tab, isSelected: selectedTab == tab) { selectedTab = tab }
+                    SidebarNavItem(tab: tab, isSelected: selectedTab == tab, unreadCount: tab == .inbox ? supportVM.unreadCount : 0) {
+                        if tab == .inbox { supportVM.showInbox() }
+                        selectedTab = tab
+                    }
                 }
             }
             .padding(.top, 30)
@@ -111,7 +114,7 @@ struct MainSidebar: View {
 
             VStack(spacing: 2) {
                 ForEach(visibleTabs.filter { Self.utilityTabs.contains($0) }) { tab in
-                    SidebarNavItem(tab: tab, isSelected: selectedTab == tab, unreadCount: tab == .settings ? supportVM.unreadCount : 0, updateAvailable: tab == .settings && updateCheck.isUpdateAvailable) { selectedTab = tab }
+                    SidebarNavItem(tab: tab, isSelected: selectedTab == tab, updateAvailable: tab == .settings && updateCheck.isUpdateAvailable) { selectedTab = tab }
                 }
             }
             .padding(.bottom, 12)
@@ -207,7 +210,7 @@ struct MainSidebar: View {
                 }
                 .buttonStyle(.plain)
                 .overlay(alignment: .topTrailing) {
-                    if tab == .settings && supportVM.unreadCount > 0 {
+                    if tab == .inbox && supportVM.unreadCount > 0 {
                         SupportUnreadBadge(count: supportVM.unreadCount)
                             .frame(maxWidth: 28)
                             .offset(x: 4, y: -4)
@@ -216,7 +219,7 @@ struct MainSidebar: View {
                         Circle().fill(Color.brandLink).frame(width: 7, height: 7).allowsHitTesting(false)
                     }
                 }
-                .accessibilityValue(tab == .settings && supportVM.unreadCount > 0 ? Text("\(supportVM.unreadCount) ongelezen meldingen") : Text(tab == .settings && updateCheck.isUpdateAvailable ? "Update beschikbaar" : ""))
+                .accessibilityValue(tab == .inbox && supportVM.unreadCount > 0 ? Text("\(supportVM.unreadCount) ongelezen meldingen") : Text(tab == .settings && updateCheck.isUpdateAvailable ? "Update beschikbaar" : ""))
                 .help(tab.title)
             }
             Spacer()

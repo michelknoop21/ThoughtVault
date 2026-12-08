@@ -1,0 +1,14 @@
+<h1>Fictief overleg project Noorderlicht: migratie gaat niet door</h1>
+<section>
+<h2>Kern</h2>
+<p>Dit verslag betreft een fictief planningsoverleg over project Noorderlicht. Mila Jansen en Oscar Visser zijn aanwezig. De servermigratie op maandag 16 november gaat niet door.</p>
+</section>
+<section>
+<h2>Besproken onderwerpen</h2>
+<p>De servermigratie op maandag 16 november gaat niet door. Mila Jansen voert op dinsdag 17 november om 10:00 uur een interne herstelproef uit. Oscar Visser controleert op woensdag 18 november de logbestanden. Productie mag pas worden gewijzigd nadat beide controles zijn geslaagd. Er is nog geen akkoord voor productie. In de proef mogen geen echte klantgegevens worden gebruikt.</p>
+</section>
+<section>
+<h2>Acties</h2>
+<p>Mila Jansen voert op dinsdag 17 november om 10:00 uur een interne herstelproef uit, waarbij geen echte klantgegevens mogen worden gebruikt.</p>
+<p>Oscar Visser controleert op woensdag 18 november de logbestanden.</p>
+</section>

@@ -11,9 +11,9 @@ type Tab = "new" | "history";
 const CATEGORY_OPTIONS: { value: ReportCategory; label: string }[] = [
   { value: "BUG", label: "Probleem" }, { value: "FEATURE_REQUEST", label: "Suggestie" }, { value: "QUESTION", label: "Vraag" },
 ];
-export default function FeedbackWidget({ initialOpen = false }: { initialOpen?: boolean }) {
-  const [open, setOpen] = useState(initialOpen);
-  const [tab, setTab] = useState<Tab>("new");
+export default function FeedbackWidget({ initialOpen = false, inbox }: { initialOpen?: boolean; inbox?: "list" | "unread" }) {
+  const [open, setOpen] = useState(initialOpen || !!inbox);
+  const [tab, setTab] = useState<Tab>(inbox ? "history" : "new");
   const [category, setCategory] = useState<ReportCategory>("BUG");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -25,6 +25,7 @@ export default function FeedbackWidget({ initialOpen = false }: { initialOpen?: 
   const [markingRead, setMarkingRead] = useState(false);
   const locked = useRef(false);
   const historyRequest = useRef(0);
+  const openUnread = useRef(inbox === "unread");
   const unread = useSupportStore(state => state.unread_count);
   const toast = useToast();
   const busy = submitting || replying || markingRead;
@@ -34,7 +35,12 @@ export default function FeedbackWidget({ initialOpen = false }: { initialOpen?: 
     const generation = ++historyRequest.current;
     setLoading(true);
     void withInstallation(listTickets).then(items => {
-      if (generation === historyRequest.current) setTickets(items);
+      if (generation !== historyRequest.current) return;
+      setTickets(items);
+      if (openUnread.current) {
+        openUnread.current = false;
+        setSelected(items.find(ticket => ticket.unread) ?? null);
+      }
     }).catch(() => {
       if (generation !== historyRequest.current) return;
       setTickets([]); toast.show("Meldingen ophalen lukt nu niet.", "error");
@@ -67,6 +73,28 @@ export default function FeedbackWidget({ initialOpen = false }: { initialOpen?: 
       toast.show("Melding versturen lukt nu niet. Je tekst blijft bewaard.", "error");
     } finally { locked.current = false; setSubmitting(false); }
   };
+  const ticketList = <div className="flex-col" style={{ gap: 8 }}>
+    <button className="btn btn-secondary" disabled={busy || loading || (unread === 0 && !tickets.some(ticket => ticket.unread))}
+      onClick={() => void readAll()} style={{ minHeight: 44 }}>
+      {markingRead ? "Als gelezen markeren..." : "Alles als gelezen markeren"}
+    </button>
+    {loading ? <p role="status" className="text-caption">Meldingen laden...</p>
+      : tickets.length === 0 ? <p className="text-caption" style={{ textAlign: "center", padding: 24, color: "var(--text-secondary)" }}>Nog geen meldingen verstuurd.</p>
+      : tickets.map(ticket => <TicketRow key={ticket.id} ticket={ticket} selected={selected?.id === ticket.id}
+          disabled={busy} onOpen={() => setSelected(ticket)} />)}
+  </div>;
+  const conversation = selected ? <SupportThread key={selected.id} ticket={selected}
+    onRead={() => setTickets(items => items.map(ticket => ticket.id === selected.id ? { ...ticket, unread: false } : ticket))}
+    onBack={() => setSelected(null)} draft={drafts[selected.id] ?? ""}
+    onDraftChange={value => setDrafts(current => ({ ...current, [selected.id]: value }))}
+    onBusyChange={value => { locked.current = value; setReplying(value); }} /> : null;
+  if (inbox) return <div className="page-scroll support-inbox">
+    <h1>Mijn meldingen</h1>
+    <div className={conversation ? "support-inbox-columns has-conversation" : "support-inbox-columns"}>
+      <div className="support-inbox-list">{ticketList}</div>
+      {conversation ?? <p className="support-inbox-empty">Kies een melding om het gesprek te lezen.</p>}
+    </div>
+  </div>;
   return <>
     <button onClick={() => setOpen(true)} className="btn btn-secondary feedback-trigger" aria-label="Feedback openen" title="Feedback">
       <Bug24Regular />Probleem melden of suggestie
@@ -91,10 +119,7 @@ export default function FeedbackWidget({ initialOpen = false }: { initialOpen?: 
             </label>
             <p className="text-caption" style={{ color: "var(--text-secondary)" }}>Je melding wordt met je naam, e-mailadres en technische log naar ThoughtVault verstuurd. Voeg geen wachtwoorden of andere gevoelige gegevens toe.</p>
             <button className="btn btn-accent" onClick={() => void submit()} disabled={submitting || !description.trim() || Array.from(description.trim()).length > 5000} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44 }}><Send20Regular />{submitting ? "Versturen..." : "Versturen"}</button>
-          </div> : selected ? <SupportThread key={selected.id} ticket={selected} onBack={() => setSelected(null)} draft={drafts[selected.id] ?? ""} onDraftChange={value => setDrafts(current => ({ ...current, [selected.id]: value }))} onBusyChange={value => { locked.current = value; setReplying(value); }} /> : <div className="flex-col" style={{ gap: 8 }}>
-            <button className="btn btn-secondary" disabled={markingRead || loading || (unread === 0 && !tickets.some(ticket => ticket.unread))} onClick={() => void readAll()} style={{ minHeight: 44 }}>{markingRead ? "Als gelezen markeren..." : "Alles als gelezen markeren"}</button>
-            {loading ? <p role="status" className="text-caption">Meldingen laden...</p> : tickets.length === 0 ? <p className="text-caption" style={{ textAlign: "center", padding: 24, color: "var(--text-secondary)" }}>Nog geen meldingen verstuurd.</p> : tickets.map(ticket => <TicketRow key={ticket.id} ticket={ticket} onOpen={() => setSelected(ticket)} />)}
-          </div>}
+          </div> : conversation ?? ticketList}
         </div>
       </div>
     </DesktopDialog>}

@@ -1,0 +1,29 @@
+{
+  "name": "noorderlicht",
+  "source": "Dit is een fictief planningsoverleg over project Noorderlicht. Mila Jansen en Oscar Visser zijn aanwezig. De servermigratie op maandag 16 november gaat niet door. Mila voert op dinsdag 17 november om 10 uur een interne herstelproef uit. Oscar controleert op woensdag 18 november de logbestanden. Productie mag pas worden gewijzigd nadat beide controles zijn geslaagd. Er is nog geen akkoord voor productie. Er mogen geen echte klantgegevens in de proef worden gebruikt.",
+  "scope": "Production Windows LLMService.generateNotulen, Tauri proxy replaced by fetch; no native recording/UI acceptance",
+  "model": "kimi-k2.6",
+  "html": "<h1>Fictief overleg project Noorderlicht: migratie gaat niet door</h1>\n<section>\n<h2>Kern</h2>\n<p>Dit verslag betreft een fictief planningsoverleg over project Noorderlicht. Mila Jansen en Oscar Visser zijn aanwezig. De servermigratie op maandag 16 november gaat niet door.</p>\n</section>\n<section>\n<h2>Besproken onderwerpen</h2>\n<p>De servermigratie op maandag 16 november gaat niet door. Mila Jansen voert op dinsdag 17 november om 10:00 uur een interne herstelproef uit. Oscar Visser controleert op woensdag 18 november de logbestanden. Productie mag pas worden gewijzigd nadat beide controles zijn geslaagd. Er is nog geen akkoord voor productie. In de proef mogen geen echte klantgegevens worden gebruikt.</p>\n</section>\n<section>\n<h2>Acties</h2>\n<p>Mila Jansen voert op dinsdag 17 november om 10:00 uur een interne herstelproef uit, waarbij geen echte klantgegevens mogen worden gebruikt.</p>\n<p>Oscar Visser controleert op woensdag 18 november de logbestanden.</p>\n</section>",
+  "verdict": "accepted",
+  "error": "",
+  "exchanges": [
+    {
+      "label": "noorderlicht-1",
+      "kind": "draft",
+      "status": 200,
+      "model": "kimi-k2.6"
+    },
+    {
+      "label": "noorderlicht-2",
+      "kind": "source",
+      "status": 200,
+      "model": "kimi-k2.6"
+    },
+    {
+      "label": "noorderlicht-3",
+      "kind": "content",
+      "status": 200,
+      "model": "kimi-k2.6"
+    }
+  ]
+}

@@ -26,12 +26,5 @@
         "name":  "verkeerd_budget",
         "model":  "gpt-oss:120b",
         "responseSha256":  "0ACC5D1C2CA21A64ADF3BD26014D4B05EFEFE406C33337E158510D194033880D"
-    },
-    {
-        "requestSha256":  "266E4B457953AF07CC9522DC29220FFEC78DA6ACCC43C664D0C9BB5F4AA44676",
-        "status":  "response_preserved",
-        "name":  "opname10_ambigue_bron_numerieke_invulling",
-        "model":  "gpt-oss:120b",
-        "responseSha256":  "D8148F6D4E1E5D69C43A2B1DE860E184E35DFB3DCFFD2AB5BF53E44EB1894D35"
     }
 ]

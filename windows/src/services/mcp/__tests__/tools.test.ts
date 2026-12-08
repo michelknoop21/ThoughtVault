@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { invoke } from "@tauri-apps/api/core";
 import { Store } from "@tauri-apps/plugin-store";
 import type { Transcript } from "../../../types";
 import { useRecordingStore } from "../../../stores/recordingStore";
@@ -26,11 +27,14 @@ const notes = [
 
 beforeAll(() => {
   const cache: Record<string, unknown> = { items: structuredClone(notes), library: [{ id: "f", name: "Werk", kind: "folder", labelIDs: [], description: "", automatic: false }] };
-  vi.spyOn(Store, "load").mockImplementation(async () => ({
-    get: vi.fn(async (key: string) => cache[key]),
-    set: vi.fn(async (key: string, value: unknown) => { cache[key] = value; }),
-    save: vi.fn(async () => {}),
-  }) as unknown as Store);
+  vi.spyOn(Store, "load").mockImplementation(async file => {
+    const entries = file === "local-transcripts.json" ? cache : {};
+    return {
+      get: vi.fn(async (key: string) => entries[key]),
+      set: vi.fn(async (key: string, value: unknown) => { entries[key] = value; }),
+      save: vi.fn(async () => {}),
+    } as unknown as Store;
+  });
 });
 
 async function call(name: string, args: Record<string, unknown>) {
@@ -158,5 +162,54 @@ describe("live recording", () => {
     expect((await call("transcribe_recording", { filename: "a.wav" })).isError).toBe(true);
     useRecordingStore.setState({ phase: "idle", filePath: null });
     expect((await call("list_recordings", {})).structuredContent.recordings).toHaveLength(2);
+  });
+});
+
+describe("transcribe_youtube", () => {
+  it("rejects a non-YouTube URL before reading credentials", async () => {
+    const mock = vi.mocked(invoke);
+    mock.mockClear();
+    const response = await call("transcribe_youtube", { url: "https://youtube.com@example.test/watch?v=jNQXAC9IVRw" });
+    expect(response.isError).toBe(true);
+    expect(mock).not.toHaveBeenCalled();
+  });
+
+  it("uses the stored OpenRouter key and returns a preview or saves an explicit request", async () => {
+    const mock = vi.mocked(invoke);
+    const original = mock.getMockImplementation()!;
+    const write = useSettingsStore.getState().mcp_allow_write;
+    const transcript = "[00:01] Dit is een proef.";
+    const summary = "Een korte proef. [00:01]";
+    useSettingsStore.setState({ mcp_allow_write: true });
+    mock.mockImplementation(async (command, args) => {
+      if (command === "load_credential") {
+        expect(args).toEqual({ key: "openrouter_api_key" });
+        return "fixture-key" as never;
+      }
+      if (command !== "proxy_request") return original(command, args);
+      const { request } = args as { request: { url: string; headers: { Authorization: string }; body: string } };
+      expect(request.url).toBe("https://openrouter.ai/api/v1/chat/completions");
+      expect(request.headers.Authorization).toBe("Bearer fixture-key");
+      expect(JSON.parse(request.body).messages[0].content[1]).toEqual({
+        type: "video_url", video_url: { url: "https://www.youtube.com/watch?v=jNQXAC9IVRw" },
+      });
+      return { status: 200, body: JSON.stringify({ choices: [{
+        finish_reason: "stop", message: { content: JSON.stringify({ title: "MCP-video", summary, transcript }) },
+      }] }) } as never;
+    });
+    try {
+      const url = "https://www.youtube.com/shorts/jNQXAC9IVRw";
+      const preview = await call("transcribe_youtube", { url });
+      expect(preview.structuredContent).toMatchObject({ title: "MCP-video", summary, transcript });
+      expect(preview.structuredContent).not.toHaveProperty("note_id");
+      const saved = await call("transcribe_youtube", { url, save: true });
+      expect(saved.isError, saved.content[0].text).toBeUndefined();
+      const note = await call("get_note", { id: saved.structuredContent.note_id });
+      expect(note.structuredContent.transcript.text).toBe(transcript);
+      expect(note.structuredContent.notule).toContain("https://www.youtube.com/watch?v=jNQXAC9IVRw");
+    } finally {
+      mock.mockImplementation(original);
+      useSettingsStore.setState({ mcp_allow_write: write });
+    }
   });
 });

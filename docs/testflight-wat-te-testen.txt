@@ -1,2 +1,2 @@
-versie: 1.0.367
-Laat op de Mac een opname transcriberen met cloudtranscriptie. Mislukt dat, maak dan een melding vanuit ThoughtVault. In het logbestand staat nu welk soort fout het was: een instelling, de verbinding, een foutcode van de aanbieder of een onverwacht antwoord.
+versie: 1.0.369
+Ga op de Mac naar Notulen. Klik rechtsboven op Selecteren, of klik met rechts op een notule en kies Samenvoegen met. Vink twee of meer notulen aan en kies Samenvoegen. Controleer of er één nieuwe notule bijkomt en of de oorspronkelijke notulen blijven staan. Let ook op de uitlijning: het rondje staat nu links op de kaart en het menu met de drie puntjes rechtsonder.

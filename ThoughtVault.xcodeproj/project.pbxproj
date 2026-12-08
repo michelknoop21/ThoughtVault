@@ -129,6 +129,8 @@
 		AB0PF004 /* ProspectFlowViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0PF002 /* ProspectFlowViews.swift */; };
 		AA0000I7 /* TranscriptDetail+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000I7 /* TranscriptDetail+iOS.swift */; };
 		AA0000I6 /* TranscriptsView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000I6 /* TranscriptsView+iOS.swift */; };
+		AA00SEL1 /* TranscriptsView+Selection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA00SEL1 /* TranscriptsView+Selection.swift */; };
+		BB00SEL1 /* TranscriptsView+Selection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA00SEL1 /* TranscriptsView+Selection.swift */; };
 		AA0000I5 /* TasksView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000I5 /* TasksView+iOS.swift */; };
 		AA0000I4 /* RecordingView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000I4 /* RecordingView+iOS.swift */; };
 		AA0000I3 /* IOSProcessingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000I3 /* IOSProcessingView.swift */; };
@@ -560,6 +562,7 @@
 		FB0PF003 /* NotuleFallbackPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotuleFallbackPicker.swift; sourceTree = "<group>"; };
 		FB0PF002 /* ProspectFlowViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProspectFlowViews.swift; sourceTree = "<group>"; };
 		FA0000I7 /* TranscriptDetail+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptDetail+iOS.swift"; sourceTree = "<group>"; };
+		FA00SEL1 /* TranscriptsView+Selection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptsView+Selection.swift"; sourceTree = "<group>"; };
 		FA0000I6 /* TranscriptsView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptsView+iOS.swift"; sourceTree = "<group>"; };
 		FA0000I5 /* TasksView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TasksView+iOS.swift"; sourceTree = "<group>"; };
 		FA0000I4 /* RecordingView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecordingView+iOS.swift"; sourceTree = "<group>"; };
@@ -997,6 +1000,7 @@
 				FB0PF002 /* ProspectFlowViews.swift */,
 				FA0000I7 /* TranscriptDetail+iOS.swift */,
 				FA0000I6 /* TranscriptsView+iOS.swift */,
+				FA00SEL1 /* TranscriptsView+Selection.swift */,
 				FA0000I5 /* TasksView+iOS.swift */,
 				FA0000I4 /* RecordingView+iOS.swift */,
 				FA0000I3 /* IOSProcessingView.swift */,
@@ -1476,6 +1480,7 @@
 				AB0PF003 /* ProspectFlowViews.swift in Sources */,
 				AA0000I7 /* TranscriptDetail+iOS.swift in Sources */,
 				AA0000I6 /* TranscriptsView+iOS.swift in Sources */,
+				AA00SEL1 /* TranscriptsView+Selection.swift in Sources */,
 				AA0000I5 /* TasksView+iOS.swift in Sources */,
 				AA0000I4 /* RecordingView+iOS.swift in Sources */,
 				AA0000I3 /* IOSProcessingView.swift in Sources */,
@@ -1759,6 +1764,7 @@
 				AB0PF004 /* ProspectFlowViews.swift in Sources */,
 				BB8DBC4A23E23CF61059188E /* TranscriptDetail+iOS.swift in Sources */,
 				2AFBCB91B6AE4D1016C96501 /* TranscriptsView+iOS.swift in Sources */,
+				BB00SEL1 /* TranscriptsView+Selection.swift in Sources */,
 				401E085AFCB2376EBE2870B8 /* TasksView+iOS.swift in Sources */,
 				DE35FCDC9AB2DCA87D0974C9 /* RecordingView+iOS.swift in Sources */,
 				BA7627760238A79BB8D62418 /* IOSProcessingView.swift in Sources */,
@@ -1959,7 +1965,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 367;
+				CURRENT_PROJECT_VERSION = 369;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = XL9KN38ATX;
 				ENABLE_APP_SANDBOX = YES;
@@ -1977,7 +1983,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.367;
+				MARKETING_VERSION = 1.0.369;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVault;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
@@ -2000,7 +2006,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 367;
+				CURRENT_PROJECT_VERSION = 369;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = XL9KN38ATX;
 				ENABLE_APP_SANDBOX = YES;
@@ -2018,7 +2024,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.367;
+				MARKETING_VERSION = 1.0.369;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVault;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
@@ -2035,12 +2041,12 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 367;
+				CURRENT_PROJECT_VERSION = 369;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.367;
+				MARKETING_VERSION = 1.0.369;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVaultTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
@@ -2055,12 +2061,12 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 367;
+				CURRENT_PROJECT_VERSION = 369;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.367;
+				MARKETING_VERSION = 1.0.369;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVaultTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
@@ -2079,7 +2085,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 367;
+				CURRENT_PROJECT_VERSION = 369;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = XL9KN38ATX;
 				ENABLE_APP_SANDBOX = YES;
@@ -2096,7 +2102,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.367;
+				MARKETING_VERSION = 1.0.369;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVault;
 				PRODUCT_NAME = ThoughtVault;
 				SUPPORTED_PLATFORMS = macosx;
@@ -2117,7 +2123,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 367;
+				CURRENT_PROJECT_VERSION = 369;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = XL9KN38ATX;
 				ENABLE_APP_SANDBOX = YES;
@@ -2134,7 +2140,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.367;
+				MARKETING_VERSION = 1.0.369;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVault;
 				PRODUCT_NAME = ThoughtVault;
 				SUPPORTED_PLATFORMS = macosx;

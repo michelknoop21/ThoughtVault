@@ -279,7 +279,6 @@
 "Schermopname" = "Schermopname";
 "Sectie" = "Sectie";
 "Selecteer een profiel" = "Selecteer een profiel";
-"Selectiemodus" = "Selectiemodus";
 "Sessie" = "Sessie";
 "Sleutel ophalen op ollama.com" = "Sleutel ophalen op ollama.com";
 "Sleutel wordt alleen over HTTPS verstuurd. Gebruik een https-URL (bijv. de Cloud-knop)." = "Sleutel wordt alleen over HTTPS verstuurd. Gebruik een https-URL (bijv. de Cloud-knop).";
@@ -796,3 +795,13 @@
 "Kies een melding" = "Kies een melding";
 
 "%lld met nieuw antwoord" = "Meldingen met nieuw antwoord: %lld";
+
+/* Notulen list: selection entry points (macOS) */
+"Selecteren" = "Selecteren";
+"Samenvoegen met…" = "Samenvoegen met…";
+"Samenvoegen (%lld)" = "Samenvoegen (%lld)";
+"Aanvinken" = "Aanvinken";
+"Uitvinken" = "Uitvinken";
+"Kies minstens twee notulen om samen te voegen." = "Kies minstens twee notulen om samen te voegen.";
+"1 gekozen. Kies nog minstens één notule om samen te voegen." = "1 gekozen. Kies nog minstens één notule om samen te voegen.";
+"%lld gekozen." = "%lld gekozen.";

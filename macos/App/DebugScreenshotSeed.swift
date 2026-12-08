@@ -39,6 +39,15 @@ enum DebugScreenshotSeed {
             notuleHtml: "<h1>Schadebezoek Keizersgracht</h1><h2>Besluiten</h2><ul><li>Jan de Vries stelt het rapport op voor vrijdag.</li><li>Contra-expertise wordt ingepland door Jan Smit.</li></ul>",
             profileId: "meeting", profileName: "Meeting")
         try? LocalTranscriptStore.shared.save(record)
+        // `-TVDebugSeedMerge YES`: two more finished notes, so merging can be tried by hand.
+        guard UserDefaults.standard.bool(forKey: "TVDebugSeedMerge") else { return }
+        for (index, title, line) in [(2, "Vervolg Keizersgracht", "Jan Smit plant de contra-expertise op dinsdag."),
+                                     (3, "Afronding Keizersgracht", "Het rapport is verstuurd naar de verzekeraar.")] {
+            try? LocalTranscriptStore.shared.save(TranscriptRecord(
+                taskId: "local-debug-seed-\(index)", title: title, rawTranscription: line,
+                notuleHtml: "<h1>\(title)</h1><h2>Besluiten</h2><ul><li>\(line)</li></ul>",
+                profileId: "meeting", profileName: "Meeting", createdAt: Date().addingTimeInterval(Double(-index) * 3600)))
+        }
     }
 
     /// Three finished tasks for the Geschiedenis section of Taken.

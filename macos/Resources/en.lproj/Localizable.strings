@@ -279,7 +279,6 @@
 "Schermopname" = "Screen recording";
 "Sectie" = "Section";
 "Selecteer een profiel" = "Select a profile";
-"Selectiemodus" = "Selection mode";
 "Sessie" = "Session";
 "Sleutel ophalen op ollama.com" = "Get a key at ollama.com";
 "Sleutel wordt alleen over HTTPS verstuurd. Gebruik een https-URL (bijv. de Cloud-knop)." = "The key is only sent over HTTPS. Use an https URL (e.g. the Cloud button).";
@@ -796,3 +795,13 @@
 "Kies een melding" = "Select a report";
 
 "%lld met nieuw antwoord" = "%lld reports with an unread reply";
+
+/* Notulen list: selection entry points (macOS) */
+"Selecteren" = "Select";
+"Samenvoegen met…" = "Merge with…";
+"Samenvoegen (%lld)" = "Merge (%lld)";
+"Aanvinken" = "Check";
+"Uitvinken" = "Uncheck";
+"Kies minstens twee notulen om samen te voegen." = "Choose at least two notes to merge.";
+"1 gekozen. Kies nog minstens één notule om samen te voegen." = "1 chosen. Choose at least one more note to merge.";
+"%lld gekozen." = "%lld chosen.";

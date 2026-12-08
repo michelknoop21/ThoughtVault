@@ -62,7 +62,10 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
     static let minimumValidFileSize: Int64 = 10_240 // 10 KB
 
     private static let recordingsDirectory = "Recordings"
-    private static let cleanupAge: TimeInterval = 7 * 24 * 60 * 60  // 7 days
+    /// Days a processed recording stays on disk before the launch cleanup removes it.
+    /// Long enough to reprocess a meeting weeks later; shown in the saved recordings list.
+    static let retentionDays = 30
+    private static let cleanupAge: TimeInterval = TimeInterval(retentionDays) * 24 * 60 * 60
     private static let orphanAge: TimeInterval = 60                   // 60 seconds
 
     // MARK: - Observable State
@@ -562,7 +565,7 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
         return true
     }
 
-    /// Deletes processed recordings older than 7 days, protecting any URLs in the given set.
+    /// Deletes processed recordings older than `retentionDays`, protecting any URLs in the given set.
     /// Files without a transcript record (by name, directly or via their combined file) are never deleted.
     static func cleanupOldRecordings(protecting protectedURLs: Set<URL>, knownRecordingNames: Set<String>) {
         let cutoff = Date().addingTimeInterval(-cleanupAge)

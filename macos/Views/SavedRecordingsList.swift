@@ -41,7 +41,7 @@ struct SavedRecordingsList: View {
                     }
                 }
             }
-            Text("Opnames waarvan al notulen bestaan, worden 7 dagen na het opnemen automatisch verwijderd. Andere opnames blijven staan.")
+            Text("Opnames waarvan al notulen bestaan, worden \(AudioRecorder.retentionDays) dagen na het opnemen automatisch verwijderd. Andere opnames blijven staan.")
                 .font(TS.Font.caption)
                 .foregroundStyle(Color.labelTertiary)
                 .fixedSize(horizontal: false, vertical: true)

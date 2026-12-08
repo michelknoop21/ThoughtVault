@@ -410,7 +410,6 @@
 "%lld opname(s) wachten op upload" = "%lld opname(s) wachten op upload";
 "%lld/%lld gebruikt" = "%lld/%lld gebruikt";
 "Bewerk %@" = "Bewerk %@";
-"En %lld meer..." = "En %lld meer...";
 "Fout: %@" = "Fout: %@";
 "Geen resultaten voor '%@'" = "Geen resultaten voor '%@'";
 "Geselecteerd: %@" = "Geselecteerd: %@";

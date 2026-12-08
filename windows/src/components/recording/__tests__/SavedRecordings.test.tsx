@@ -1,7 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { SavedRecordings } from "../SavedRecordings";
+import { SavedRecordings, readableName } from "../SavedRecordings";
+import { useTaskHistory } from "../../../services/taskHistory";
 
 const mocks = vi.hoisted(() => ({
   confirm: vi.fn(), delete: vi.fn(async () => {}), cleanup: vi.fn(async () => 1),
@@ -32,4 +33,32 @@ it("requires explicit confirmation before deleting one recording or cleaning old
   await act(async () => (container.querySelector('[title="Opnames ouder dan 7 dagen verwijderen"]') as HTMLElement).click());
   expect(mocks.cleanup).toHaveBeenCalledWith("recordings", 7);
   await act(async () => root.unmount());
+});
+
+it("shows every recording with its note title and filters on search", async () => {
+  const { listRecordings } = await import("../../../services/tauriCommands");
+  const files = Array.from({ length: 25 }, (_, i) => ({
+    path: `recordings/combined_${i}.wav`, filename: `combined_${i}.wav`, created_at: 1_794_000_000 + i, size_bytes: 100, duration_seconds: 60,
+  }));
+  vi.mocked(listRecordings).mockResolvedValueOnce(files);
+  useTaskHistory.setState({ entries: [{ id: "t1", title: "AI inzetten voor offertes", created_at: "", status: "completed",
+    audio_path: "C:\\Users\\x\\Recordings\\combined_3.wav", transcript_id: "n1", steps: [] }] });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () => root.render(<SavedRecordings initiallyExpanded />));
+  expect(container.querySelectorAll('[title="Opnieuw verwerken"]')).toHaveLength(25);
+  expect(container.textContent).toContain("AI inzetten voor offertes");
+  const input = container.querySelector('input[aria-label="Zoek opnames"]') as HTMLInputElement;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "offertes");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(container.querySelectorAll('[title="Opnieuw verwerken"]')).toHaveLength(1);
+  expect(container.textContent).toContain("1 van 25");
+  await act(async () => root.unmount());
+});
+
+it("turns file names into readable names", () => {
+  expect(readableName("import_1794926517_bron-3.wav")).toBe("bron-3");
+  expect(readableName("combined_1796723191.wav")).toBe("Opname (microfoon en systeemgeluid)");
 });

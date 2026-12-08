@@ -218,6 +218,8 @@
 		AA000028 /* ProcessingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000028 /* ProcessingView.swift */; };
 		AA000029 /* ProfilesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000029 /* ProfilesView.swift */; };
 		AA000030 /* RecordingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000030 /* RecordingView.swift */; };
+		AA0000SR /* SavedRecordingsList.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000SR /* SavedRecordingsList.swift */; };
+		5A7E0D1C2B3F4A5E6D7C8B9A /* SavedRecordingsList.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000SR /* SavedRecordingsList.swift */; };
 		AA000031 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA000031 /* SettingsView.swift */; };
 		AA0000K8 /* SettingsView+VerwerkingSide.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000K8 /* SettingsView+VerwerkingSide.swift */; };
 		AA0000K7 /* SettingsView+Verwerking.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000K7 /* SettingsView+Verwerking.swift */; };
@@ -643,6 +645,7 @@
 		FA000028 /* ProcessingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingView.swift; sourceTree = "<group>"; };
 		FA000029 /* ProfilesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilesView.swift; sourceTree = "<group>"; };
 		FA000030 /* RecordingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingView.swift; sourceTree = "<group>"; };
+		FA0000SR /* SavedRecordingsList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedRecordingsList.swift; sourceTree = "<group>"; };
 		FA000031 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		FA0000K8 /* SettingsView+VerwerkingSide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView+VerwerkingSide.swift"; sourceTree = "<group>"; };
 		FA0000K7 /* SettingsView+Verwerking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView+Verwerking.swift"; sourceTree = "<group>"; };
@@ -1013,6 +1016,7 @@
 				FA000028 /* ProcessingView.swift */,
 				FA000029 /* ProfilesView.swift */,
 				FA000030 /* RecordingView.swift */,
+				FA0000SR /* SavedRecordingsList.swift */,
 				FA0000S2 /* RecordingView+Inspector.swift */,
 				FA0000S1 /* RecordingView+Studio.swift */,
 				FA000031 /* SettingsView.swift */,
@@ -1459,6 +1463,7 @@
 				AA000028 /* ProcessingView.swift in Sources */,
 				AA000029 /* ProfilesView.swift in Sources */,
 				AA000030 /* RecordingView.swift in Sources */,
+				AA0000SR /* SavedRecordingsList.swift in Sources */,
 				AA0000S4 /* QuickNoteStore.swift in Sources */,
 				AA0000S3 /* MainSidebar.swift in Sources */,
 				AA0000H1 /* HomeView+Studio.swift in Sources */,
@@ -1742,6 +1747,7 @@
 				5EF9D76E9D559B8FCDCC8623 /* ProcessingView.swift in Sources */,
 				3AD1600824520BF1239FE28A /* ProfilesView.swift in Sources */,
 				3C74FCD92B117FFF7A1CCA63 /* RecordingView.swift in Sources */,
+				5A7E0D1C2B3F4A5E6D7C8B9A /* SavedRecordingsList.swift in Sources */,
 				668C9A73F2F12D991B6DFF2F /* QuickNoteStore.swift in Sources */,
 				430991C83EA855CD3103A0A6 /* MainSidebar.swift in Sources */,
 				CE88FF70931AB410D41B5518 /* HomeView+Studio.swift in Sources */,

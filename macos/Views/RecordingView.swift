@@ -20,11 +20,9 @@ struct RecordingView: View {
     // MARK: State
 
     @State var selectedReprocessRecording: SavedRecording? = nil
-    @State private var savedRecordingsExpanded = false
     // Internal (not private): shared with the macOS studio in RecordingView+Studio.swift.
     @State var showNoteField = false
     @State var showCancelConfirm = false
-    @State private var recordingToDelete: SavedRecording?
     @State var showProfileLoadError = false
     @State var showParticipantPicker = false
     @State var showImporter = false
@@ -236,21 +234,12 @@ struct RecordingView: View {
         }
     }
 
-    // MARK: Unified bottom bar (processing + saved recordings side by side)
+    // MARK: Saved recordings sheet (processing tasks above the full list)
 
-    func unifiedBottomBar(isCompact: Bool) -> some View {
-        Group {
-            if isCompact {
-                VStack(spacing: TS.Spacing.md) {
-                    verwerkingPanel
-                    savedRecordingsPanel
-                }
-            } else {
-                HStack(alignment: .top, spacing: TS.Spacing.md) {
-                    verwerkingPanel
-                    savedRecordingsPanel
-                }
-            }
+    var savedRecordingsSheetContent: some View {
+        VStack(alignment: .leading, spacing: TS.Spacing.lg) {
+            verwerkingPanel
+            SavedRecordingsList { selectedReprocessRecording = $0 }
         }
     }
 
@@ -284,89 +273,6 @@ struct RecordingView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .vaultPanel(radius: TS.Radius.md)
         }
-    }
-
-    // MARK: Saved recordings panel
-
-    private var savedRecordingsPanel: some View {
-        let isCollapsible = recordingVM.savedRecordings.count > 3
-        let isShown = !isCollapsible || savedRecordingsExpanded
-        let recordings = Array(recordingVM.savedRecordings.prefix(
-            savedRecordingsExpanded ? 10 : 3
-        ))
-        let extraCount = recordingVM.savedRecordings.count - 10
-
-        return VStack(alignment: .leading, spacing: TS.Spacing.sm) {
-            HStack {
-                Image(systemName: "waveform.circle.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.labelSecondary)
-                Text("Opgeslagen opnames")
-                    .font(TS.Font.footnoteSemibold)
-                    .foregroundStyle(Color.labelSecondary)
-
-                if !recordingVM.savedRecordings.isEmpty {
-                    Text("\(recordingVM.savedRecordings.count)")
-                        .font(TS.Font.microBold)
-                        .foregroundStyle(Color.brandPrimary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.accentBgPrimary))
-                }
-
-                Spacer()
-
-                Button {
-                    recordingVM.openRecordingsFolder()
-                } label: {
-                    Image(systemName: "folder")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.labelTertiary)
-                }
-                .buttonStyle(.plain)
-                .help("Toon in Finder")
-
-                if isCollapsible {
-                    Button {
-                        withAnimation(TS.Animation.smooth) {
-                            savedRecordingsExpanded.toggle()
-                        }
-                    } label: {
-                        Image(systemName: savedRecordingsExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Color.labelTertiary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-
-            if isShown {
-                if recordings.isEmpty {
-                    if savedRecordingsExpanded {
-                        Text("Geen opgeslagen opnames")
-                            .font(TS.Font.footnote)
-                            .foregroundStyle(Color.labelTertiary)
-                            .padding(.vertical, TS.Spacing.sm)
-                    }
-                } else {
-                    VStack(spacing: TS.Spacing.xs) {
-                        ForEach(recordings) { recording in
-                            savedRecordingRow(recording)
-                        }
-
-                        if extraCount > 0 {
-                            Text("En \(extraCount) meer...")
-                                .font(TS.Font.caption)
-                                .foregroundStyle(Color.labelTertiary)
-                                .padding(.vertical, TS.Spacing.xs)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(TS.Spacing.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .vaultPanel(radius: TS.Radius.md)
     }
 
     // MARK: Offline status banner
@@ -482,7 +388,7 @@ struct RecordingView: View {
         }
     }
 
-    // MARK: Active tasks list (removed — now part of unifiedBottomBar)
+    // MARK: Active tasks list (shown in savedRecordingsSheetContent)
 
     private func taskRow(_ task: TranscriptTask) -> some View {
         // One affordance per row: a single status icon + filename + one status line.
@@ -541,65 +447,6 @@ struct RecordingView: View {
             return "\(task.filename), fout: \(errMsg)"
         }
         return "\(task.filename), \(task.statusLabel)"
-    }
-
-    // MARK: Saved recordings section (removed — now part of unifiedBottomBar as savedRecordingsPanel)
-
-    private func savedRecordingRow(_ recording: SavedRecording) -> some View {
-        Button {
-            selectedReprocessRecording = recording
-        } label: {
-            HStack(spacing: TS.Spacing.sm) {
-                Image(systemName: "waveform.circle")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Color.brandSecondary)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(recording.filename)
-                        .font(TS.Font.captionMedium)
-                        .foregroundStyle(Color.labelPrimary)
-                        .lineLimit(1)
-                    Text("\(recording.formattedDate)  ·  \(recording.formattedSize)")
-                        .font(TS.Font.micro)
-                        .foregroundStyle(Color.labelTertiary)
-                }
-
-                Spacer()
-
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color.brandPrimary)
-            }
-            .padding(.vertical, TS.Spacing.xs)
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            Button {
-                selectedReprocessRecording = recording
-                } label: {
-                Label("Opnieuw verwerken", systemImage: "arrow.clockwise")
-            }
-
-            Divider()
-
-            Button(role: .destructive) {
-                recordingToDelete = recording
-            } label: {
-                Label("Verwijderen", systemImage: "trash")
-            }
-        }
-        .confirmationDialog("Opname verwijderen?", isPresented: Binding(
-            get: { recordingToDelete?.id == recording.id },
-            set: { if !$0 { recordingToDelete = nil } }
-        ), titleVisibility: .visible) {
-            Button("Verwijderen", role: .destructive) {
-                withAnimation(TS.Animation.smooth) { recordingVM.deleteSavedRecording(recording) }
-                recordingToDelete = nil
-            }
-            Button("Annuleren", role: .cancel) { recordingToDelete = nil }
-        } message: {
-            Text("Het audiobestand wordt permanent verwijderd. Dit kan niet ongedaan worden gemaakt.")
-        }
     }
 
     var formattedDuration: String {

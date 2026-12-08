@@ -410,7 +410,6 @@
 "%lld opname(s) wachten op upload" = "%lld recording(s) waiting to upload";
 "%lld/%lld gebruikt" = "%lld/%lld used";
 "Bewerk %@" = "Edit %@";
-"En %lld meer..." = "And %lld more…";
 "Fout: %@" = "Error: %@";
 "Geen resultaten voor '%@'" = "No results for '%@'";
 "Geselecteerd: %@" = "Selected: %@";

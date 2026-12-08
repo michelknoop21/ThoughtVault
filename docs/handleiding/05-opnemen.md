@@ -173,7 +173,7 @@ Een klik met de rechtermuisknop op een opname geeft **Opnieuw verwerken** en **V
 :::
 
 ::: macos ios
-Opnames die al zijn verwerkt, ruimt de app na zeven dagen zelf op. Een opname zonder transcriptie blijft staan tot je hem verwerkt of verwijdert.
+Opnames die al zijn verwerkt, ruimt de app na 30 dagen zelf op. Een opname zonder transcriptie blijft staan tot je hem verwerkt of verwijdert.
 :::
 
 ::: windows

@@ -54,7 +54,7 @@ The product consists of four client surfaces sharing a common backend:
 
 **Audio format:** 16 kHz · mono · 16-bit PCM WAV — optimal for Whisper transcription at manageable file size.
 
-**Retention:** Audio files are kept for 7 days to support re-transcription. Files referenced by the OfflineQueue are never deleted early.
+**Retention:** Processed audio files are kept for 30 days to support re-transcription; files without a transcript are never removed automatically. Files referenced by the OfflineQueue are never deleted early.
 
 ### 3.2 Cloud Transcription
 

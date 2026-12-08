@@ -1,10 +1,10 @@
 // TranscriptsView+Selection.swift
 // ThoughtVault
 //
-// macOS entry points into multi-select on the Notulen list: context menu items on a
-// card and the hint row that says how many notes are chosen and what merging needs.
+// Entry points into multi-select on the Notulen list: context menu items on a card
+// (right-click on macOS, long press on iOS) and, on macOS, the hint row that says how
+// many notes are chosen and what merging still needs (iOS has its selection bar).
 
-#if os(macOS)
 import SwiftUI
 
 extension TranscriptsView {
@@ -67,6 +67,7 @@ extension TranscriptsView {
     }
 #endif
 
+#if os(macOS)
     /// Shown above the list while selecting: the count and what merging still needs.
     func selectionHintRow(isCompact: Bool) -> some View {
         HStack(spacing: TS.Spacing.xs) {
@@ -85,5 +86,5 @@ extension TranscriptsView {
         // Belongs to the list below, not the filters above: more air above than below.
         .padding(.top, TS.Spacing.sm)
     }
-}
 #endif
+}

@@ -6,6 +6,7 @@ import {transcriptDocumentOptions} from "../services/documentExport";
 import {renderDocument,paginate,standalone} from "../../../shared/document/dist/document.mjs";
 import { useConfirmation } from "../components/ui/useConfirmation";
 import { DesktopDialog } from "../components/ui/DesktopDialog";
+import { SelectionMenuItems, type BulkSelection } from "../components/transcripts/selectionMenu";
 import { useEffect, useState, useRef, useCallback } from "react";
 import {
   ArrowDownload24Regular,
@@ -59,6 +60,7 @@ export function TranscriptsPage() {
   } = useTranscriptsStore();
   const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
   const [mergeIDs, setMergeIDs] = useState<string[] | null>(null);
+  const [bulk, setBulk] = useState<BulkSelection>({ mode: false, selected: new Set() });
   const [mergeProfileId, setMergeProfileId] = useState("");
   const mergeBusy = useRef(false);
   const [merging, setMerging] = useState(false);
@@ -136,6 +138,12 @@ export function TranscriptsPage() {
         profile_name: detail.profile_name,
       });
     } catch { /* listing data still shown */ }
+  }
+
+  function openMerge(ids: string[]) {
+    const profiles = useProfilesStore.getState();
+    setMergeProfileId(profiles.getProfile(useSettingsStore.getState().default_profile_id)?.id ?? profiles.profiles[0]?.id ?? "");
+    setMergeIDs(ids);
   }
 
   // --- Context menu ---
@@ -540,11 +548,9 @@ export function TranscriptsPage() {
         onContextMenu={handleContextMenu}
         onBulkDelete={handleBulkDelete}
         merging={merging}
-        onMerge={ids => {
-          const profiles = useProfilesStore.getState();
-          setMergeProfileId(profiles.getProfile(useSettingsStore.getState().default_profile_id)?.id ?? profiles.profiles[0]?.id ?? "");
-          setMergeIDs(ids);
-        }}
+        onMerge={openMerge}
+        bulk={bulk}
+        onBulkChange={setBulk}
       />
 
       {selectedId && selected ? (
@@ -576,6 +582,8 @@ export function TranscriptsPage() {
       {/* Context menu */}
       {contextMenu && (
         <div className="context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} onClick={(e) => e.stopPropagation()}>
+          <SelectionMenuItems id={contextMenu.transcript.id} bulk={bulk} merging={merging}
+            onChange={setBulk} onMerge={openMerge} onClose={() => setContextMenu(null)} />
           <button className="context-menu-item" onClick={() => { selectAndLoadDetail(contextMenu.transcript.id); setContextMenu(null); }}>
             <Document24Regular style={{ fontSize: 16 }} /> Openen
           </button>
@@ -632,6 +640,7 @@ export function TranscriptsPage() {
               try {
                 const result = await mergeNotulen(ids, mergeProfileId);
                 setSelectedId(result.id);
+                setBulk({ mode: false, selected: new Set() });
                 toast.show("Notulen samengevoegd", "success");
               } catch (error) { toast.show(error instanceof Error ? error.message : "Samenvoegen mislukt", "error"); }
               finally { mergeBusy.current = false; setMerging(false); }

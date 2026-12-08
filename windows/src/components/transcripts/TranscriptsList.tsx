@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Search24Regular,
   ArrowSync24Regular,
@@ -10,6 +10,7 @@ import {
 import type { Transcript } from "../../types";
 import { htmlToPlainText } from "../../utils/htmlToMarkdown";
 import { matchesSearch } from "../../services/libraryOrganization";
+import { selectionHint, toggleSelection, type BulkSelection } from "./selectionMenu";
 
 type TimeFilter = "alles" | "vandaag" | "week" | "maand";
 
@@ -29,6 +30,10 @@ interface TranscriptsListProps {
   onBulkDelete: (ids: string[]) => Promise<boolean>;
   onMerge?: (ids: string[]) => void;
   merging?: boolean;
+  /** Selection owned by the page, so its context menu can start it; internal when omitted. */
+  bulk?: BulkSelection;
+  /** A React state setter: takes a value or an updater, so quick successive clicks build on each other. */
+  onBulkChange?: React.Dispatch<React.SetStateAction<BulkSelection>>;
 }
 
 const TIME_FILTERS: { key: TimeFilter; label: string }[] = [
@@ -114,10 +119,15 @@ export function TranscriptsList({
   onBulkDelete,
   onMerge,
   merging,
+  bulk: controlledBulk,
+  onBulkChange,
 }: TranscriptsListProps) {
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("alles");
-  const [bulkMode, setBulkMode] = useState(false);
-  const [bulkSelected, setBulkSelected] = useState<Set<string>>(new Set());
+  const [innerBulk, setInnerBulk] = useState<BulkSelection>({ mode: false, selected: new Set() });
+  const bulk = controlledBulk ?? innerBulk;
+  const setBulk = onBulkChange ?? setInnerBulk;
+  const bulkMode = bulk.mode;
+  const bulkSelected = bulk.selected;
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Keyboard shortcut: Ctrl+F to focus search
@@ -142,13 +152,7 @@ export function TranscriptsList({
   const allTags = Array.from(new Set(transcripts.flatMap((t) => t.tags)));
   const groups = groupByDate(filtered);
 
-  const toggleBulk = useCallback((id: string) => {
-    setBulkSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }, []);
+  const toggleBulk = (id: string) => setBulk(prev => toggleSelection(prev, id));
 
   return (
     <>
@@ -159,12 +163,11 @@ export function TranscriptsList({
               <ArrowSync24Regular style={{ fontSize: 15, animation: isLoading ? "spin 1s linear infinite" : undefined }} />
             </button>
             <button
-              className={`icon-btn icon-btn-sm${bulkMode ? " active" : ""}`}
-              onClick={() => { setBulkMode(!bulkMode); setBulkSelected(new Set()); }}
-              title="Selectiemodus"
-              style={bulkMode ? { color: "var(--fill-accent)" } : undefined}
+              className={`btn btn-sm tl-select-btn${bulkMode ? " active" : ""}`}
+              onClick={() => setBulk({ mode: !bulkMode, selected: new Set() })}
+              aria-pressed={bulkMode}
             >
-              <CheckboxChecked24Regular style={{ fontSize: 15 }} />
+              <CheckboxChecked24Regular style={{ fontSize: 14 }} /> {bulkMode ? "Klaar" : "Selecteren"}
             </button>
           </div>
         </div>
@@ -216,26 +219,23 @@ export function TranscriptsList({
       {bulkMode && (
         <div className="tl-bulk-bar">
           <button className="btn btn-sm" onClick={() => {
-            if (bulkSelected.size === filtered.length) setBulkSelected(new Set());
-            else setBulkSelected(new Set(filtered.map((t) => t.id)));
+            if (bulkSelected.size === filtered.length) setBulk({ mode: true, selected: new Set() });
+            else setBulk({ mode: true, selected: new Set(filtered.map((t) => t.id)) });
           }}>
             {bulkSelected.size === filtered.length ? "Deselecteer" : "Alles"}
           </button>
+          {onMerge && <button className="btn btn-sm" disabled={bulkSelected.size < 2 || merging} onClick={() => onMerge([...bulkSelected])}>Samenvoegen</button>}
           {bulkSelected.size > 0 && (
-            <>
-              {onMerge && <button className="btn btn-sm" disabled={bulkSelected.size < 2 || merging} onClick={() => onMerge([...bulkSelected])}>Samenvoegen</button>}
-              <span className="tl-bulk-count">{bulkSelected.size} geselecteerd</span>
-              <button className="btn btn-sm tl-bulk-delete" onClick={async () => {
-                if (!await onBulkDelete(Array.from(bulkSelected))) return;
-                setBulkSelected(new Set());
-                setBulkMode(false);
-              }}>
-                <Delete24Regular style={{ fontSize: 12 }} /> Verwijder
-              </button>
-            </>
+            <button className="btn btn-sm tl-bulk-delete" onClick={async () => {
+              if (!await onBulkDelete(Array.from(bulkSelected))) return;
+              setBulk({ mode: false, selected: new Set() });
+            }}>
+              <Delete24Regular style={{ fontSize: 12 }} /> Verwijder {bulkSelected.size}
+            </button>
           )}
         </div>
       )}
+      {bulkMode && <p className="tl-select-hint" role="status">{selectionHint(bulkSelected.size)}</p>}
 
       {/* List */}
       <div className="tl-scroll">

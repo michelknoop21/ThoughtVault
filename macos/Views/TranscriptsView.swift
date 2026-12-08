@@ -689,9 +689,7 @@ struct TranscriptsView: View {
         }
         .contextMenu {
             LibraryMoveMenu(taskIDs: [transcript.taskId], refresh: { await loadTranscripts() })
-#if os(macOS)
             selectionMenuItems(for: transcript)
-#endif
             Button {
                 transcriptsNavPath.append(transcript)
             } label: {
@@ -745,7 +743,7 @@ struct TranscriptsView: View {
                     .help(selectedIds.count < 2 ? Text("Kies minstens twee notulen om samen te voegen.") : Text("Samenvoegen"))
             }
             if !selectedIds.isEmpty {
-                if #available(macOS 26.0, *) {
+                if #available(macOS 26.0, iOS 26.0, *) {
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                 }
                 ToolbarItem(placement: .primaryAction) {
@@ -758,7 +756,7 @@ struct TranscriptsView: View {
                     .help(Text("Verwijder \(selectedIds.count)"))
                 }
             }
-            if #available(macOS 26.0, *) {
+            if #available(macOS 26.0, iOS 26.0, *) {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
             ToolbarItem(placement: .primaryAction) {

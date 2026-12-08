@@ -14,12 +14,12 @@ for (const deleted of [false, true]) {
     await act(async () => root.render(<TranscriptsList transcripts={transcripts} selectedId={null} searchQuery="" selectedTags={[]} isLoading={false} onSelect={noop} onSearchChange={noop} onTagToggle={noop} onRefresh={noop} onContextMenu={noop} onBulkDelete={onBulkDelete} />));
     // The period filter also has an "Alles" button, so look inside the selection bar.
     const button = (text: string, scope: ParentNode = container) => [...scope.querySelectorAll("button")].find(b => b.title === text || b.textContent?.trim().startsWith(text))!;
-    await act(async () => button("Selectiemodus").click());
+    await act(async () => button("Selecteren").click());
     const bar = () => container.querySelector(".tl-bulk-bar")!;
     await act(async () => button("Alles", bar()).click());
     await act(async () => button("Verwijder", bar()).click());
     expect(onBulkDelete).toHaveBeenCalledWith(["local-a"]);
-    expect(container.textContent?.includes("1 geselecteerd")).toBe(!deleted);
+    expect(container.textContent?.includes("1 gekozen.")).toBe(!deleted);
     await act(async () => root.unmount());
   });
 }

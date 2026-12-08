@@ -25,6 +25,10 @@ enum AppEnvironment {
 @main
 enum AppEntry {
     @MainActor static func main() {
+        #if os(macOS)
+        // Started by an MCP client as its stdio server: relay to the running app, no UI.
+        if McpBridge.isRequested { McpBridge.run() }
+        #endif
         if AppEnvironment.isRunningTests { TestHostApp.main() } else { ThoughtVaultApp.main() }
     }
 }
@@ -37,15 +41,19 @@ struct TestHostApp: App {
 struct ThoughtVaultApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var supportVM = SupportViewModel()
-    @State private var recordingVM = RecordingViewModel()
+    @State private var recordingVM: RecordingViewModel
     @State private var updateCheckService = UpdateCheckService()
     let calendarService = CalendarService.shared
     let permissionManager = PermissionManager.shared
     let debugLogger = DebugLogger.shared
 
     init() {
+        let recordingVM = RecordingViewModel()
+        _recordingVM = State(initialValue: recordingVM)
         #if os(macOS)
         AppLog.endSessionOnTermination()
+        // At launch, not on a window: the app can run from the menu bar without its main window.
+        McpServer.shared.attach(recordingVM: recordingVM)
         #endif
         // Before settings sync can write `notulenProvider`: existing installs keep their notule default.
         NotulenProvider.decideLegacyDefault(defaults: .standard, storeExists: LocalTranscriptStore.storeFileExists)
@@ -97,7 +105,8 @@ struct ThoughtVaultApp: App {
                         supportVM.reconcileSession(isBackground: scenePhase == .background)
                         #endif
                         recordingVM.syncSessionStage()
-                        if case .crashed(let stage) = outcome {
+                        // Debug and Dev-channel builds keep a crash in their own log (TV-000025).
+                        if case .crashed(let stage) = outcome, AppLog.reportsCrashes {
                             await supportVM.reportCrash(runningStage: stage.flatMap(SupportStage.init(rawValue:)))
                         }
                         await SupportRelay.shared.flush()
@@ -208,7 +217,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if IOSDebug.supportSeed {
-                Color.clear
+                if IOSDebug.open == "support-thread" { ContentView() } else { Color.clear }
             } else if SupportIdentity.showsGate(name: supportName, email: supportEmail, arguments: ProcessInfo.processInfo.arguments) {
                 SupportIdentityView()
                     #if DEBUG
@@ -225,11 +234,11 @@ struct RootView: View {
         }
         #if os(macOS)
         .task {
-            if IOSDebug.supportSeed { openWindow(id: "support") }
+            if IOSDebug.supportSeed && IOSDebug.open != "support-thread" { openWindow(id: "support") }
         }
         #else
         .sheet(isPresented: $debugSupportPresented) { SupportCenterView() }
-        .task { debugSupportPresented = IOSDebug.supportSeed }
+        .task { debugSupportPresented = IOSDebug.supportSeed && IOSDebug.open != "support-thread" }
         #endif
 #if os(macOS)
         .frame(minWidth: 900, minHeight: 600)

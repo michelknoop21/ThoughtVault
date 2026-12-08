@@ -8,6 +8,172 @@ _Decisions DEC-039 through DEC-053 archived to [archive/DECISIONS-DEC-039-to-DEC
 
 ---
 
+## DEC-083: De inhoudscontrole beoordeelt de rest als de bron al onduidelijk is gemeld
+
+**Date:** 2026-11-25
+**Status:** Implemented on `feat/notule-wispr-vorm` (akkoord Michel, 25 november 2026)
+
+**Context:** In 22 van 22 gemeten runs (DEC-082) eindigde de inhoudscontrole met "De inhoudscontrole is onzeker", waarna de notule de algemene regel "We konden niet automatisch controleren of alles in de notule klopt" kreeg. De controle vraagt het model om één vlag `uncertain` voor de hele bron en gooide bij `true` alle oordelen per zin weg. De ruwe oordelen laten zien waarom dat bij spraakherkenning altijd gebeurt: in de klantdemo markeerde het model 151 van de 271 bronzinnen als onverstaanbaar, in stand-up A 26 van de 115. De broncontrole (DEC-062) had de gebruiker daar op dat moment al voor gewaarschuwd.
+
+**Decision:** Alleen wanneer de broncontrole de bron onduidelijk noemde (`sourceUnclear`), in het korte pad en in de dekkingsstap van het lange pad. Een broncontrole die zelf mislukte (time-out, onleesbaar antwoord) zet `sourceUnclear` niet aan: die heeft niets over de bron gezegd.
+1. `uncertain: true` is geen einde meer. De vlag moet nog steeds een boolean zijn.
+2. Een transcriptiezin met status `uncertain` wordt overgeslagen. Nooit overgeslagen worden een gebruikersnotitie (Q), een verplichte uitspraak en een zin met een bedrag: die krijgen de regel "Dit stuk van de opname was niet goed te volgen".
+3. Een notulezin die de bron tegenspreekt of niet door de bron wordt gesteund, wordt als eerste gemeld. Een notulezin met status `uncertain` wordt niet gemeld: die volgt uit de bron waarvoor al is gewaarschuwd.
+4. Korte pad, ongeacht `sourceUnclear`: een bronzin die het model `covered` noemt terwijl geen gesteunde notulezin ernaar verwijst, gaf de technische fout "Ontbrekend controlebewijs". Op Volledig telt zo'n zin nu als `missing`, zoals het lange pad al deed (DEC-065). Op Kort en Normaal telt ze als `minor`, wat `conclude` weigert voor een verplichte uitspraak en voor een bedrag (DEC-073).
+
+5. De titel gaat niet meer als bewering naar de controle: alleen de eerste `h1`, en alleen als die gesloten is en gewone tekst bevat. Het is een etiket van vier tot tien woorden boven de zinnen die wel worden gecontroleerd; het lange pad meldde de titel in twee van twee runs als "misschien niet zo gezegd". Elke andere kop wordt gecontroleerd.
+6. Lange pad, alleen bij `sourceUnclear`: stap 2 accepteert `uncertain: true`. Een notulezin waar geen bronzin naar verwijst en die het model `unsupported` noemt, blijft een melding, net als in het korte pad. Een eerdere versie telde zo'n zin als niet beoordeeld om een vals alarm over de openingszin te voorkomen; in de review bleek dat zo ook een verzonnen zin zonder bron ongemeld bleef.
+
+7. Lange pad, dekkingsstap: een bronzin die het model `missing` of `uncertain` noemt en waar het toch een notulezin bij zet, gaf "Ongeldig controlebewijs" en beëindigde de hele controle. Dat bewijs wordt nu genegeerd; alleen een `covered` bronzin bewijst iets. In de run waarin de meeting van 56 minuten hierop strandde, ging het om 12 van de 248 bronzinnen in één deel, alle `uncertain`.
+
+8. Drempel (akkoord Michel, 25 november 2026): noemt het model meer dan de helft van de transcriptiezinnen `uncertain`, dan stopt de controle met een gewone fout en krijgt de notule de algemene regel "We konden niet automatisch controleren". Eén concrete regel over één zin wekt dan de indruk dat de rest is nagekeken. In het lange pad gebeurt dit na de dekkingsstap, zodat stap 2 niet meer draait. Gebruikersnotities tellen niet mee in de breuk. Hetzelfde geldt als het model meer dan de helft van de notulezinnen `uncertain` noemt.
+
+Zonder waarschuwing van de broncontrole zijn punt 1, 2, 3, 6 en 8 ongewijzigd. De prompts van de controle zijn niet aangepast.
+
+**Measurements:** dezelfde drie gesprekken, Sonnet 5.5, één run. Voor de wijziging: drie keer de algemene regel. Erna: drie keer één concrete regel, twee keer "Dit is gezegd, maar staat misschien niet in de notule" met een bronzin en één keer "Dit staat in de notule, maar is misschien niet zo gezegd" bij een actie waarin de notule een termijn en een taak had samengevoegd. De eerste regel over de verstaanbaarheid blijft staan. Lange pad: het schadebezoek (43.000 tekens) loopt nu tot het einde en geeft één concrete regel over de openingszin, waarin de notule de bezoeker "schade-expert en woninginspecteur" noemt. Een meeting van 56 minuten (57.000 tekens) strandde daarna nog op "Ongeldig controlebewijs"; na punt 7 loopt ook die tot het einde en geeft één concrete regel. In beide lange gesprekken is dat een zin uit de samenvatting bovenaan.
+
+**Consequences:**
+- De controle meldt één probleem per notule, het eerste. Stand-up A had in één run 11 bronzinnen `missing` en 1 notulezin `unsupported`; de gebruiker ziet er daarvan één.
+- Het model gebruikte in die run de status `minor` niet en noemde ook terloopse zinnen `missing`. De gemelde bronzin is daardoor soms een bijzaak. Dat ligt aan het oordeel van het model, niet aan deze wijziging, en is niet opgelost.
+- Een verplichte uitspraak die het model onverstaanbaar vindt, wordt niet meer bewaakt.
+- Een fout in de titel zelf wordt niet meer opgemerkt.
+- Op lange meetings is de gemelde regel waarschijnlijk vaak een vals alarm. In de laatste run noemde het model bij het schadebezoek 713 van de 932 bronzinnen `uncertain` en bij de meeting van 56 minuten 500 van de 862. Stap 2 beoordeelt een notulezin tegen alleen de bronzinnen die ernaar verwijzen (mediaan twee), en keurde bij het schadebezoek 19 van de 44 beoordeelde zinnen af tegen 8 goed. Een samenvattende zin komt daar slecht doorheen. Punt 8 vangt dat af boven de helft. Meting na punt 8 (zelfde model, één run): schadebezoek 663 van de 932 `uncertain` (71%), algemene regel, geen stap 2; de meeting van 56 minuten 355 van de 862 (41%), nog één concrete regel over een zin uit de notule. Dezelfde meeting stond een run eerder op 58%. Het aandeel schommelt dus per run rond de drempel, en onder de drempel blijft het voorbehoud over valse alarmen gelden. Na de strengere punten 2, 5 en 6 (zelfde model, één run): schadebezoek 74% `uncertain`, algemene regel, 11/18 feiten; de meeting van 56 minuten 49%, één concrete regel "misschien niet zo gezegd" over de samenvattende openingszin.
+- `scripts/eval` bewaart de ruwe oordelen per run (`*.audit.json`, buiten de repo), zodat een volgende meting dit soort tellingen direct geeft.
+
+---
+
+## DEC-082: Notule in korte regels, bronzinnen ingeperkt en niet meer geciteerd
+
+**Date:** 2026-11-25
+**Status:** Implemented on `feat/notule-wispr-vorm`
+
+**Context:** Een collega nam op 24 november drie gesprekken op met ThoughtVault en met Wispr Flow. De ThoughtVault-notules bevatten letterlijke, verhaspelde zinnen uit de spraakherkenning, schreven "de spreker" en waren twee keer zo lang. De oorzaak zat in de schrijfopdracht: `constraintSentences` maakte van elke zin met niet, geen of zonder een "verplicht te behouden bronzin". Van de 68 bronzinnen die letterlijk in de drie notules stonden, kwamen er 56 uit dat blok. Het profiel Standaard stond op Volledig en kreeg dus de volle lijst.
+
+**Decision:**
+- De schrijfopdracht en de controle krijgen op elk detailniveau alleen nog `essentialConstraints`: zinnen met een getal, een besluit- of toestemmingswoord of een sterk trefwoord. Een kale ontkenning is geen verplichting meer.
+- De kop van het blok vraagt de betekenis in eigen woorden, verbiedt citeren en staat toe een onverstaanbare uitspraak over te slaan. In de systeemprompt is "behoud dat letterlijk als onbeslist" vervangen door "benoem dat als onbeslist".
+- `commonRules`: schrijf in eigen woorden en hele zinnen, schrijf niets over de transcriptie of de notule zelf, schrijf nooit "de spreker", herstel een verhaspeld woord als de context het duidelijk maakt en noteer een naam met twee lezingen als "Jansen (waarschijnlijk Janssen)". De sprekerregels van `feat/sprekersdetectie` zijn ongewijzigd.
+- Profiel Standaard: detailniveau Normaal; onder de titel één of twee zinnen met de uitkomst, per onderwerp regels van één feit, "Volgende stappen" met de uitvoerder tussen haakjes vooraan, en "Genomen besluiten" alleen bij een uitgesproken besluit. De actietabel en de sectie "Openstaande punten" zijn vervallen; een open vraag staat bij haar onderwerp.
+
+**Measurements:** `scripts/eval` met `anthropic/claude-sonnet-5.5` via OpenRouter, één run per gesprek, controlelijsten afgeleid uit de Wispr-notules. De gesprekken en uitkomsten staan buiten de repo.
+
+| Gesprek | Feiten oud | Feiten nieuw | Letterlijke zinnen oud | nieuw | "de spreker" oud | nieuw | Tekens oud | nieuw |
+|---|---|---|---|---|---|---|---|---|
+| Stand-up A | 18/20 | 18/20 | 1 | 0 | 12 | 1 | 5.669 | 4.192 |
+| Stand-up B | 29/30 | 29/30 | 5 | 0 | 14 | 0 | 8.566 | 5.169 |
+| Klantdemo | 20/20 | 19/20 | 8 | 0 | 0 | 0 | 6.795 | 4.252 |
+| Schadebezoek (DEC-060) | 12/18 | 12/18 | niet geteld | 0 | niet geteld | 0 | niet geteld | 6.444 |
+
+Een letterlijke zin telt hier vanaf zes woorden. Van de 18 feiten van het schadebezoek komen er 5 als zoekterm nergens in de transcriptie voor, dus 13 is daar het haalbare maximum. Een tussenversie met "Beknopt: één regel per feit" haalde op het schadebezoek 10/18; de regel dat elk genoemd jaartal, bedrag, datum en onderdeel terugkomt bracht dat terug naar 12. Met de Wispr-transcriptie als invoer (sprekerlabels) kwam elke actie op naam van een spreker te staan.
+
+**Consequences:**
+- Een verbod zonder getal of besluitwoord ("Er gaan geen klantgegevens naar leveranciers") staat niet meer in de lijst. De algemene regel over ontkenningen en verboden blijft in de opdracht, en op Volledig meldt de controle een ontbrekende bronzin nog steeds.
+- Wie voor Standaard zelf Volledig koos, houdt dat niveau; alleen de standaard van het profiel verandert.
+- De andere profielen delen `commonRules` en het blok, maar zijn niet per profiel gemeten.
+- In alle 22 runs waarin de reden is vastgelegd, eindigde de inhoudscontrole met "De inhoudscontrole is onzeker", waarna de notule de algemene regel "We konden niet automatisch controleren" kreeg. De controle zet één vlag voor de hele bron zodra een bronzin onverstaanbaar is, en gooit dan alle oordelen weg. Bij tekst uit spraakherkenning is dat altijd het geval. DEC-083 pakt dat aan.
+- De cijfers zijn één run per gesprek; een verschil van één feit valt binnen de spreiding.
+
+---
+
+## DEC-080: OpenRouter-transcriptiemodellen per sleutel
+
+**Date:** 2026-11-25
+**Status:** Accepted
+
+**Context:** In de Thoughtvault-workspace op OpenRouter zijn meer transcriptiemodellen toegestaan, maar de cloud-transcriptie (DEC-074) toonde voor OpenRouter een vaste lijst van twee: `openai/gpt-4o-transcribe` en `openai/whisper-large-v3`. OpenRouter heeft 30 transcriptiemodellen (25 november 2026), allemaal op hetzelfde `/api/v1/audio/transcriptions`-endpoint dat de app al gebruikt.
+
+**Decision:**
+1. Bij OpenRouter met een sleutel vraagt de app `GET /api/v1/models/user?output_modalities=transcription`: alleen de transcriptiemodellen die de sleutel mag gebruiken. Zonder sleutel of antwoord blijft de vaste lijst staan. De notulekeuze (DEC-078) vraagt hetzelfde endpoint zonder die parameter en krijgt alleen tekstmodellen.
+2. De keuzelijst toont dan eerst de vaste modellen die op de lijst staan en daarna de rest op alfabet. Staat het gekozen model niet op de lijst van de sleutel, dan kiest de app het eerste model uit de lijst.
+3. Een gekozen OpenRouter-model (`vendor/model`) blijft staan zolang de lijst nog niet geladen is. Een model zonder `/`, bijvoorbeeld na overstappen van OpenAI, wordt het eerste vaste model.
+
+**Consequences:** Er geldt geen prijsgrens voor transcriptiemodellen, net als in DEC-074. Bijgewerkt op 30 november 2026: Windows laadt de notule- en transcriptiemodellen opnieuw zodra een sleutel wordt opgeslagen of verwijderd. De wizard laadt de notulemodellen ook bij een geplakte, nog niet opgeslagen sleutel, na een seconde zonder typen. Voor OpenAI en Anthropic haalt Windows nu ook de modellen van de sleutel op, met dezelfde filters en prijsgrens als macOS. Opgehaalde prijzen blijven een week bewaard, net als op macOS. Zo blijft een gekozen model ook na een herstart bruikbaar.
+
+---
+
+## DEC-079: Lokale MCP-server in de app, stdio via `ThoughtVault --mcp`
+
+**Date:** 2026-11-25
+**Status:** Accepted
+**Context:** Notulen en transcripties staan alleen lokaal; geen enkel ander programma kon erbij. Michel wil dat AI-programma's alles uit de app kunnen ophalen en ook kunnen wijzigen. Gekozen is: alleen lokaal, lezen en schrijven, en alleen zolang de app open is. Een eerdere poging op `fix/windows-audit-local-mcp` (7 oktober, losse geschiedenis, nooit gemerged) gebruikte HTTP op vaste poorten 11218/11219. Claude Desktop start lokale servers alleen via stdio, dus die bereikte hem niet.
+
+**Decision:**
+1. De draaiende app luistert op `127.0.0.1` op een vrije poort en schrijft poort en een per start nieuwe sleutel naar `mcp.json` in de eigen datamap (rechten 0600). Elke verbinding begint met de sleutel, daarna één JSON-RPC-bericht per regel.
+2. MCP-clients starten de app-binary met `--mcp`. Dat proces opent geen UI, leest `mcp.json` en geeft stdin en stdout door. Op macOS draait het in dezelfde sandbox-container als de app, dus zonder app-group. Er komt geen tweede binary of target bij.
+3. De app blijft de enige die de opslag aanraakt. Tools gebruiken dezelfde store- en viewmodelfuncties als de schermen.
+4. Eén contract voor beide platforms: `data/mcp/tools.json` (16 tools, scope `read` of `write`) en `data/mcp/protocol-fixtures.json`, die de tests van macOS en Windows allebei draaien. Het JSON-RPC-deel is met de hand geschreven, zonder SDK.
+5. Standaard uit. Schrijftools staan alleen in `tools/list` als "Wijzigingen toestaan" aan staat. Schrijven naar een notitie vraagt de revisie uit `get_note`, zodat een wijziging in de app niet stil wordt overschreven. Verwijderen, opnemen en instellingen of sleutels vallen buiten de koppeling.
+6. De server start bij het starten van de app, niet bij het hoofdvenster: de app kan zonder venster vanuit de menubalk draaien.
+
+**Consequences:** ChatGPT (web en app) kan geen lokale stdio-server starten en valt buiten deze koppeling. Wordt dat later nodig, dan komt er een HTTP-transport met tunnel bovenop dezelfde tools. Een herstart van de app geeft een nieuwe sleutel en poort: de client moet de server dan opnieuw starten. macOS krijgt `com.apple.security.network.server` in beide macOS-entitlements. Handleiding: `docs/MCP.md`.
+
+---
+
+## DEC-078: OpenRouter-modellen per sleutel
+
+**Date:** 2026-11-25
+**Status:** Accepted
+**Context:** De Thoughtvault-workspace op OpenRouter staat 9 modellen toe ("Model & provider access", alleen de selectie). De app toonde er 3: op Windows haalde de modelkeuze geen lijst op, op macOS alleen na "Beschikbare modellen laden" en dan de openbare catalogus. Een van de drie voorstellen, `openai/gpt-5.6-terra`, staat niet op de toegestane lijst. Windows verving bij een verzoek bovendien elk model zonder bekende prijs door mistral-large, ook als de gebruiker dat model zelf had gekozen.
+
+**Decision:**
+1. De app vraagt de modellen op met de sleutel via `GET /api/v1/models/user`. Dat endpoint geeft alleen wat de sleutel mag gebruiken, met prijzen; een gewone sleutel volstaat (gecontroleerd op 25 november 2026: status 200, de 9 toegestane modellen).
+2. macOS laadt die lijst bij het openen van de OpenRouter-instelling als er een sleutel is; Windows laadt hem in de modelkeuze.
+3. Bij OpenRouter valt een voorstel weg dat niet op de lijst van de sleutel staat. Bij OpenAI en Anthropic blijven de voorstellen staan. Het derde voorstel is nu `openai/gpt-6.1-terra`.
+4. De prijzen van gpt-6-luna, gpt-6-sol, gpt-6.1-terra, gpt-6.1-sol, mistral-medium-3-5 en mistral-small-2603 staan in de vaste prijslijst (prijzen van 25 november 2026). Windows telt daarnaast de door OpenRouter gemelde prijs mee, zodat een gekozen model bij het verzoek niet wordt vervangen.
+
+**Consequences:** Een sleutel zonder beperking krijgt alle modellen onder de prijsgrens te zien. Op Windows verschijnt de lijst van een nieuw ingevulde sleutel pas na opnieuw openen van de instelling.
+
+---
+
+## DEC-077: Termen in e-mailadressen en hostnamen in kleine letters
+
+**Date:** 2026-11-24
+**Status:** Accepted
+
+**Context:** Na DEC-075 stond in een notule nog `secure.Yinga.nl`. Het transcript had die schrijfwijze al, dus er was geen variant om te vervangen: de juiste term zelf stond met hoofdletter in een hostnaam. Losse hostnamen zonder `https://` of `www.` werden bovendien niet als adres herkend.
+
+**Decision:**
+1. `PersonalCorrections.text()` en `correctText()` herkennen naast URL's en e-mailadressen ook losse hostnamen: woorden met een punt ertussen, waarvan het laatste deel uit minstens twee kleine letters bestaat (`secure.yinga.nl`). Met een hoofdletter in het laatste deel ("Yinga.AI", "werkt.Jinga") blijft het gewone tekst, en daar werkt de normale vervanging.
+2. In e-mailadressen en hostnamen komen zowel varianten als de juiste term zelf in kleine letters, ook bij een term zonder varianten. Een term met een spatie blijft buiten adressen.
+3. In URL's met `https://`, `http://` of `www.` verandert alleen een variant, zoals in DEC-075. Een pad kan hoofdlettergevoelig zijn, dus de juiste term blijft daar staan zoals hij is.
+
+**Consequences:** Een hostnaam in gewone tekst verandert mee: "Yinga.nl blijft de website" wordt "yinga.nl blijft de website", ook aan het begin van een zin. Tekst tussen backticks en de inhoud van `<a>`, `<code>` en `<pre>` blijft ongemoeid.
+
+---
+
+## DEC-076: Automatisch leren slaat woordgroepen met de term en langere afkortingen over
+
+**Date:** 2026-11-24
+**Status:** Accepted
+
+**Context:** De automatische herkenning uit DEC-062 had bij "Prospectflow" negen woordgroepen geleerd waar de juiste term al in zat ("de Prospectflow", "Prospectflow ook", "op Prospectflow"), bij "AI" de afkorting "API" en bij "AI Antwoorden" de woordgroep "de antwoorden". De kandidaatselectie sloot alleen de exacte term uit. Een woordgroep met de term scoort hoog op gelijkenis en het model zegt er vaak ja op, omdat de term er letterlijk in staat. Bij vervangen viel het buurwoord weg ("de Prospectflow" werd "Prospectflow"), en een bevestigde "API" werd "AI".
+
+**Decision:**
+1. `PersonalCorrections.isMisspelling(_:of:)` en `isMisspelling()` in TypeScript bepalen of een gehoorde vorm een verkeerde spelling kan zijn. Dat kan niet als de vorm de juiste term als los woord of woordgroep bevat. Bij een afkorting van 2 tot 4 hoofdletters moet de gehoorde vorm evenveel letters hebben: "AE", "A–E" en "ei" blijven kandidaat voor "AI", "API" niet. Bij een term van meerdere woorden met evenveel gehoorde woorden, waarvan er minstens één gelijk is, moet elk afwijkend woord lijken op het woord dat het vervangt (gelijkenis vanaf 0,5, de ondergrens uit DEC-062): "de antwoorden" telt niet voor "AI Antwoorden", "ei antwoorden" en "Sanne Backer" voor "Sanne Bakker" wel.
+2. `GlossaryAutoMatch.candidates()` en `findCandidates()` slaan zulke vormen over, ook als ze al geleerd zijn. Daardoor leert de app ze niet opnieuw en vervangt hij ze niet meer.
+3. `heardAs` laat geleerde spellingen weg die niet aan regel 1 voldoen, zodat ze niet meer als "ook gehoord als" in het contextblok staan. Vaste varianten blijven ongemoeid: die heeft de gebruiker zelf gekozen.
+
+**Consequences:** Bestaande geleerde spellingen blijven in `personal-corrections.json` en in de editor staan, maar doen niets meer. Opruimen kan met "Verwijderen" in de editor. Een spraakfout die een letter toevoegt aan een afkorting wordt niet meer automatisch gevonden; die kan de gebruiker als vaste variant invoeren. Het fixture-geval "learned word group holding the term and longer acronym are skipped" in `tests/fixtures/glossary-automatch.json` houdt beide platforms gelijk.
+
+---
+
+## DEC-075: Woordenlijst: nieuwste regel wint bij tegenspraak, varianten gelden ook in adressen
+
+**Date:** 2026-11-24
+**Status:** Accepted
+
+**Context:** Een notule van 24 november schreef overal "A‑E" waar "AI" bedoeld was en liet `analytics@jinga.nl` staan, terwijl "Jinga" een vaste variant van "Yinga" is. De woordenlijst bevatte twee regels die elkaar tegenspraken: `A‑E` met variant `AI` en, later opgeslagen, `AI` met variant `A‑E`. De vervanging loopt één keer over de tekst, dus elke "AI" van het model werd "A‑E". `validate()` kent alleen dubbele varianten en liet dit paar toe. E-mailadressen en URL's sloeg `PersonalCorrections.text()` altijd over, ook bij een variant die het hele adres was.
+
+**Decision:**
+1. **Nieuwste regel wint.** `PersonalCorrections.active()` en `activeCorrections()` lopen de regels van nieuw naar oud door (upsert zet de laatst opgeslagen regel achteraan). Een variant van een oudere regel die bij een nieuwere regel de correcte term is, telt niet mee. Een oudere regel die precies het omgekeerde zegt van een nieuwere valt helemaal weg, ook uit het contextblok en uit de automatische herkenning. Een keten (`Yinga` met variant `Jengo`, daarna `Other` met variant `Yinga`) is geen tegenspraak: beide regels blijven werken en er wordt niet doorvervangen.
+2. **Het bestand blijft ongewijzigd.** De oude regel staat nog in de editor. `validate()` weigert het paar niet, omdat een bestaande lijst met zo'n paar dan niet meer zou laden en de hele woordenlijst zou uitvallen.
+3. **Varianten in adressen.** Is een e-mailadres of URL zelf een variant, dan komt de correcte term ervoor in de plaats. Anders worden vaste varianten binnen het adres op woordgrens vervangen door de correcte term in kleine letters: `analytics@jinga.nl` wordt `analytics@yinga.nl`. Een term met een spatie wordt in een adres niet toegepast.
+4. **Wat beschermd blijft.** HTML-entiteiten, tekst tussen backticks en de inhoud van `<a>`, `<code>`, `<pre>`, `<script>` en `<style>`. `GlossaryAutoMatch` blijft adressen overslaan: geleerde en gegokte spellingen komen niet in een adres.
+
+**Consequences:** Een vaste variant verandert nu ook een echt adres waar hij in voorkomt: met "Nigel" als variant van "Naighel" wordt `nigel@bedrijf.nl` `naighel@bedrijf.nl`. Wie dat niet wil, beperkt de regel tot een opnameprofiel of haalt de variant weg. Een oude regel opnieuw opslaan maakt hem de nieuwste, en dan wint hij. Hoe de omgekeerde regel in de lijst kwam is niet achterhaald: `context-history.json` bevat er geen aanmaakregel van.
+
+---
+
 ## DEC-074: Optionele cloud-transcriptie met eigen API-sleutel
 
 **Date:** 2026-11-20

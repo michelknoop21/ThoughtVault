@@ -11,6 +11,7 @@ enum AppTab: String, CaseIterable, Identifiable {
     case tasks
     case transcripts
     case people
+    case inbox
     case settings
 
     var id: String { rawValue }
@@ -23,6 +24,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .transcripts: return "Notulen"
         case .people:      return "Mensen"
         case .settings:    return "Instellingen"
+        case .inbox:       return "Meldingen"
         }
     }
 
@@ -34,6 +36,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .transcripts: return "doc.text"
         case .people:      return "person.2"
         case .settings:    return "gear"
+        case .inbox:       return "bubble.left.and.bubble.right"
         }
     }
 
@@ -45,6 +48,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .transcripts: return "doc.text.fill"
         case .people:      return "person.2.fill"
         case .settings:    return "gear"
+        case .inbox:       return "bubble.left.and.bubble.right.fill"
         }
     }
 
@@ -56,6 +60,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .transcripts: return "4"
         case .people:      return "5"
         case .settings:    return "6"
+        case .inbox:       return "8"
         }
     }
 }
@@ -166,6 +171,11 @@ struct ContentView: View {
                 if IOSDebug.supportBadgeSnapshot {
                     sidebarCollapsed = IOSDebug.string("TVDebugSnapshot") == "support-badge-collapsed"
                 }
+                if IOSDebug.supportSeed && IOSDebug.open == "support-thread" {
+                    DebugScreenshotSeed.seedSupport(supportVM)
+                    supportVM.showInbox(ticket: supportVM.tickets.first)
+                    selectedTab = .inbox
+                }
                 DebugScreenshotSeed.run()
                 LocalTranscriptStore.shared.seedDebugDraftIfRequested()
                 Task { for _ in 0..<5 { try? await Task.sleep(for: .seconds(1)); DebugScreenshotSeed.sizeWindow() } }
@@ -252,6 +262,7 @@ struct ContentView: View {
         }
         .navigationSplitViewStyle(.balanced)
         .id(selectedTab)
+        .onChange(of: supportVM.inboxRequest) { _, _ in selectedTab = .inbox }
         // Force sidebar always visible — collapse is handled by our custom UI
         .onAppear {
             columnVisibility = .automatic
@@ -332,7 +343,6 @@ struct ContentView: View {
                     .tabItem {
                         Label(tab.title, systemImage: tab.icon)
                     }
-                    .badge(tab == .settings ? supportVM.unreadCount : 0)
                     .tag(tab)
             }
         }
@@ -344,6 +354,8 @@ struct ContentView: View {
     @ViewBuilder
     private func tabContent(for tab: AppTab) -> some View {
         switch tab {
+        case .inbox:
+            SupportCenterView(embedded: true)
         case .home:
             NavigationStack {
                 HomeView(

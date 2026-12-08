@@ -1,0 +1,52 @@
+[
+  {
+    "path": "noorderlicht-1.request.json",
+    "sha256": "723fcd3931c80ad5349bfa0d23dbc2024efaed0c23145e83753a49cf9f366288",
+    "length": 5178
+  },
+  {
+    "path": "noorderlicht-1.response.json",
+    "sha256": "ac540cf0a29f3bed802c49f9981f3f562c832787665ee74ddb0e5ac884600c74",
+    "length": 22394
+  },
+  {
+    "path": "noorderlicht-1.response.txt",
+    "sha256": "56eaa7781d3e61ae5678feb3482d6b5bc8931fed27e7e8bac0acc35c8e8ecfd8",
+    "length": 982
+  },
+  {
+    "path": "noorderlicht-2.request.json",
+    "sha256": "024797ed109d3e18e4bb94b84e919a93d90b2aa44a25151902ce930ac3b0c0af",
+    "length": 1487
+  },
+  {
+    "path": "noorderlicht-2.response.json",
+    "sha256": "02bcdf865976d626b376721ed45b00e6b7e59b809458411e30be2e73dcb41ed8",
+    "length": 3555
+  },
+  {
+    "path": "noorderlicht-2.response.txt",
+    "sha256": "76d420ba596e708020b45e8c61930ccf3a77b9302fe637d78bddd3f304b7dc76",
+    "length": 19
+  },
+  {
+    "path": "noorderlicht-3.request.json",
+    "sha256": "093556b9b2f7731577ebd79695a5daee0dc53a1cf5df2496c8aac28e7a284602",
+    "length": 4856
+  },
+  {
+    "path": "noorderlicht-3.response.json",
+    "sha256": "5178ab22fc76583e95dc74f1ecbb44fc2c27248a26a47d9f048397b3f60e45fb",
+    "length": 12192
+  },
+  {
+    "path": "noorderlicht-3.response.txt",
+    "sha256": "4c1378e6a7bb050b2d1618469f36f2053b76fa7431081d4aac97bc21b3013de4",
+    "length": 1026
+  },
+  {
+    "path": "noorderlicht.result.json",
+    "sha256": "6c5f010d36dae72145f48d9f8bfc862c39f5404e790802daf12f265c48539cf1",
+    "length": 2088
+  }
+]

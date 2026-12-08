@@ -9,6 +9,21 @@ import SwiftUI
 final class WavePhaseClock {
     var travel: Double = 0
     var lastTick: Date?
+    private(set) var levels: [Float] = []
+    private(set) var bands: [Float] = []
+
+    /// Meter values arrive at 23-30 Hz, frames at up to 60 fps. Drawn as they come, the
+    /// height freezes for a frame or two and then jumps, so ease towards them every frame.
+    /// Call before `advance`, which moves `lastTick`.
+    func ease(to date: Date, levels newLevels: [Float], bands newBands: [Float]) {
+        let dt = lastTick.map { min(0.064, max(0, date.timeIntervalSince($0))) } ?? 0
+        let alpha = Float(1 - exp(-dt / WaveConfig.easeSeconds))
+        func eased(_ old: [Float], _ new: [Float]) -> [Float] {
+            old.count == new.count ? zip(old, new).map { $0 + ($1 - $0) * alpha } : new
+        }
+        levels = eased(levels, newLevels)
+        bands = eased(bands, newBands)
+    }
 
     /// `dt` is capped at 64 ms so a paused or backgrounded timeline never jumps.
     func advance(to date: Date, level: Float) {
@@ -23,6 +38,8 @@ enum WaveConfig {
     static let heightFrac: Double = 0.40
     static let travelHz: Double = 0.65
     static let energyBoost: Double = 0.8
+    /// Time constant of the per-frame easing, slightly above one 30 Hz meter interval.
+    static let easeSeconds: Double = 0.04
     static let glow: CGFloat = 10
 
     /// SiriWave Classic: graph domain -2...2, fourth-power attenuation.
@@ -101,10 +118,12 @@ struct WaveformView: View {
                 minimumInterval: maxFPS.map { 1.0 / $0 },
                 paused: (!animatesInBackground && scenePhase != .active) || !isActive
             )) { timeline in
-                let levels = currentLevels()
-                let level = levels.last ?? 0
-                let bands = isActive ? bandsProvider?() ?? [] : []
-                let _ = reduceMotion ? () : clock.advance(to: timeline.date, level: level)
+                let rawLevels = currentLevels()
+                let rawBands = isActive ? bandsProvider?() ?? [] : []
+                let _ = reduceMotion ? () : clock.ease(to: timeline.date, levels: rawLevels, bands: rawBands)
+                let levels = reduceMotion || !isActive ? rawLevels : clock.levels
+                let bands = reduceMotion || !isActive ? rawBands : clock.bands
+                let _ = reduceMotion ? () : clock.advance(to: timeline.date, level: levels.last ?? 0)
                 // Capture values, not the mutable clock reference: Canvas must
                 // receive a different input on every animation tick.
                 let travel = clock.travel

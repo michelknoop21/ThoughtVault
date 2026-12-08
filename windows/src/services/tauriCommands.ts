@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { credentialChanged } from "./credentialEvents";
 
 type RecordingErrorDiagnostic = "expected" | "native-owned";
 class RecordingCommandError extends Error {
@@ -100,7 +101,8 @@ export async function resumeRecording(): Promise<void> {
 
 // Credential commands
 export async function storeCredential(key: string, value: string): Promise<void> {
-  return invoke("store_credential", { key, value });
+  await invoke("store_credential", { key, value });
+  credentialChanged(key);
 }
 
 export async function loadCredential(key: string): Promise<string | null> {
@@ -108,7 +110,8 @@ export async function loadCredential(key: string): Promise<string | null> {
 }
 
 export async function deleteCredential(key: string): Promise<void> {
-  return invoke("delete_credential", { key });
+  await invoke("delete_credential", { key });
+  credentialChanged(key);
 }
 
 // Filesystem commands

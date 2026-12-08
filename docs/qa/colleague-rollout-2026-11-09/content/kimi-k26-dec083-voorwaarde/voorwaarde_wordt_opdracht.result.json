@@ -1,0 +1,22 @@
+{
+  "name": "voorwaarde_wordt_opdracht",
+  "scope": "Production Windows auditSource and auditNotule via LLMService.complete, Tauri proxy replaced by fetch",
+  "model": "kimi-k2.6",
+  "accepted": false,
+  "reason": "De notule mist broninformatie: Dit is een fictief overleg over een leeshoek in bibliotheek De Linde.",
+  "expectAccept": false,
+  "rows": [
+    {
+      "exchange": "voorwaarde_wordt_opdracht[0]",
+      "systemSha256": "a0482036d6ee028018dbda432c5ab5732382b4ba00de1891d949ec1dba25c149",
+      "userSha256": "0257dbadece3fe74d5f31586658580b0086c69a70e628660b417bca0f115b067",
+      "matchesFixture": true
+    },
+    {
+      "exchange": "voorwaarde_wordt_opdracht[1]",
+      "systemSha256": "45df34856fb36e2aaec5ca0f0804b870599c95c116cb20ca3253b47fd6b14de0",
+      "userSha256": "0e9816949f9de4739c1869a854c565aa2995f80598921a1073a53f3a56013bbd",
+      "matchesFixture": false
+    }
+  ]
+}

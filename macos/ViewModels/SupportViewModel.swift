@@ -13,6 +13,15 @@ final class SupportViewModel {
     private(set) var markReadError: String?
     var tickets: [SupportTicket] = []
     var thread: [SupportMessage] = []
+    private(set) var requestedTicket: SupportTicket?
+    private(set) var inboxRequest = UUID()
+
+    func showInbox(ticket: SupportTicket? = nil) {
+        requestedTicket = ticket
+        inboxRequest = UUID()
+        pane = .tickets
+    }
+
     var pane: SupportPane = .report
     @ObservationIgnored private let relay: SupportRelay
     @ObservationIgnored private let defaults: UserDefaults
@@ -112,10 +121,17 @@ final class SupportViewModel {
 
     func messages(for ticket: SupportTicket) async -> [SupportMessage]? {
         #if DEBUG
-        if IOSDebug.supportSeed || IOSDebug.supportBadgeSnapshot { return DebugScreenshotSeed.supportMessages(for: ticket) }
+        if IOSDebug.supportSeed || IOSDebug.supportBadgeSnapshot {
+            if let index = tickets.firstIndex(where: { $0.id == ticket.id }) {
+                tickets[index].unread = false
+                unreadCount = tickets.filter(\.unread).count
+            }
+            return DebugScreenshotSeed.supportMessages(for: ticket)
+        }
         #endif
         do {
             let messages = try await relay.messages(ticketId: ticket.id)
+            if let index = tickets.firstIndex(where: { $0.id == ticket.id }) { tickets[index].unread = false }
             await refreshUnread()
             return messages
         } catch {

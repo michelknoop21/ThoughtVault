@@ -1,12 +1,13 @@
 import {BrandingTab} from "../components/settings/BrandingTab";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Settings24Regular, WaveformIcon, AdvancedIcon, DocumentText24Regular, VaultIcon, Person24Regular } from "../components/ui/StudioIcons";
+import { Settings24Regular, WaveformIcon, AdvancedIcon, DocumentText24Regular, VaultIcon, Person24Regular, Code24Regular } from "../components/ui/StudioIcons";
 import { GeneralTab } from "../components/settings/GeneralTab";
 import { ProcessingTab } from "../components/settings/ProcessingTab";
 import { NotulenTab } from "../components/settings/NotulenTab";
 import { ObsidianTab } from "../components/settings/ObsidianTab";
 import { ProspectFlowTab } from "../components/settings/ProspectFlowTab";
+import { McpTab } from "../components/settings/McpTab";
 import { AccountTab } from "../components/settings/AccountTab";
 import { AdvancedTab } from "../components/settings/AdvancedTab";
 
@@ -15,8 +16,9 @@ const TABS = [
   { name: "Algemeen", icon: <Settings24Regular /> },
   { name: "Verwerking", icon: <WaveformIcon /> },
   { name: "Notulen", icon: <DocumentText24Regular /> },
-  { name: "Obsidian", icon: <VaultIcon /> },
+  { name: "Obsidian", label: "Apps & export", icon: <VaultIcon /> },
   { name: "Prospect Flow", icon: <DocumentText24Regular /> },
+  { name: "AI-koppeling", icon: <Code24Regular /> },
   { name: "Account", icon: <Person24Regular /> },
   { name: "Geavanceerd", icon: <AdvancedIcon /> },
 ];
@@ -27,13 +29,14 @@ export function SettingsPage() {
 
   return <div className="page-scroll northstar-settings">
     <h1>Instellingen</h1>
-    <nav className="settings-tabs" aria-label="Instellingen">{TABS.map(({ name, icon }) => <button key={name} aria-current={tab === name ? "page" : undefined} className={tab === name ? "active" : ""} onClick={() => setTab(name)}>{icon}{name}</button>)}</nav>
+    <nav className="settings-tabs" aria-label="Instellingen">{TABS.map(({ name, label, icon }) => <button key={name} aria-current={tab === name ? "page" : undefined} className={tab === name ? "active" : ""} onClick={() => setTab(name)}>{icon}{label ?? name}</button>)}</nav>
     {tab === "Huisstijlen" && <BrandingTab />}
     {tab === "Algemeen" && <GeneralTab />}
     {tab === "Verwerking" && <ProcessingTab />}
     {tab === "Notulen" && <NotulenTab />}
     {tab === "Obsidian" && <ObsidianTab />}
     {tab === "Prospect Flow" && <ProspectFlowTab />}
+    {tab === "AI-koppeling" && <McpTab />}
     {tab === "Account" && <AccountTab />}
     {tab === "Geavanceerd" && <AdvancedTab />}
   </div>;

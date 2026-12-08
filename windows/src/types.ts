@@ -52,6 +52,17 @@ export const CLOUD_STT_PRESETS: Record<CloudSttProvider, { label: string; baseUr
   openrouter: { label: "OpenRouter", baseUrl: "https://openrouter.ai/api", models: ["openai/gpt-4o-transcribe", "openai/whisper-large-v3"], credentialKey: "openrouter_api_key" },
   custom: { label: "Eigen adres", baseUrl: "", models: [], credentialKey: "custom_stt_api_key" },
 };
+/** Model choices: on OpenRouter the key's list once loaded (presets it contains first), otherwise the presets (DEC-080). */
+export function cloudSttChoices(provider: CloudSttProvider, listed: string[]): string[] {
+  const presets = CLOUD_STT_PRESETS[provider].models;
+  if (provider !== "openrouter" || !listed.length) return presets;
+  return [...presets.filter(m => listed.includes(m)), ...listed.filter(m => !presets.includes(m)).sort()];
+}
+/** Whether `model` can be kept before the key's list is known: OpenRouter ids are always `vendor/model`. */
+export function cloudSttKeeps(provider: CloudSttProvider, model: string): boolean {
+  const presets = CLOUD_STT_PRESETS[provider].models;
+  return provider === "openrouter" ? model.includes("/") : !presets.length || presets.includes(model);
+}
 
 // In-progress recording/processing task
 export interface TranscriptTask {
@@ -234,6 +245,9 @@ export interface AppSettings {
   obsidian_base_url: string;
   obsidian_vault_path: string;
   prospectflow_base_url: string;
+  /** Local MCP server for AI programs on this computer; writing needs its own switch. */
+  mcp_enabled: boolean;
+  mcp_allow_write: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -263,4 +277,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   obsidian_base_url: "https://127.0.0.1:27124",
   obsidian_vault_path: "Notulen",
   prospectflow_base_url: "",
+  mcp_enabled: false,
+  mcp_allow_write: false,
 };

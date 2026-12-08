@@ -1,7 +1,7 @@
 // SettingsView+Cards.swift
 // ThoughtVault
 //
-// macOS Instellingen tabs Algemeen, Notulen, Agenda, Obsidian, Account and
+// macOS Instellingen tabs Algemeen, Notulen, Agenda, Apps & export, Account and
 // Geavanceerd as cards with an icon and a heading, in the style of the
 // Verwerking page. Every row is the existing settings row (the iOS sections
 // show the same rows); only the presentation differs. Two columns when the
@@ -99,6 +99,12 @@ extension SettingsView {
     func obsidianCards(_ layout: SettingsLayout) -> some View {
         vaultFolderImporter(cardsPage(layout) {
             SettingsCard(icon: "tray.and.arrow.down", title: "Obsidian-koppeling", subtitle: LocalizedStringKey(obsidianFooterText)) { obsidianRows }
+            #if os(macOS)
+            SettingsCard(icon: "cpu", title: "AI-koppeling (MCP)",
+                         subtitle: "Laat een AI-programma op deze Mac, zoals Claude Desktop of Claude Code, je notities lezen. Werkt alleen zolang ThoughtVault open is.") {
+                McpSettingsSection()
+            }
+            #endif
         } right: {
             SettingsCard(icon: "network", title: "Local REST API") { obsidianRestRows }
             SettingsCard(icon: "doc.text", title: "Prospect Flow",

@@ -151,6 +151,18 @@ private struct SupportSettingsReportView: View {
     }
 }
 
+struct HomeSupportThread: View {
+    let ticket: SupportTicket
+    @State private var draft = ""
+    @State private var sending = false
+    var body: some View {
+        SupportThreadView(ticket: ticket, draft: $draft, sending: $sending)
+            .padding(TS.Spacing.md)
+            .navigationTitle(ticket.ref)
+            .navigationBarBackButtonHidden(sending)
+    }
+}
+
 struct SupportSettingsTicketsView: View {
     @State private var selectedTicket: SupportTicket?
     @State private var replies: [String: String] = [:]

@@ -4933,12 +4933,13 @@ dependencies = [
 
 [[package]]
 name = "thoughtvault"
-version = "1.0.338"
+version = "1.0.367"
 dependencies = [
  "chrono",
  "cpal",
  "dirs",
  "futures-util",
+ "getrandom 0.3.4",
  "hound",
  "keyring",
  "reqwest 0.12.28",

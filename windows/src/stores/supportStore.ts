@@ -8,6 +8,7 @@ import type { Installation, ReportCategory, ReportStage, ReportPayload } from ".
 
 export const SECRET_CREDENTIAL_KEY = "support_secret";
 export interface QueuedReport {
+  appVersion?: string;
   id: string; kind: "auto" | "manual"; category: ReportCategory; stage: ReportStage | "";
   shownMessage: string; errorText: string; fingerprint?: string; clickPath: string[]; occurredAt: string;
 }
@@ -116,7 +117,7 @@ async function flush(): Promise<void> {
     activeId = item.id;
     try {
       const [logTail, appVersion, specs] = await Promise.all([
-        readLogTail(), getAppVersion(), invoke<{ cpu: string; memory_gb: number; os_version: string }>("get_system_specs"),
+        readLogTail(), item.appVersion ?? getAppVersion(), invoke<{ cpu: string; memory_gb: number; os_version: string }>("get_system_specs"),
       ]);
       const latest = useSupportStore.getState();
       if (!isCompleteIdentity(latest.name, latest.email)) return;
@@ -155,7 +156,7 @@ export const useSupportStore = create<SupportState>()(persist((_set, get) => ({
     // Copy only metadata, even if an untyped caller supplies extra fields.
     const metadata: QueuedReport = { id: item.id, kind: item.kind, category: item.category, stage: item.stage,
       shownMessage: item.shownMessage, errorText: item.errorText, fingerprint: item.fingerprint,
-      clickPath: [...item.clickPath], occurredAt: item.occurredAt };
+      appVersion: item.appVersion, clickPath: [...item.clickPath], occurredAt: item.occurredAt };
     const queue = [...get().queue.filter(entry => entry.id !== item.id), metadata];
     const active = queue.find(entry => entry.id === activeId);
     save({ queue: active ? [active, ...queue.filter(entry => entry.id !== activeId).slice(-49)] : queue.slice(-50) });
@@ -170,7 +171,7 @@ export const useSupportStore = create<SupportState>()(persist((_set, get) => ({
   },
   submitManual: async (category, description) => {
     const id = crypto.randomUUID();
-    const item: QueuedReport = { id, kind: "manual", category, stage: "", errorText: "",
+    const item: QueuedReport = { id, kind: "manual", appVersion: await getAppVersion().catch(() => undefined), category, stage: "", errorText: "",
       shownMessage: Array.from(description).slice(0, 5000).join(""), clickPath: await readClickPath(), occurredAt: new Date().toISOString() };
     get().enqueue(item);
     if (!isSupportReportDurable(id)) { save({ queue: get().queue.filter(entry => entry.id !== id) }); return "failed"; }

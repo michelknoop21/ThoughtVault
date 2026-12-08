@@ -20,6 +20,7 @@ extension RecordingViewModel {
         "Geannuleerd door gebruiker.": "cancelled-by-user",
         "Kon het audiobestand niet importeren.": "import-failed",
         "Transcriptie is leeg. Probeer het opnieuw.": "transcript-empty",
+        "De microfoon is bezet door een gesprek of een andere app. Rond dat af en probeer het opnieuw.": "mic-busy",
     ]
 
     nonisolated static func failureDiagnostic(shown: String, error: Error?) -> FailureDiagnostic {

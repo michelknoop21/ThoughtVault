@@ -4,6 +4,7 @@ import SwiftUI
 // the layouts below.
 
 struct SupportCenterView: View {
+    var embedded = false
     @Environment(SupportViewModel.self) var support
     @Environment(\.dismiss) var dismiss
     @State var category: SupportCategory = .bug
@@ -23,9 +24,12 @@ struct SupportCenterView: View {
             stackedBody
             #endif
         }
+        .onChange(of: support.inboxRequest, initial: true) { _, _ in
+            if embedded && !replying { selectedTicket = support.requestedTicket }
+        }
         .task {
             #if DEBUG
-            if IOSDebug.supportSeed {
+            if IOSDebug.supportSeed && !embedded {
                 DebugScreenshotSeed.seedSupport(support)
                 if IOSDebug.open != "support-report" { support.pane = .tickets }
                 if IOSDebug.open == "support-thread" { selectedTicket = support.tickets.first }
@@ -296,31 +300,36 @@ struct SupportThreadView: View {
 
     private var stackedBody: some View {
         VStack(alignment: .leading, spacing: TS.Spacing.md) {
-            Text(ticket.ref).font(TS.Font.calloutSemibold)
+            Text(ticket.description).font(TS.Font.calloutSemibold).lineLimit(2)
+            Text(SupportTicketList.statusLabel(ticket.status)).font(TS.Font.caption).foregroundStyle(Color.labelSecondary)
+            Divider()
             if loading { ProgressView() }
             ScrollView {
                 VStack(spacing: TS.Spacing.md) {
                     ForEach(messages) { message in
                         HStack {
                             if message.senderRole != "ADMIN" { Spacer(minLength: TS.Spacing.xl) }
-                            VStack(alignment: .leading, spacing: TS.Spacing.xs) {
+                            VStack(alignment: message.senderRole == "ADMIN" ? .leading : .trailing, spacing: TS.Spacing.xs) {
+                                HStack(spacing: 4) {
+                                    Text(message.senderRole == "ADMIN" ? "Support" : "Jij")
+                                    Text(message.createdAt, style: .time)
+                                }.font(TS.Font.caption).foregroundStyle(Color.labelSecondary)
                                 Text(message.body).font(TS.Font.body).textSelection(.enabled)
-                                Text(message.createdAt, style: .date).font(TS.Font.caption)
-                                    .foregroundStyle(Color.labelSecondary)
+                                    .padding(TS.Spacing.md)
+                                    .background(message.senderRole == "ADMIN" ? Color.secondary.opacity(0.14) : Color.brandPrimary.opacity(0.22), in: RoundedRectangle(cornerRadius: 16))
                             }
-                            .padding(TS.Spacing.md)
-                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: TS.Radius.sm))
                             if message.senderRole == "ADMIN" { Spacer(minLength: TS.Spacing.xl) }
                         }
                     }
                 }
             }
-            Text("Antwoord").font(TS.Font.calloutSemibold)
-            TextEditor(text: $draft).font(TS.Font.body).frame(minHeight: 70, maxHeight: 120)
-                .accessibilityLabel(Text("Antwoord")).disabled(sending)
-            Button("Stuur", action: send)
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(!canSend)
+            HStack(alignment: .bottom) {
+                TextField("Antwoord", text: $draft, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(1...4)
+                    .accessibilityLabel(Text("Antwoord")).disabled(sending)
+                Button("Stuur", action: send)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(!canSend)
+            }
             if trimmed.unicodeScalars.count > 5_000 {
                 Text(String(localized: "support.reply.limit"))
                     .font(TS.Font.caption).foregroundStyle(Color.statusError)

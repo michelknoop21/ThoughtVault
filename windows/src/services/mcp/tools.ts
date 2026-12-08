@@ -107,7 +107,7 @@ export function transcriptChunk(text: string, offset: number, maxChars: number) 
 /** File of the recording in progress (preparing up to stopping), or null. */
 function liveRecordingFile(): string | null {
   const { phase, filePath } = useRecordingStore.getState();
-  if (phase === "idle" || phase === "uploading") return null;
+  if (phase === "idle") return null;
   return filePath?.split(/[\\/]/).pop() ?? "";
 }
 

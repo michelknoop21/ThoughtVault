@@ -129,7 +129,8 @@ export function RecordingPage() {
       setAutoStart(false);
       handleStartRecording();
     }
-  }, []);
+    // Also when the page is already open: navigating to it then does not remount it.
+  }, [autoStart, phase]);
 
   // Check feature flags on mount
   useEffect(() => {

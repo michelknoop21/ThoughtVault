@@ -796,3 +796,11 @@
 "Kies een melding" = "Kies een melding";
 
 "%lld met nieuw antwoord" = "Meldingen met nieuw antwoord: %lld";
+
+/* Meeting alert: scheduled recording */
+"Start om %@" = "Start om %@";
+"Start nu" = "Start nu";
+"Nu starten" = "Nu starten";
+"Stop en start nieuwe" = "Stop en start nieuwe";
+"Opname start over %@" = "Opname start over %@";
+"Niet gestart: er loopt al een opname" = "Niet gestart: er loopt al een opname";

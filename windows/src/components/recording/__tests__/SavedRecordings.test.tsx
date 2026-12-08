@@ -24,14 +24,14 @@ it("requires explicit confirmation before deleting one recording or cleaning old
   await act(async () => root.render(<SavedRecordings initiallyExpanded />));
   mocks.confirm.mockResolvedValue(false);
   await act(async () => (container.querySelector('[title="Verwijderen"]') as HTMLElement).click());
-  await act(async () => (container.querySelector('[title="Opnames ouder dan 7 dagen verwijderen"]') as HTMLElement).click());
+  await act(async () => (container.querySelector('[title="Opnames ouder dan 30 dagen verwijderen"]') as HTMLElement).click());
   expect(mocks.delete).not.toHaveBeenCalled();
   expect(mocks.cleanup).not.toHaveBeenCalled();
   mocks.confirm.mockResolvedValue(true);
   await act(async () => (container.querySelector('[title="Verwijderen"]') as HTMLElement).click());
   expect(mocks.delete).toHaveBeenCalledWith("recordings/qa.wav");
-  await act(async () => (container.querySelector('[title="Opnames ouder dan 7 dagen verwijderen"]') as HTMLElement).click());
-  expect(mocks.cleanup).toHaveBeenCalledWith("recordings", 7);
+  await act(async () => (container.querySelector('[title="Opnames ouder dan 30 dagen verwijderen"]') as HTMLElement).click());
+  expect(mocks.cleanup).toHaveBeenCalledWith("recordings", 30);
   await act(async () => root.unmount());
 });
 

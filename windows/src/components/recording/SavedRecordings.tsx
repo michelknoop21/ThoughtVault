@@ -23,6 +23,9 @@ import { useToast } from "../ui/InfoBar";
 import { useConfirmation } from "../ui/useConfirmation";
 import "./SavedRecordings.css";
 
+/** Same retention as the macOS launch cleanup (AudioRecorder.retentionDays). */
+export const RECORDING_RETENTION_DAYS = 30;
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -139,10 +142,10 @@ export function SavedRecordings({
   }
 
   async function handleCleanup() {
-    if (!await confirm("Alle opnames ouder dan 7 dagen worden definitief verwijderd.", "Oude opnames opruimen", "Opruimen")) return;
+    if (!await confirm(`Alle opnames ouder dan ${RECORDING_RETENTION_DAYS} dagen worden definitief verwijderd.`, "Oude opnames opruimen", "Opruimen")) return;
     try {
       const dir = await getRecordingsDir();
-      const count = await cleanupOldRecordings(dir, 7);
+      const count = await cleanupOldRecordings(dir, RECORDING_RETENTION_DAYS);
       toast.show(`${count} oude opname${count !== 1 ? "s" : ""} verwijderd`, "success");
       await loadRecordings();
     } catch {
@@ -210,7 +213,7 @@ export function SavedRecordings({
         </div>
         <span className="saved-count">{countLabel}</span>
         <div className="saved-tools">
-          <button className="icon-btn icon-btn-sm" onClick={handleCleanup} title="Opnames ouder dan 7 dagen verwijderen">
+          <button className="icon-btn icon-btn-sm" onClick={handleCleanup} title={`Opnames ouder dan ${RECORDING_RETENTION_DAYS} dagen verwijderen`}>
             <BinRecycle24Regular style={{ fontSize: 14 }} />
           </button>
           <button className="icon-btn icon-btn-sm" onClick={loadRecordings} title="Vernieuwen">
@@ -273,7 +276,7 @@ export function SavedRecordings({
           ))
         )}
         <p className="saved-footnote">
-          Opnames blijven staan tot je ze verwijdert. De prullenbak bovenaan verwijdert alle opnames ouder dan 7 dagen.
+          Opnames blijven staan tot je ze verwijdert. De prullenbak bovenaan verwijdert alle opnames ouder dan {RECORDING_RETENTION_DAYS} dagen.
         </p>
       </div>
     </div>

@@ -19,6 +19,12 @@ struct HomeView: View {
     @AppStorage(SupportIdentity.nameKey) var supportName = ""
     @Environment(UpdateCheckService.self) var updateCheck
 
+    @Environment(SupportViewModel.self) var support
+    #if os(iOS)
+    @State var showingTickets = false
+    @State var homeTicket: SupportTicket?
+    #endif
+
     // MARK: Closure delegation
 
     /// Called when a quick-start button or CTA is tapped. Parent is responsible
@@ -119,6 +125,7 @@ struct HomeView: View {
 
 #Preview {
     HomeView()
+        .environment(SupportViewModel())
         .environment(RecordingViewModel())
         .environment(UpdateCheckService())
 }

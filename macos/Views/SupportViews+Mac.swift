@@ -20,11 +20,10 @@ extension SupportCenterView {
         let selected = selectedTicket
         return GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
-                header
-                    .padding(.horizontal, 28)
-                    .padding(.top, 22)
-                    .padding(.bottom, 18)
-                if support.pane == .report {
+                if !embedded {
+                    header.padding(.horizontal, 28).padding(.bottom, 18)
+                }
+                if !embedded && support.pane == .report {
                     ScrollView(.vertical) {
                         SupportReportForm(category: $category, description: $description,
                                           outcome: $outcome, sending: $sending)
@@ -40,6 +39,7 @@ extension SupportCenterView {
                     ticketsSinglePane(selected: selected)
                 }
             }
+            .padding(.top, 22)
             .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
         }
         .foregroundStyle(HomeColor.text)
@@ -229,15 +229,23 @@ extension SupportReportForm {
 extension SupportTicketList {
 
     var macBody: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                markAllReadButton
-                    .buttonStyle(StudioQuietButtonStyle(height: 30))
-                Spacer()
-                Button { Task { await support.loadTickets() } } label: {
-                    Label("Vernieuwen", systemImage: "arrow.clockwise")
+        let readAll = markAllReadButton.buttonStyle(StudioQuietButtonStyle(height: 30))
+        let refresh = Button { Task { await support.loadTickets() } } label: {
+            Label("Vernieuwen", systemImage: "arrow.clockwise")
+        }
+        .buttonStyle(StudioQuietButtonStyle(height: 30))
+
+        return VStack(alignment: .leading, spacing: 10) {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    readAll
+                    Spacer()
+                    refresh
                 }
-                .buttonStyle(StudioQuietButtonStyle(height: 30))
+                VStack(alignment: .leading, spacing: 8) {
+                    readAll
+                    refresh
+                }
             }
             if let error = support.markReadError {
                 Text(error).font(TS.Font.caption).foregroundStyle(Color.statusError)
@@ -274,8 +282,7 @@ private struct SupportTicketRow: View {
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(selected ? HomeColor.lavender : HomeColor.text2)
                     if ticket.unread {
-                        Circle().fill(Color.brandPrimary).frame(width: 8, height: 8)
-                            .accessibilityLabel(Text("Ongelezen"))
+                        Text("Nieuw antwoord").font(TS.Font.caption).foregroundStyle(HomeColor.lavender)
                     }
                     Spacer(minLength: 8)
                     StudioChip(text: SupportTicketList.statusLabel(ticket.status), color: Self.statusColor(ticket.status))

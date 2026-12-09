@@ -22,7 +22,7 @@ const TABS: [string, string][] = [
   ["Algemeen", "Automatisch bijwerken"],
   ["Verwerking", "Snelle setup"],
   ["Notulen", "Standaard notulentemplate"],
-  ["Obsidian", "Obsidian-koppeling"],
+  ["Apps & export", "Obsidian-koppeling"],
   ["Account", "Probleem melden of suggestie"],
   ["Geavanceerd", "Systeeminstellingen openen"],
 ];

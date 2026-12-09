@@ -1,0 +1,52 @@
+[
+  {
+    "path": "bibliotheek-1.request.json",
+    "sha256": "fd5d77026ffb258c06de23e2c51f9210cf55f28ff7fe0ca5d48ea8bca8b98f97",
+    "length": 5101
+  },
+  {
+    "path": "bibliotheek-1.response.json",
+    "sha256": "d4c410719aeebf5c92192ff1c709c7928aadb34211e9789d288391949d33fe98",
+    "length": 14902
+  },
+  {
+    "path": "bibliotheek-1.response.txt",
+    "sha256": "97035ada5459a8bc7cab326c65d0075de02716f85139ec3d08a935902c0b18c8",
+    "length": 1135
+  },
+  {
+    "path": "bibliotheek-2.request.json",
+    "sha256": "b0fc7f5dd6b3be30678d0260954210e7441c52b6ab3be62344289c910634c853",
+    "length": 1480
+  },
+  {
+    "path": "bibliotheek-2.response.json",
+    "sha256": "146a0c87e2b7c45a7c5516b98b7a7813feb9dc1950a2128a055750443289f7ed",
+    "length": 1981
+  },
+  {
+    "path": "bibliotheek-2.response.txt",
+    "sha256": "76d420ba596e708020b45e8c61930ccf3a77b9302fe637d78bddd3f304b7dc76",
+    "length": 19
+  },
+  {
+    "path": "bibliotheek-3.request.json",
+    "sha256": "db3c7c0b22ce03565dc7b8d93ee9e465d9b0c9d8455271665c2a241a571abf4c",
+    "length": 4985
+  },
+  {
+    "path": "bibliotheek-3.response.json",
+    "sha256": "583612798271d14c355ddba5d0e21d93b86f496ceb86bae3940d7c319aae1276",
+    "length": 49159
+  },
+  {
+    "path": "bibliotheek-3.response.txt",
+    "sha256": "3dfebee41979cbf4b4d594cdb63966e2d5f8ec7b37229f957e6c00ce075e44a5",
+    "length": 984
+  },
+  {
+    "path": "bibliotheek.result.json",
+    "sha256": "dc452320c92ecffe8e0bbf52ea52839a1f2528f6f8219b88f9c5e394e0a95dea",
+    "length": 2220
+  }
+]

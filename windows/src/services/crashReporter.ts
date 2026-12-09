@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { log, mask, readClickPath, scrubReportText } from "./appLog";
 import { isSupportReportDurable, useSupportStore } from "../stores/supportStore";
+import { getAppVersion } from "./tauriCommands";
 import type { ReportStage } from "./supportRelay";
 import type { TaskStatus } from "../types";
 
@@ -24,6 +25,14 @@ export function failureFromTransition(prev: TaskStatus, next: TaskStatus, messag
 export function processingDiagnostic(message: string): { shown: string; code: string } | null {
   if (/^Kan de notule-generator niet bereiken op [^\r\n]+ \(model "[^\r\n]+"\)\. Draait Ollama\/LM Studio en klopt de URL in Instellingen\?$/.test(message)) {
     return { shown: "Kan de notule-generator niet bereiken. Controleer of Ollama/LM Studio draait en controleer de URL bij Instellingen.", code: "notule_connection_failed" };
+  }
+  // Remote provider without an HTTP answer (llm.ts unreachableMessage for https) and an error event inside a stream.
+  // Bounded, quote-free groups keep the match linear: the stream error code comes from the provider.
+  if (/^Kan [^\s]+ niet bereiken \(model "[^"\r\n]+"\)\. Controleer je internetverbinding en probeer het opnieuw\.$/.test(message)) {
+    return { shown: "Kan de AI-aanbieder niet bereiken. Controleer je internetverbinding en probeer het opnieuw.", code: "notule_provider_unreachable" };
+  }
+  if (/^[^\s]+ brak het antwoord af \(fout [^()\r\n]{1,64}\) voor model "[^"\r\n]+"\.$/.test(message)) {
+    return { shown: "De AI-aanbieder brak het antwoord af. Probeer het opnieuw of kies een ander model.", code: "notule_stream_error" };
   }
   const http = message.match(/^(?:Ollama Cloud|OpenAI|Anthropic|Notule-generator op [^\r\n]+) gaf HTTP ([45][0-9]{2})(?: voor model "[^\r\n]+")?\.$/);
   if (http) {
@@ -59,13 +68,14 @@ export async function enqueueFailure(stage: ReportStage, shown: string, error: s
   try {
     log.error("Fout", `${stage}: ${mask(error)}`);
     if (!useSupportStore.getState().auto_report) return "discarded";
-    const [key, shownMessage, errorText, clickPath] = await Promise.all([
+    const [key, shownMessage, errorText, clickPath, appVersion] = await Promise.all([
       fingerprint(stage, error), scrubReportText(shown), scrubReportText(error),
       readClickPath().then(lines => Promise.all(lines.map(line => scrubReportText(line)))),
+      getAppVersion().catch(() => undefined),
     ]);
     const store = useSupportStore.getState();
     if (!store.auto_report) return "discarded";
-    store.enqueue({ id, kind: "auto", category: "BUG", stage,
+    store.enqueue({ id, appVersion, kind: "auto", category: "BUG", stage,
       shownMessage: Array.from(shownMessage).slice(0, 5000).join(""),
       errorText: Array.from(errorText).slice(0, 2000).join(""), fingerprint: key,
       clickPath: clickPath.slice(-30).map(line => Array.from(line).slice(0, 80).join("")), occurredAt: new Date().toISOString() });

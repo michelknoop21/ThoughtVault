@@ -1,0 +1,37 @@
+[
+  {
+    "path": "voorwaarde_wordt_opdracht-1.request.json",
+    "sha256": "b0fc7f5dd6b3be30678d0260954210e7441c52b6ab3be62344289c910634c853",
+    "length": 1480
+  },
+  {
+    "path": "voorwaarde_wordt_opdracht-1.response.json",
+    "sha256": "d4ee941ea21beaf75f03e6fec0d717fbb5416f1668893ee79f7fc5712f3177a5",
+    "length": 2672
+  },
+  {
+    "path": "voorwaarde_wordt_opdracht-1.response.txt",
+    "sha256": "76d420ba596e708020b45e8c61930ccf3a77b9302fe637d78bddd3f304b7dc76",
+    "length": 19
+  },
+  {
+    "path": "voorwaarde_wordt_opdracht-2.request.json",
+    "sha256": "f64fc576c7d23155afde5e5fc19a7c79d5407b21f0c2f5c24c2f75277ad5195e",
+    "length": 5118
+  },
+  {
+    "path": "voorwaarde_wordt_opdracht-2.response.json",
+    "sha256": "ac70952787a28033474da930c1d022de07c024472b76ca3e2d3d0216ddf8f362",
+    "length": 48080
+  },
+  {
+    "path": "voorwaarde_wordt_opdracht-2.response.txt",
+    "sha256": "d87789aeccc8a561288fa554d3529d3d6bcd91a3af8bdaff348aeb338189cc46",
+    "length": 1203
+  },
+  {
+    "path": "voorwaarde_wordt_opdracht.result.json",
+    "sha256": "b635d215c29b9811e91ab47d396cc5c31cfbf921845d0cefc738139dab35a536",
+    "length": 901
+  }
+]

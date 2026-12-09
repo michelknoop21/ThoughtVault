@@ -9,6 +9,7 @@ import { TitleBar } from "./components/layout/TitleBar";
 import { Sidebar } from "./components/layout/Sidebar";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { InfoBarHost } from "./components/ui/InfoBar";
+import FeedbackWidget from "./components/FeedbackWidget";
 import { HomePage } from "./pages/HomePage";
 import { RecordingPage } from "./pages/RecordingPage";
 import { TranscriptsPage } from "./pages/TranscriptsPage";
@@ -24,6 +25,7 @@ import { useSettingsStore } from "./stores/settingsStore";
 import { useLocalTranscriptsStore } from "./stores/localTranscriptsStore";
 import { initCrashReporter } from "./services/crashReporter";
 import { installClickPath, installConsoleForwarding, logRoute } from "./services/appLog";
+import { syncMcpServer } from "./services/mcp/server";
 import { useGlobalRecordingHandler } from "./hooks/useGlobalRecordingHandler";
 import { useSupportLifecycle } from "./hooks/useSupportLifecycle";
 
@@ -98,6 +100,11 @@ function KeyboardShortcuts() {
   return null;
 }
 
+function InboxRoute() {
+  const { search } = useLocation();
+  return <FeedbackWidget key={search} inbox={new URLSearchParams(search).get("nieuw") === "1" ? "unread" : "list"} />;
+}
+
 function ProtectedRoutes() {
   const identityMissing = useSupportStore(s => !isCompleteIdentity(s.name, s.email));
   const has_completed_onboarding = useSettingsStore(s => s.has_completed_onboarding);
@@ -124,6 +131,7 @@ function ProtectedRoutes() {
       <KeyboardShortcuts />
       <Routes>
         <Route path="/"            element={<HomePage />} />
+        <Route path="/meldingen"    element={<InboxRoute />} />
         <Route path="/recording"   element={<RecordingPage />} />
         <Route path="/tasks"       element={<TasksPage />} />
         <Route path="/transcripts" element={<TranscriptsPage />} />
@@ -155,6 +163,12 @@ export default function App() {
   }
 
   useEffect(() => { void loadLocalNotes(); }, []);
+
+  const mcpEnabled = useSettingsStore((s) => s.mcp_enabled);
+  useEffect(() => {
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    return syncMcpServer(mcpEnabled);
+  }, [mcpEnabled]);
 
   // One-time migration of recordings from %APPDATA% (Roaming) to %LOCALAPPDATA% (Local).
   // Roaming was getting picked up by OneDrive Known Folder Move and roaming profiles,

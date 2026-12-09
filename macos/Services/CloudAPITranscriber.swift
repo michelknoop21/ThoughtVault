@@ -59,6 +59,45 @@ enum CloudSTTProvider: String, CaseIterable, Identifiable, Sendable {
     static let baseURLDefaultsKey = "cloudSTTBaseURL"
 }
 
+extension CloudSTTProvider {
+    /// Only the transcription models the key may use under the workspace's model access (DEC-080).
+    static let openRouterTranscriptionModelsURL = URL(string: "https://openrouter.ai/api/v1/models/user?output_modalities=transcription")!
+
+    /// Ids of the models in a model list that output transcriptions; empty when the list is unusable.
+    static func transcriptionModelIds(_ data: Data) -> [String] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let items = root["data"] as? [[String: Any]] else { return [] }
+        return items.compactMap { item in
+            let outputs = (item["architecture"] as? [String: Any])?["output_modalities"] as? [String]
+            guard let id = item["id"] as? String, !id.isEmpty, outputs?.contains("transcription") ?? true else { return nil }
+            return id
+        }
+    }
+
+    /// The transcription models the OpenRouter key may use; empty without a key or an answer.
+    static func openRouterTranscriptionModels(apiKey: String) async -> [String] {
+        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return [] }
+        var request = URLRequest(url: openRouterTranscriptionModelsURL)
+        request.timeoutInterval = 15
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return [] }
+        return transcriptionModelIds(data)
+    }
+
+    /// Picker choices: on OpenRouter the key's list once loaded (presets it contains first), otherwise the presets.
+    func choices(listed: [String]) -> [String] {
+        guard self == .openrouter, !listed.isEmpty else { return models }
+        return models.filter(listed.contains) + listed.filter { !models.contains($0) }.sorted()
+    }
+
+    /// Whether `model` can be kept before the key's list is known: OpenRouter ids are always `vendor/model`.
+    func keeps(_ model: String) -> Bool {
+        self == .openrouter ? model.contains("/") : models.isEmpty || models.contains(model)
+    }
+}
+
 // MARK: - Transcriber
 
 struct CloudAPITranscriber: LocalTranscriber {
@@ -91,11 +130,20 @@ struct CloudAPITranscriber: LocalTranscriber {
     }
 
     func transcribe(url: URL, profileId: String?, onProgress: @Sendable @escaping (Double) -> Void) async throws -> String {
+        try await transcribeTimed(url: url, profileId: profileId, onProgress: onProgress).text
+    }
+
+    /// `verbose_json` carries segment times, but not every model accepts it: OpenAI's gpt-4o
+    /// transcription models refuse it with a 400. Whisper models accept it at OpenAI, Groq and OpenRouter.
+    // ponytail: model-name check; a per-model list once a custom endpoint needs otherwise.
+    var wantsSegments: Bool { model.lowercased().contains("whisper") }
+
+    func transcribeTimed(url: URL, profileId: String?, onProgress: @Sendable @escaping (Double) -> Void) async throws -> TimedTranscript {
         guard !apiKey.trimmingCharacters(in: .whitespaces).isEmpty else {
-            throw LocalTranscriberError.cloudFailed("Geen API-sleutel ingesteld voor \(providerName).")
+            throw LocalTranscriberError.cloudFailed(.configuration, "Geen API-sleutel ingesteld voor \(providerName).")
         }
         guard endpoint != nil, !model.isEmpty else {
-            throw LocalTranscriberError.cloudFailed("Adres of model ontbreekt in de instellingen.")
+            throw LocalTranscriberError.cloudFailed(.configuration, "Adres of model ontbreekt in de instellingen.")
         }
         onProgress(0.02)
 
@@ -104,20 +152,20 @@ struct CloudAPITranscriber: LocalTranscriber {
         onProgress(0.05)
 
         // No vocabulary prompt, as with local Whisper: names are corrected afterwards in LLMService.
-        var parts: [String] = []
+        var parts: [TimedTranscript] = []
         for (index, chunkURL) in chunks.enumerated() {
             parts.append(try await upload(audio: try Data(contentsOf: chunkURL), prompt: nil))
             onProgress(0.05 + 0.95 * Double(index + 1) / Double(chunks.count))
         }
 
-        let text = parts.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = parts.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw LocalTranscriberError.emptyResult }
-        return text
+        return TimedTranscript(text: text, pieces: TimedPiece.offset(parts, chunkDuration: Self.chunkDuration))
     }
 
-    /// Uploads one WAV chunk and returns its `text`.
-    func upload(audio: Data, prompt: String?) async throws -> String {
-        guard let endpoint else { throw LocalTranscriberError.cloudFailed("Ongeldig adres: \(baseURL)") }
+    /// Uploads one WAV chunk and returns its `text`, with segment times when the model gives them.
+    func upload(audio: Data, prompt: String?) async throws -> TimedTranscript {
+        guard let endpoint else { throw LocalTranscriberError.cloudFailed(.configuration, "Ongeldig adres: \(baseURL)") }
         let boundary = "ThoughtVault-\(UUID().uuidString)"
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
@@ -125,20 +173,27 @@ struct CloudAPITranscriber: LocalTranscriber {
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
 
-        var fields = [("model", model), ("language", "nl"), ("response_format", "json")]
+        var fields = [("model", model), ("language", "nl"), ("response_format", wantsSegments ? "verbose_json" : "json")]
         if let prompt { fields.append(("prompt", prompt)) }
         let body = Self.multipartBody(boundary: boundary, fields: fields, audio: audio)
 
-        let (data, response) = try await session.upload(for: request, from: body)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.upload(for: request, from: body)
+        } catch let error as URLError where error.code != .cancelled {
+            throw LocalTranscriberError.cloudFailed(.connection, error.localizedDescription)
+        }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            throw LocalTranscriberError.cloudFailed(Self.errorMessage(status: status, body: data, provider: providerName))
+            let message = Self.errorMessage(status: status, body: data, provider: providerName)
+            throw LocalTranscriberError.cloudFailed(status == 0 ? .unexpectedResponse : .http(status), message)
         }
-        struct Reply: Decodable { let text: String }
+        struct Reply: Decodable { let text: String; let segments: [TimedPiece]? }
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else {
-            throw LocalTranscriberError.cloudFailed("Onverwacht antwoord van \(providerName).")
+            throw LocalTranscriberError.cloudFailed(.unexpectedResponse, "Onverwacht antwoord van \(providerName).")
         }
-        return reply.text
+        return TimedTranscript(text: reply.text, pieces: reply.segments ?? [])
     }
 
     static func multipartBody(boundary: String, fields: [(String, String)], audio: Data) -> Data {

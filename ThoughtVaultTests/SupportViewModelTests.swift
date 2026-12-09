@@ -3,6 +3,9 @@ import XCTest
 @testable import ThoughtVault
 
 final class SupportViewModelTests: XCTestCase {
+    /// The crash marker names the build that wrote it (TV-000025).
+    private static func marker(_ stage: String) -> String { "build=\(AppLog.sessionBuild)\n\(stage)" }
+
     @MainActor
     private func fixture() -> (SupportViewModel, SupportRelay, UserDefaults, URLSession, URL, String) {
         let suite = "SupportViewModelTests-\(UUID().uuidString)"
@@ -36,7 +39,7 @@ final class SupportViewModelTests: XCTestCase {
         XCTAssertTrue(vm.hasBegunSession)
         AppLog.setSessionStage("opnemen", in: directory)
         XCTAssertNil(vm.beginSessionIfNeeded(in: directory))
-        XCTAssertEqual(try String(contentsOf: directory.appending(path: "session.open"), encoding: .utf8), "opnemen")
+        XCTAssertEqual(try String(contentsOf: directory.appending(path: "session.open"), encoding: .utf8), Self.marker("opnemen"))
     }
 
     @MainActor func testCleanStartupDoesNotReportCrashOnRootRestart() {
@@ -81,7 +84,7 @@ final class SupportViewModelTests: XCTestCase {
         vm.reconcileSession(isBackground: false, in: directory)
         AppLog.setSessionStage("opnemen", in: directory)
         XCTAssertEqual(previous, .crashed(stage: "notule"))
-        XCTAssertEqual(try String(contentsOf: directory.appending(path: "session.open"), encoding: .utf8), "opnemen")
+        XCTAssertEqual(try String(contentsOf: directory.appending(path: "session.open"), encoding: .utf8), Self.marker("opnemen"))
         XCTAssertNil(vm.beginSessionIfNeeded(in: directory))
     }
 
@@ -144,13 +147,13 @@ final class SupportViewModelTests: XCTestCase {
         vm.addTask(task)
         vm.updateTask(task.id, status: .transcribing)
         let marker = AppLog.directory.appending(path: "session.open")
-        XCTAssertEqual(try String(contentsOf: marker, encoding: .utf8), "transcriberen")
+        XCTAssertEqual(try String(contentsOf: marker, encoding: .utf8), Self.marker("transcriberen"))
         vm.updateTask(task.id, status: .completed)
-        XCTAssertEqual(try String(contentsOf: marker, encoding: .utf8), "")
+        XCTAssertEqual(try String(contentsOf: marker, encoding: .utf8), Self.marker(""))
         vm.recordingState = .preparing
-        XCTAssertEqual(try String(contentsOf: marker, encoding: .utf8), "opnemen")
+        XCTAssertEqual(try String(contentsOf: marker, encoding: .utf8), Self.marker("opnemen"))
         vm.recordingState = .idle
-        XCTAssertEqual(try String(contentsOf: marker, encoding: .utf8), "")
+        XCTAssertEqual(try String(contentsOf: marker, encoding: .utf8), Self.marker(""))
     }
 
     @MainActor func testAutomaticPayloadNeverStoresDynamicFailureContent() async throws {
@@ -185,6 +188,11 @@ final class SupportViewModelTests: XCTestCase {
             XCTAssertEqual(json["errorText"] as? String, "Verwerking mislukt tijdens \(stage).")
             XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("PRIVATE_"))
         }
+    }
+
+    func testBusyMicrophoneSentenceHasStaticLogCode() throws {
+        let shown = try XCTUnwrap(AudioRecorderError.microphoneBusy(status: 561_017_449).errorDescription)
+        XCTAssertEqual(RecordingViewModel.failureDiagnostic(shown: shown, error: nil).code, "mic-busy")
     }
 
     @MainActor func testAutomaticReportCarriesSafeDiagnosticAndStableFingerprint() async throws {
@@ -370,8 +378,13 @@ final class SupportViewModelTests: XCTestCase {
         await vm.loadTickets()
         XCTAssertEqual(vm.unreadCount, 1)
         let ticket = try XCTUnwrap(vm.tickets.first)
+        vm.showInbox(ticket: ticket)
+        XCTAssertEqual(vm.requestedTicket?.id, ticket.id)
+        XCTAssertEqual(vm.unreadCount, 1)
         await vm.openThread(ticket)
         XCTAssertEqual(vm.unreadCount, 0)
+        XCTAssertEqual(vm.tickets.first?.unread, false)
+        XCTAssertEqual(vm.tickets.first?.status, "WAITING_FOR_USER")
     }
 
     @MainActor func testTicketReadFailuresPreserveExistingState() async {

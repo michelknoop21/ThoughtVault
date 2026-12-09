@@ -2,6 +2,7 @@ import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 let support: typeof import("../supportStore");
+let version: string | undefined;
 const creds = new Map<string, string>();
 const answers: Record<string, Array<number | "offline" | "malformed">> = {};
 const sent: Array<{ path: string; body: any; headers: Record<string, string> }> = [];
@@ -14,13 +15,18 @@ const item = (over: Partial<import("../supportStore").QueuedReport> = {}): impor
 const state = () => support.useSupportStore.getState();
 const reports = () => sent.filter(s => s.path === "/reports");
 beforeEach(async () => {
+  version = "1.0.312";
   vi.resetModules(); vi.useFakeTimers(); localStorage.clear(); creds.clear(); sent.length = 0; pause = undefined;
   for (const key of Object.keys(answers)) delete answers[key];
   vi.mocked(invoke).mockImplementation(async (cmd, args: any) => {
     if (cmd === "store_credential") { creds.set(args.key, args.value); return; }
     if (cmd === "load_credential") return creds.get(args.key) ?? null;
+    if (cmd === "log_scrub") return args.text;
     if (cmd === "log_tail") return "log-tail";
-    if (cmd === "get_app_version") return "1.0.312";
+    if (cmd === "get_app_version") {
+      if (!version) throw new Error("version unavailable");
+      return version;
+    }
     if (cmd === "get_system_specs") return { cpu: "Review CPU", memory_gb: 16, os_version: "Windows 11" };
     if (cmd === "proxy_request") {
       const path = args.request.url.replace("https://thoughtvault.yinga.ai/support", "");
@@ -236,4 +242,31 @@ it("holds a manual report if stored identity overflows during registration", asy
   });
   expect(await state().submitManual("QUESTION", "Draft retained")).toBe("queued");
   expect(reports()).toHaveLength(0); expect(state().queue[0].shownMessage).toBe("Draft retained");
+});
+
+it.each(["manual", "auto"])("keeps the original %s report version across an offline retry and restart", async kind => {
+  answers["/reports"] = ["offline"];
+  if (kind === "manual") {
+    expect(await state().submitManual("QUESTION", "Vraag")).toBe("queued");
+  } else {
+    const { enqueueFailure } = await import("../../services/crashReporter");
+    expect(await enqueueFailure("crash", "Gestopt", "gestopt", crypto.randomUUID())).toBe("queued");
+    await state().flushQueue();
+  }
+  expect(reports()).toHaveLength(1);
+  version = "1.0.354";
+  vi.resetModules();
+  support = await import("../supportStore");
+  await state().flushQueue();
+  expect(reports().map(r => r.body.appVersion)).toEqual(["1.0.312", "1.0.312"]);
+  expect(state().queue).toHaveLength(0);
+});
+
+it("retains a report when its version is unavailable and falls back when sending", async () => {
+  version = undefined;
+  expect(await state().submitManual("QUESTION", "Vraag")).toBe("queued");
+  expect(state().queue).toHaveLength(1);
+  version = "1.0.354";
+  await state().flushQueue();
+  expect(reports()[0].body.appVersion).toBe("1.0.354");
 });

@@ -280,6 +280,9 @@ struct IOSBrandBar: View {
     var initials: String = ""
     var onAccount: (() -> Void)? = nil
 
+    var onInbox: (() -> Void)?
+    var unread = 0
+
     var body: some View {
         HStack(spacing: 11) {
             Image("AppLogo")
@@ -291,6 +294,17 @@ struct IOSBrandBar: View {
                 .font(.system(size: 15.5, weight: .semibold))
                 .foregroundStyle(IOSColor.text)
             Spacer(minLength: 0)
+            if let onInbox {
+                Button(action: onInbox) {
+                    HStack(spacing: 4) {
+                        Text("Meldingen")
+                        if unread > 0 { Text(unread, format: .number).bold() }
+                    }
+                    .font(.subheadline)
+                    .frame(minHeight: 44)
+                }
+                .accessibilityValue(Text("\(unread) ongelezen meldingen"))
+            }
             if let onAccount {
                 Button(action: onAccount) {
                     IOSAvatar(initials: initials, size: 34)

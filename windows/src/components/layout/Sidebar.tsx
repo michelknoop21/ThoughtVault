@@ -10,6 +10,7 @@ import {
   ChevronLeft24Regular,
   ChevronRight24Regular,
   People24Regular,
+  ChatBubblesQuestion24Regular,
 } from "../ui/StudioIcons";
 import { useLocalTranscriptsStore } from "../../stores/localTranscriptsStore";
 import { useTranscriptsStore } from "../../stores/transcriptsStore";
@@ -58,6 +59,8 @@ export function Sidebar({ updateAvailable = false }: { updateAvailable?: boolean
       <SidebarItem to="/transcripts" icon={<DocumentText24Regular />} label="Notulen" shortcut="Ctrl+4" />
       <SidebarItem to="/people" icon={<People24Regular />} label="Mensen" shortcut="Ctrl+5" />
 
+      <SidebarItem to="/meldingen" icon={<ChatBubblesQuestion24Regular />} label="Meldingen" badge={unread} />
+
       {!collapsed && location.pathname !== "/" && recent.length > 0 && <section className="sidebar-recent" aria-label="Recente notulen">
         <h2>Recent</h2>
         {recent.map(t => <button key={t.id} onClick={() => { select(t.id); navigate("/transcripts"); }} title={t.title}>
@@ -71,7 +74,7 @@ export function Sidebar({ updateAvailable = false }: { updateAvailable?: boolean
       <hr className="sidebar-divider" />
 
       {/* Bottom items */}
-      <SidebarItem to="/settings" icon={<Settings24Regular />} label="Instellingen" updateAvailable={updateAvailable} shortcut="Ctrl+6" badge={unread} />
+      <SidebarItem to="/settings" icon={<Settings24Regular />} label="Instellingen" updateAvailable={updateAvailable} shortcut="Ctrl+6" />
       {!collapsed && <BrandFooter compact />}
     </nav>
   );

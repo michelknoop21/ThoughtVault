@@ -202,7 +202,7 @@ jobs:
           if ($Url.Scheme -ne 'https' -or $Url.Host -ne 'thoughtvault.yinga.ai') { throw "Unexpected previous installer URL" }
           New-Item -ItemType Directory -Force build/previous | Out-Null
           Invoke-WebRequest $Url.AbsoluteUri -OutFile build/previous/ThoughtVault.msi
-          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-windows-installer.ps1 -Installer "build/${{ steps.names.outputs.msi_name }}" -PreviousInstaller "build/previous/ThoughtVault.msi"
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-windows-installer.ps1 -Installer "build/${{ steps.names.outputs.msi_name }}" -PreviousInstaller "build/previous/ThoughtVault.msi" -ExpectedVersion "${{ steps.meta.outputs.version }}"
           if ($LASTEXITCODE -ne 0) { throw "Installation verification failed" }
 
       - name: Upload to server

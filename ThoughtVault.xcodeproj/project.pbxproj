@@ -7,6 +7,20 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7FBAD0D639238325FEB05F7E /* McpRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53BA319DC38909D2F49BBD26 /* McpRouter.swift */; };
+		2E30BEB4A05F7DDE0A20A75E /* McpRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53BA319DC38909D2F49BBD26 /* McpRouter.swift */; };
+		357316F4357917ECE463C50C /* McpTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E0DA06229289749CEF325F /* McpTools.swift */; };
+		9952D16749DD9EE45E5446FB /* McpTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E0DA06229289749CEF325F /* McpTools.swift */; };
+		571514D6343BDA6315A9F7F1 /* McpServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 898E33C8244B208BED7A98CF /* McpServer.swift */; };
+		AC26B72FD921B510C492AB7E /* McpServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 898E33C8244B208BED7A98CF /* McpServer.swift */; };
+		5FEC1103F03BD061D6C0DBB9 /* McpBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 681CA4A245C67B7D8AAAEFBE /* McpBridge.swift */; };
+		ED2E8A01587826AFBDF0599B /* McpBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 681CA4A245C67B7D8AAAEFBE /* McpBridge.swift */; };
+		1CC9DC271CE74DF4C3163069 /* McpSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB4A7861FD680050B3BD0DE1 /* McpSettingsSection.swift */; };
+		AD3FEB32107385ADA0D50060 /* McpSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB4A7861FD680050B3BD0DE1 /* McpSettingsSection.swift */; };
+		A7DED677069D4FC36536E973 /* tools.json in Resources */ = {isa = PBXBuildFile; fileRef = C0D0C0E6EC2AA080CAE14D47 /* tools.json */; };
+		28A286634A39AEDC51D1D99B /* tools.json in Resources */ = {isa = PBXBuildFile; fileRef = C0D0C0E6EC2AA080CAE14D47 /* tools.json */; };
+		38E5D34E0F9249315A0AF5C8 /* McpRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2910108316DC9DC2AF7942F3 /* McpRouterTests.swift */; };
+		CE0EC5748CF9A0F5C5CD17DE /* protocol-fixtures.json in Resources */ = {isa = PBXBuildFile; fileRef = A68AA78420A0790797870AA2 /* protocol-fixtures.json */; };
 		AE704DABDC1A4F14A1E36347 /* UpdateCheckServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70A85129A0F43F08BFFEF6E; };
 		4E9445C0F1734011B723A132 /* LibraryOrganizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F867808426B64BD697FCFB8E /* LibraryOrganizationTests.swift */; };
 		0E87941E2E4D43A19DEE66B0 /* LibraryNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 443774CB90E04E49BBD5BC37 /* LibraryNavigation.swift */; };
@@ -56,7 +70,13 @@
 		ABPK0002 /* ParakeetModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAPK0002 /* ParakeetModelStore.swift */; };
 		ABDG0001 /* DiagnosticLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = FADG0001 /* DiagnosticLog.swift */; };
 		AAPK0003 /* ParakeetTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAPK0003 /* ParakeetTranscriber.swift */; };
+		AASPR001 /* SpeakerModelRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FASPR001 /* SpeakerModelRow.swift */; };
+		AASPD001 /* SpeakerDiarizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FASPD001 /* SpeakerDiarizer.swift */; };
+		AASP0001 /* SpeakerTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = FASP0001 /* SpeakerTranscript.swift */; };
 		ABPK0003 /* ParakeetTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAPK0003 /* ParakeetTranscriber.swift */; };
+		ABSPR001 /* SpeakerModelRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FASPR001 /* SpeakerModelRow.swift */; };
+		ABSPD001 /* SpeakerDiarizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FASPD001 /* SpeakerDiarizer.swift */; };
+		ABSP0001 /* SpeakerTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = FASP0001 /* SpeakerTranscript.swift */; };
 		ACPK0001 /* ParakeetCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBPK0001 /* ParakeetCatalogTests.swift */; };
 		ACPK0002 /* NotulenDefaultMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBPK0002 /* NotulenDefaultMigrationTests.swift */; };
 		AFFA0001 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = SDFA0001 /* FluidAudio */; };
@@ -258,6 +278,7 @@
 		AB00T19B /* tone-1s.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = FB00T19B /* tone-1s.mp4 */; };
 		AB00T19C /* video-no-audio.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = FB00T19C /* video-no-audio.mp4 */; };
 		AB0000M1 /* AudioMixerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000M1 /* AudioMixerTests.swift */; };
+		ABSP00T1 /* SpeakerTranscriptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBSP00T1 /* SpeakerTranscriptTests.swift */; };
 		AB0000A1 /* SystemAudioStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000A1 /* SystemAudioStorageTests.swift */; };
 		AB0000A2 /* CancelRecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000A2 /* CancelRecordingTests.swift */; };
 		AB0000E22 /* RecordingInterruptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000E22 /* RecordingInterruptionTests.swift */; };
@@ -450,6 +471,14 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		53BA319DC38909D2F49BBD26 /* McpRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpRouter.swift; path = macos/Services/MCP/McpRouter.swift; sourceTree = SOURCE_ROOT; };
+		D9E0DA06229289749CEF325F /* McpTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpTools.swift; path = macos/Services/MCP/McpTools.swift; sourceTree = SOURCE_ROOT; };
+		898E33C8244B208BED7A98CF /* McpServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpServer.swift; path = macos/Services/MCP/McpServer.swift; sourceTree = SOURCE_ROOT; };
+		681CA4A245C67B7D8AAAEFBE /* McpBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpBridge.swift; path = macos/Services/MCP/McpBridge.swift; sourceTree = SOURCE_ROOT; };
+		EB4A7861FD680050B3BD0DE1 /* McpSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpSettingsSection.swift; path = macos/Views/McpSettingsSection.swift; sourceTree = SOURCE_ROOT; };
+		C0D0C0E6EC2AA080CAE14D47 /* tools.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = tools.json; path = data/mcp/tools.json; sourceTree = SOURCE_ROOT; };
+		2910108316DC9DC2AF7942F3 /* McpRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpRouterTests.swift; path = ThoughtVaultTests/McpRouterTests.swift; sourceTree = SOURCE_ROOT; };
+		A68AA78420A0790797870AA2 /* protocol-fixtures.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = protocol-fixtures.json; path = data/mcp/protocol-fixtures.json; sourceTree = SOURCE_ROOT; };
 		D70A85129A0F43F08BFFEF6E /* UpdateCheckServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckServiceTests.swift; sourceTree = "<group>"; };
 		F867808426B64BD697FCFB8E /* LibraryOrganizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryOrganizationTests.swift; sourceTree = "<group>"; };
 		443774CB90E04E49BBD5BC37 /* LibraryNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryNavigation.swift; sourceTree = "<group>"; };
@@ -469,6 +498,9 @@
 		FBCP0001 /* ContinuedProcessingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinuedProcessingTests.swift; sourceTree = "<group>"; };
 		FADG0001 /* DiagnosticLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticLog.swift; sourceTree = "<group>"; };
 		FAPK0003 /* ParakeetTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetTranscriber.swift; sourceTree = "<group>"; };
+		FASPR001 /* SpeakerModelRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakerModelRow.swift; sourceTree = "<group>"; };
+		FASPD001 /* SpeakerDiarizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakerDiarizer.swift; sourceTree = "<group>"; };
+		FASP0001 /* SpeakerTranscript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakerTranscript.swift; sourceTree = "<group>"; };
 		FBPK0001 /* ParakeetCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetCatalogTests.swift; sourceTree = "<group>"; };
 		FBPK0002 /* NotulenDefaultMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotulenDefaultMigrationTests.swift; sourceTree = "<group>"; };
 		FA0F0701 /* SupportIdentityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportIdentityView.swift; sourceTree = "<group>"; };
@@ -658,6 +690,7 @@
 		FB00T19B /* tone-1s.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tone-1s.mp4"; sourceTree = "<group>"; };
 		FB00T19C /* video-no-audio.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "video-no-audio.mp4"; sourceTree = "<group>"; };
 		FB0000M1 /* AudioMixerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioMixerTests.swift; sourceTree = "<group>"; };
+		FBSP00T1 /* SpeakerTranscriptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakerTranscriptTests.swift; sourceTree = "<group>"; };
 		FB0000A1 /* SystemAudioStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemAudioStorageTests.swift; sourceTree = "<group>"; };
 		FB0000A2 /* CancelRecordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CancelRecordingTests.swift; sourceTree = "<group>"; };
 		FB0000E22 /* RecordingInterruptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingInterruptionTests.swift; sourceTree = "<group>"; };
@@ -832,6 +865,8 @@
 				FACP0001 /* ContinuedProcessing.swift */,
 				FADG0001 /* DiagnosticLog.swift */,
 				FAPK0003 /* ParakeetTranscriber.swift */,
+				FASPD001 /* SpeakerDiarizer.swift */,
+				FASP0001 /* SpeakerTranscript.swift */,
 				FA0000K2 /* AppleFoundationModelService.swift */,
 				FA0000K1 /* AnthropicLLMService.swift */,
 				FA0000OR /* OpenRouterModels.swift */,
@@ -862,6 +897,14 @@
 				FB000401 /* VaultFolderStore.swift */,
 				FA000054 /* MeetingNotificationService.swift */,
 				FA000015 /* NetworkMonitor.swift */,
+				53BA319DC38909D2F49BBD26 /* McpRouter.swift */,
+				D9E0DA06229289749CEF325F /* McpTools.swift */,
+				898E33C8244B208BED7A98CF /* McpServer.swift */,
+				681CA4A245C67B7D8AAAEFBE /* McpBridge.swift */,
+				EB4A7861FD680050B3BD0DE1 /* McpSettingsSection.swift */,
+				C0D0C0E6EC2AA080CAE14D47 /* tools.json */,
+				2910108316DC9DC2AF7942F3 /* McpRouterTests.swift */,
+				A68AA78420A0790797870AA2 /* protocol-fixtures.json */,
 				FA0F0A01 /* AppLog.swift */,
 				FA0F0C01 /* SupportRelay.swift */,
 				FA0F0B01 /* SupportModels.swift */,
@@ -932,6 +975,7 @@
 				FAPK1200 /* SettingsView+VerwerkingIOS.swift */,
 				FAPK1100 /* SettingsView+VerwerkingLogic.swift */,
 				FAPK1000 /* ParakeetModelRows.swift */,
+				FASPR001 /* SpeakerModelRow.swift */,
 				FA0000K7 /* SettingsView+Verwerking.swift */,
 				F1D71F9B7A4C14F2548A9932 /* SettingsView+Cards.swift */,
 				FA0000K6 /* SettingsView+Studio.swift */,
@@ -1041,6 +1085,7 @@
 				FB000008 /* LLMChunkingTests.swift */,
 				FB0000A1 /* SystemAudioStorageTests.swift */,
 				FB0000M1 /* AudioMixerTests.swift */,
+				FBSP00T1 /* SpeakerTranscriptTests.swift */,
 				FB00T19A /* AudioExtractorTests.swift */,
 				FB0000A2 /* CancelRecordingTests.swift */,
 				FB0000E22 /* RecordingInterruptionTests.swift */,
@@ -1203,6 +1248,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A7DED677069D4FC36536E973 /* tools.json in Resources */,
 				AA000041 /* Localizable.strings in Resources */,
 				AA000042 /* Localizable.strings in Resources */,
 				AA000043 /* PrivacyInfo.xcprivacy in Resources */,
@@ -1217,6 +1263,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				28A286634A39AEDC51D1D99B /* tools.json in Resources */,
 				1C0B282982F32DD265B211FB /* Localizable.strings in Resources */,
 				CFB647584DEC845B17AFE6EC /* Localizable.strings in Resources */,
 				A2153F886454AABBC7D1AA12 /* PrivacyInfo.xcprivacy in Resources */,
@@ -1234,6 +1281,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7FBAD0D639238325FEB05F7E /* McpRouter.swift in Sources */,
+				357316F4357917ECE463C50C /* McpTools.swift in Sources */,
+				571514D6343BDA6315A9F7F1 /* McpServer.swift in Sources */,
+				5FEC1103F03BD061D6C0DBB9 /* McpBridge.swift in Sources */,
+				1CC9DC271CE74DF4C3163069 /* McpSettingsSection.swift in Sources */,
 				E5338A938CE845CDACAB772F /* TaskHistorySection.swift in Sources */,
 				84E2633568704A369455B70E /* TaskHistoryDetailView.swift in Sources */,
 				1903C1007D0849DDB0EC31B7 /* TaskReprocessSheet.swift in Sources */,
@@ -1250,6 +1302,9 @@
 				AAPK1100 /* SettingsView+VerwerkingLogic.swift in Sources */,
 				AAPK1000 /* ParakeetModelRows.swift in Sources */,
 				AAPK0003 /* ParakeetTranscriber.swift in Sources */,
+				AASPR001 /* SpeakerModelRow.swift in Sources */,
+				AASPD001 /* SpeakerDiarizer.swift in Sources */,
+				AASP0001 /* SpeakerTranscript.swift in Sources */,
 				AA000001 /* ThoughtVaultApp.swift in Sources */,
 				AA0F0601 /* MenuBarViews.swift in Sources */,
 				AA000002 /* ContentView.swift in Sources */,
@@ -1414,6 +1469,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				38E5D34E0F9249315A0AF5C8 /* McpRouterTests.swift in Sources */,
 				5318E63393F44311886DC09F /* SuggestedModelsTests.swift in Sources */,
 				3B9347916B10415EA631462E /* TaskHistoryStoreTests.swift in Sources */,
 				ACPK0001 /* ParakeetCatalogTests.swift in Sources */,
@@ -1446,6 +1502,7 @@
 				AB000008 /* LLMChunkingTests.swift in Sources */,
 				AB0000A1 /* SystemAudioStorageTests.swift in Sources */,
 				AB0000M1 /* AudioMixerTests.swift in Sources */,
+				ABSP00T1 /* SpeakerTranscriptTests.swift in Sources */,
 				AB00T19A /* AudioExtractorTests.swift in Sources */,
 				AB0000A2 /* CancelRecordingTests.swift in Sources */,
 				AB0000E22 /* RecordingInterruptionTests.swift in Sources */,
@@ -1477,6 +1534,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CE0EC5748CF9A0F5C5CD17DE /* protocol-fixtures.json in Resources */,
 				ABDOCFX1 /* fixtures.json in Resources */,
 				AB0F0E01 /* envelope-fixture.json in Resources */,
 				AB000006 /* GraphCalendarViewResponse.json in Resources */,
@@ -1493,6 +1551,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2E30BEB4A05F7DDE0A20A75E /* McpRouter.swift in Sources */,
+				9952D16749DD9EE45E5446FB /* McpTools.swift in Sources */,
+				AC26B72FD921B510C492AB7E /* McpServer.swift in Sources */,
+				ED2E8A01587826AFBDF0599B /* McpBridge.swift in Sources */,
+				AD3FEB32107385ADA0D50060 /* McpSettingsSection.swift in Sources */,
 				02A2FD6AFCCF4BD0BDF0BB7B /* TaskHistorySection.swift in Sources */,
 				741B2862754C4B6389C228DE /* TaskHistoryDetailView.swift in Sources */,
 				7CDFA23848BC4D398BB9DCFA /* TaskReprocessSheet.swift in Sources */,
@@ -1509,6 +1572,9 @@
 				ABPK1100 /* SettingsView+VerwerkingLogic.swift in Sources */,
 				ABPK1000 /* ParakeetModelRows.swift in Sources */,
 				ABPK0003 /* ParakeetTranscriber.swift in Sources */,
+				ABSPR001 /* SpeakerModelRow.swift in Sources */,
+				ABSPD001 /* SpeakerDiarizer.swift in Sources */,
+				ABSP0001 /* SpeakerTranscript.swift in Sources */,
 				AB00FA00DS01 /* DebugScreenshotSeed.swift in Sources */,
 				AB01FA00CSB1 /* ContextSuggestionBar.swift in Sources */,
 				AB02FA00CH01 /* ContextHistory.swift in Sources */,
@@ -1821,7 +1887,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 338;
+				CURRENT_PROJECT_VERSION = 367;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = XL9KN38ATX;
 				ENABLE_APP_SANDBOX = YES;
@@ -1839,7 +1905,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.338;
+				MARKETING_VERSION = 1.0.367;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVault;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
@@ -1862,7 +1928,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 338;
+				CURRENT_PROJECT_VERSION = 367;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = XL9KN38ATX;
 				ENABLE_APP_SANDBOX = YES;
@@ -1880,7 +1946,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.338;
+				MARKETING_VERSION = 1.0.367;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVault;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
@@ -1897,12 +1963,12 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 338;
+				CURRENT_PROJECT_VERSION = 367;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.338;
+				MARKETING_VERSION = 1.0.367;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVaultTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
@@ -1917,12 +1983,12 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 338;
+				CURRENT_PROJECT_VERSION = 367;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.338;
+				MARKETING_VERSION = 1.0.367;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVaultTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
@@ -1941,7 +2007,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 338;
+				CURRENT_PROJECT_VERSION = 367;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = XL9KN38ATX;
 				ENABLE_APP_SANDBOX = YES;
@@ -1958,7 +2024,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.338;
+				MARKETING_VERSION = 1.0.367;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVault;
 				PRODUCT_NAME = ThoughtVault;
 				SUPPORTED_PLATFORMS = macosx;
@@ -1979,7 +2045,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 338;
+				CURRENT_PROJECT_VERSION = 367;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = XL9KN38ATX;
 				ENABLE_APP_SANDBOX = YES;
@@ -1996,7 +2062,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.338;
+				MARKETING_VERSION = 1.0.367;
 				PRODUCT_BUNDLE_IDENTIFIER = com.buildmind.ThoughtVault;
 				PRODUCT_NAME = ThoughtVault;
 				SUPPORTED_PLATFORMS = macosx;

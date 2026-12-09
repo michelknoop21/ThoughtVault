@@ -7,11 +7,28 @@ window.runEditorTest=async()=>{
  const click=text=>{const button=[...document.querySelectorAll('button')].find(b=>b.textContent===text);if(!button||button.disabled)throw Error('Unavailable button: '+text);button.click();};
  const field=(name,value)=>{const input=document.querySelector(`[aria-label="${name}"]`);input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));};
  click('Yinga toevoegen');await wait(()=>library.styles.length===1);await wait(()=>!document.querySelector('button').disabled);trace.push('Yinga toegevoegd');
+ click('Beheren');
+ if(!document.querySelector('dialog[open]'))throw Error('Beheeracties niet bereikbaar');
+ click('Sluiten');
+ field('Bedrijfsnaam','Niet bewaren');click('Annuleren');
+ if(document.querySelector('[aria-label="Bedrijfsnaam"]').value!==library.styles[0].company)throw Error('Annuleren herstelde de bedrijfsnaam niet');
  const snapshot=JSON.stringify(library.styles[0]);
  field('Naam huisstijl','Yinga aangepast');click('Opslaan');await wait(()=>library.styles[0].revision===2);await wait(()=>!document.querySelector('button').disabled);trace.push('hernoemd en versie 2');
  click('Standaard maken');await wait(()=>library.defaultId==='yinga');await wait(()=>!document.querySelector('button').disabled);trace.push('standaard');
  click('Exporteren');await wait(()=>!!exported);if(TVDocument.parseBranding(exported.text).name!=='Yinga aangepast')throw Error('Wrong export');trace.push('export');
  click('Dupliceren');click('Opslaan');await wait(()=>library.styles.length===2);await wait(()=>!document.querySelector('button').disabled);trace.push('duplicaat');
+ const savedCopy = library.styles[1];
+ const picker = document.querySelector('[aria-label="Huisstijl kiezen"]');
+ click('Dupliceren');click('Annuleren');
+ const restoredSelection = picker.value === savedCopy.id;
+ // Select the saved copy explicitly so the second scenario runs independently.
+ picker.value = savedCopy.id;picker.dispatchEvent(new Event('change'));
+ document.querySelector('details[open] summary').click();
+ click('Opslaan');await wait(()=>library.styles.find(style=>style.id===savedCopy.id)?.revision===2);
+ await wait(()=>!document.querySelector('button').disabled);
+ const stayedClosed = !document.querySelector('details[open]');
+ if(!restoredSelection || !stayedClosed)throw Error('Selectie hersteld: '+restoredSelection+', secties dicht gebleven: '+stayedClosed);
+ trace.push('oorspronkelijke selectie hersteld','gesloten secties behouden');
  click('Verwijderen');await wait(()=>library.styles.length===1);await wait(()=>!document.querySelector('button').disabled);trace.push('verwijderd');
  const file=document.querySelector('input[type=file]');
  const upload=text=>{const transfer=new DataTransfer();transfer.items.add(new File([text],'Yinga.tvhuisstijl',{type:'application/json'}));file.files=transfer.files;file.dispatchEvent(new Event('change',{bubbles:true}));};

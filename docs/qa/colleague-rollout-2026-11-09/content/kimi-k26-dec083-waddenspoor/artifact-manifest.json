@@ -1,0 +1,52 @@
+[
+  {
+    "path": "waddenspoor-1.request.json",
+    "sha256": "335af593b3946fdde692b9aa677bd0455e76e852f2dfa53b03e7ca09c3b51175",
+    "length": 5198
+  },
+  {
+    "path": "waddenspoor-1.response.json",
+    "sha256": "b5f7ffa3e15a4d221fbaa39a81e82614a8028a43e57df57fcc18edbcbc61fd12",
+    "length": 17383
+  },
+  {
+    "path": "waddenspoor-1.response.txt",
+    "sha256": "4eb9b8d8af05da1a5aaa086a651c6abc471020e5cc9eed95af7583cbe87190c7",
+    "length": 1199
+  },
+  {
+    "path": "waddenspoor-2.request.json",
+    "sha256": "d638a5523776312241f715572f375a69f7abe06d97219526947e6c56b8d487bf",
+    "length": 1451
+  },
+  {
+    "path": "waddenspoor-2.response.json",
+    "sha256": "3341492fabc3f3896afeae49f6e73c2993cb74585b743780873fc4c7e35751bb",
+    "length": 1953
+  },
+  {
+    "path": "waddenspoor-2.response.txt",
+    "sha256": "76d420ba596e708020b45e8c61930ccf3a77b9302fe637d78bddd3f304b7dc76",
+    "length": 19
+  },
+  {
+    "path": "waddenspoor-3.request.json",
+    "sha256": "9e4ab86b524f7a850a26a666a283f0bbc0e013217814639741b9a4d56d6f06b3",
+    "length": 5086
+  },
+  {
+    "path": "waddenspoor-3.response.json",
+    "sha256": "66b2b0ec1e06cf39b4364a782aa9efc260eb8dfa7694ceae48459bf9f1a6e24f",
+    "length": 15333
+  },
+  {
+    "path": "waddenspoor-3.response.txt",
+    "sha256": "fb38433cfde5e518876787ee9fb3b3646032cb168ae7d2765a363fa28b06800f",
+    "length": 1145
+  },
+  {
+    "path": "waddenspoor.result.json",
+    "sha256": "c6e6e4b79b299134401ffdfc4faa0f7071d0d276ff66680ed7e8bc9c4e65c980",
+    "length": 2256
+  }
+]

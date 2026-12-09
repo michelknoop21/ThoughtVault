@@ -1,6 +1,6 @@
-# Inhoudsbeoordeling — serviceproef geslaagd, native acceptatie open
+# Inhoudsbeoordeling: serviceproef geslaagd, native acceptatie open
 
-## Actueel besluit — 9 november 12:37 CET
+## Actueel besluit: 9 november 12:37 CET
 
 **Taak 2 geslaagd binnen de serviceproef.** De gekozen route voor verdere native
 acceptatie is **Ollama Cloud, Kimi K2.6**. Alle negen werkelijke generatieantwoorden
@@ -134,3 +134,32 @@ drie verzoeken: geaccepteerd. De fixture `M3LiveContentGate.json` bevat voor
 Noorderlicht deze tweede opname en voor de andere twee de eerste. De eerste
 Noorderlicht-opname blijft als bewijs staan: het model keurt een inleidende zin
 soms af, en dat is hier één keer op twee gebeurd.
+
+## Nieuwe opnames na DEC-082 en DEC-083 (30 november 2026)
+
+`testWindowsResponsesReplayToTheSameVerdicts` faalde op `main`, 20 van de 20 keer.
+DEC-082 (`be52f278`) wijzigde de conceptprompt. Sinds DEC-083 (`af4dcdfc`) gaat de
+titel niet meer mee naar de inhoudscontrole. De opnames van 12 november hoorden nog
+bij de oude prompts. Een dry-run van de Windows-code op zes punten in de historie
+wees voor de drie vergaderingen precies deze twee commits aan.
+
+Opnieuw opgenomen met `scripts/qa/record-m3-windows-meetings.sh`, 13 verzoeken
+zonder herhalingen: [Waddenspoor](content/kimi-k26-dec083-waddenspoor/),
+[Noorderlicht](content/kimi-k26-dec083-noorderlicht/) en
+[Bibliotheek](content/kimi-k26-dec083-bibliotheek/) zijn geaccepteerd. Voor losse
+controles heeft het script nu de optie `--case`.
+[voorwaarde_wordt_opdracht](content/kimi-k26-dec083-voorwaarde/) en de
+oorspronkelijke onduidelijke bron zijn afgewezen, zoals verwacht.
+
+Bij `voorwaarde_wordt_opdracht` vond de controle de ingebouwde fout (N18). Ze keurde
+ook de inleidende zin N2 af en noemde T1 en T2 ontbrekend, terwijl N2 die inhoud
+grotendeels bevat. De getoonde reden gaat daardoor over T1. De test eist alleen dat
+N18 wordt gevonden. Dit antwoord is dus minder zuiver dan de vorige opname.
+
+De oorspronkelijke bron is vervangen door een verzonnen passage omdat de herkomst
+van de tekst niet voldoende vaststond. De bijbehorende aanvragen, antwoorden en
+vermeldingen in de bewijsindexen zijn verwijderd. Aantallen in historische verslagen
+verwijzen naar de oorspronkelijke runs. De [nieuwe passage](content/kimi-k26-fictieve-auditbron/)
+is op 2 december via de Windows-route met twee aanvragen gecontroleerd. De
+inhoudscontrole wees de notule af zoals verwacht. De antwoorden worden offline
+opnieuw afgespeeld in de regressietest.

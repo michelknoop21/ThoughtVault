@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   Delete24Regular,
   ArrowSync24Regular,
@@ -20,6 +20,7 @@ import { uploadAndTrack } from "../../services/uploadAndTrack";
 import { processLocally } from "../../services/localPipeline";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useTaskHistory, type TaskHistoryEntry } from "../../services/taskHistory";
+import { isLocalId, useLocalTranscriptsStore } from "../../stores/localTranscriptsStore";
 import { useToast } from "../ui/InfoBar";
 import { useConfirmation } from "../ui/useConfirmation";
 import { RECORDING_RETENTION_DAYS } from "../../services/recordingRetention";
@@ -56,6 +57,8 @@ export function readableName(filename: string): string {
   const base = filename.replace(/\.[^.]+$/, "");
   const imported = /^import_\d+_(.+)$/.exec(base);
   if (imported) return imported[1];
+  // Windows imports get a random suffix (import_Ab3xQz) and no original name.
+  if (/^import_[^_]+$/.test(base)) return "Geïmporteerde opname";
   if (base.startsWith("combined_")) return "Opname (microfoon en systeemgeluid)";
   if (base.startsWith("system_audio_")) return "Opname (alleen systeemgeluid)";
   if (base.startsWith("recording_")) return "Opname (alleen microfoon)";
@@ -86,20 +89,50 @@ export function SavedRecordings({
   const [query, setQuery] = useState("");
   // Narrow windows show both row actions in one menu; holds the path of the open menu.
   const [menuPath, setMenuPath] = useState<string | null>(null);
+  // Opens the menu upward when there is no room below the row inside the scrolling list.
+  const [menuUp, setMenuUp] = useState(false);
   const history = useTaskHistory((state) => state.entries);
+  const localNotes = useLocalTranscriptsStore((state) => state.items);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
-  // A processed recording shows the title of its note instead of the file name.
+  // Task history links a recording to its note; the note store has its current title,
+  // so a renamed note shows its new title and a deleted one no longer counts.
   const notes = useMemo(() => {
-    const byName = new Map<string, TaskHistoryEntry>();
+    const current = new Map(localNotes.map((note) => [note.id, note]));
+    const byName = new Map<string, { title: string; entry: TaskHistoryEntry }>();
     for (const entry of history) {
       if (!entry.audio_path || entry.status !== "completed") continue;
       const name = baseName(entry.audio_path);
-      if (!byName.has(name)) byName.set(name, entry);
+      if (byName.has(name)) continue;
+      const note = current.get(entry.transcript_id);
+      if (!note && localNotes.length > 0 && isLocalId(entry.transcript_id)) continue;
+      byName.set(name, { title: note?.title ?? entry.title, entry });
     }
     return byName;
-  }, [history]);
+  }, [history, localNotes]);
 
   const titleOf = (file: RecordingFile) => notes.get(file.filename)?.title?.trim() || readableName(file.filename);
+
+  // The row menu closes on Escape (without closing the dialog) and on a click outside it.
+  useEffect(() => {
+    if (!menuPath) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuPath(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setMenuPath(null);
+      menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [menuPath]);
 
   const sections = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -272,22 +305,28 @@ export function SavedRecordings({
                     >
                       <Delete24Regular style={{ fontSize: 13 }} />
                     </button>
-                    <div className="saved-more">
+                    <div className="saved-more" ref={menuPath === file.path ? menuRef : undefined}>
                       <button
                         className="icon-btn icon-btn-sm"
-                        onClick={() => setMenuPath(menuPath === file.path ? null : file.path)}
+                        onClick={(event) => {
+                          const list = event.currentTarget.closest(".saved-list")?.getBoundingClientRect();
+                          const row = event.currentTarget.getBoundingClientRect();
+                          setMenuUp(!!list && row.bottom + 96 > list.bottom);
+                          setMenuPath(menuPath === file.path ? null : file.path);
+                        }}
                         title="Meer opties"
                         aria-label={`Acties voor ${titleOf(file)}`}
                         aria-expanded={menuPath === file.path}
+                        aria-haspopup="menu"
                       >
                         <MoreHorizontal24Regular style={{ fontSize: 15 }} />
                       </button>
                       {menuPath === file.path && (
-                        <div className="context-menu saved-more-menu">
-                          <button className="context-menu-item" onClick={() => { setMenuPath(null); handleReprocess(file); }}>
+                        <div className={`context-menu saved-more-menu${menuUp ? " up" : ""}`} role="menu">
+                          <button className="context-menu-item" role="menuitem" onClick={() => { setMenuPath(null); handleReprocess(file); }}>
                             <ArrowSync24Regular />Opnieuw verwerken
                           </button>
-                          <button className="context-menu-item context-menu-item-danger" onClick={() => { setMenuPath(null); handleDelete(file); }}>
+                          <button className="context-menu-item context-menu-item-danger" role="menuitem" onClick={() => { setMenuPath(null); handleDelete(file); }}>
                             <Delete24Regular />Verwijderen
                           </button>
                         </div>

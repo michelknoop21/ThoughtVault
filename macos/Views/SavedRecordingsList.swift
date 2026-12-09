@@ -48,6 +48,10 @@ struct SavedRecordingsList: View {
         }
         .onAppear(perform: loadNotes)
         .onChange(of: recordingVM.savedRecordings.count) { loadNotes() }
+        // A note that finishes while the sheet is open updates its row.
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: LocalTranscriptStore.didChange) { loadNotes() }
+        }
         .confirmationDialog("Opname verwijderen?", isPresented: Binding(
             get: { recordingToDelete != nil },
             set: { if !$0 { recordingToDelete = nil } }
@@ -108,8 +112,8 @@ struct SavedRecordingsList: View {
     private var countLabel: String {
         let total = recordingVM.savedRecordings.count
         let shown = sections.reduce(0) { $0 + $1.items.count }
-        let noun = total == 1 ? "opname" : "opnames"
-        return shown == total ? "\(total) \(noun)" : "\(shown) van \(total)"
+        if shown != total { return String(localized: "\(shown) van \(total)") }
+        return total == 1 ? String(localized: "1 opname") : String(localized: "\(total) opnames")
     }
 
     // MARK: Row
@@ -117,30 +121,37 @@ struct SavedRecordingsList: View {
     private func row(_ recording: SavedRecording) -> some View {
         let note = notes[recording.filename]
         return HStack(spacing: TS.Spacing.sm) {
-            Image(systemName: note == nil ? "waveform" : "doc.text")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(note == nil ? Color.labelSecondary : Color.brandPrimary)
-                .frame(width: 30, height: 30)
-                .background {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(note == nil ? Color.surfaceSecondary : Color.accentBgPrimary)
+            // Tapping the row opens reprocess, like the old list did.
+            Button { onReprocess(recording) } label: {
+                HStack(spacing: TS.Spacing.sm) {
+                    Image(systemName: note == nil ? "waveform" : "doc.text")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(note == nil ? Color.labelSecondary : Color.brandPrimary)
+                        .frame(width: 30, height: 30)
+                        .background {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(note == nil ? Color.surfaceSecondary : Color.accentBgPrimary)
+                        }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(displayTitle(recording, note: note))
+                            .font(TS.Font.footnoteMedium)
+                            .foregroundStyle(Color.labelPrimary)
+                            .lineLimit(1)
+                        Text(details(recording, note: note))
+                            .font(TS.Font.caption)
+                            .foregroundStyle(Color.labelTertiary)
+                            // Narrow screens: wrap to a second line instead of truncating the details.
+                            .lineLimit(sizeClass == .compact ? 2 : 1)
+                            .fixedSize(horizontal: false, vertical: sizeClass == .compact)
+                    }
+                    .help(recording.filename)
+
+                    Spacer(minLength: TS.Spacing.sm)
                 }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(displayTitle(recording, note: note))
-                    .font(TS.Font.footnoteMedium)
-                    .foregroundStyle(Color.labelPrimary)
-                    .lineLimit(1)
-                Text(details(recording, note: note))
-                    .font(TS.Font.caption)
-                    .foregroundStyle(Color.labelTertiary)
-                    // Narrow screens: wrap to a second line instead of truncating the details.
-                    .lineLimit(sizeClass == .compact ? 2 : 1)
-                    .fixedSize(horizontal: false, vertical: sizeClass == .compact)
+                .contentShape(Rectangle())
             }
-            .help(recording.filename)
-
-            Spacer(minLength: TS.Spacing.sm)
+            .buttonStyle(.plain)
 
             Button { onReprocess(recording) } label: {
                 if sizeClass == .compact {
@@ -198,7 +209,7 @@ struct SavedRecordingsList: View {
         }
     }
 
-    private func pill(_ title: String, icon: String, tint: Color, fill: Color) -> some View {
+    private func pill(_ title: LocalizedStringKey, icon: String, tint: Color, fill: Color) -> some View {
         Label(title, systemImage: icon)
             .font(TS.Font.captionMedium)
             .foregroundStyle(tint)
@@ -233,12 +244,19 @@ struct SavedRecordingsList: View {
     }
 
     private func loadNotes() {
-        let names = Set(recordingVM.savedRecordings.map(\.filename))
         var byName: [String: TranscriptRecord] = [:]
-        for record in LocalTranscriptStore.shared.allRecords() where names.contains(record.filename) {
-            if byName[record.filename] == nil { byName[record.filename] = record }
+        for record in LocalTranscriptStore.shared.allRecords() where byName[record.filename] == nil {
+            byName[record.filename] = record
         }
-        notes = byName
+        var result: [String: TranscriptRecord] = [:]
+        for recording in recordingVM.savedRecordings {
+            // A source file belongs to the note of its combined file, the same rule the launch cleanup uses.
+            let combined = AudioRecorder.combinedRecordingName(for: recording.filename)
+            if let note = byName[recording.filename] ?? combined.flatMap({ byName[$0] }) {
+                result[recording.filename] = note
+            }
+        }
+        notes = result
     }
 
     #if os(macOS)
@@ -261,7 +279,7 @@ struct SavedRecordingsList: View {
         if let seconds = note?.durationSeconds, seconds >= 1 { parts.append(Self.duration(seconds)) }
         parts.append(recording.formattedSize)
         // Non-breaking spaces keep the phrase on one line when the details wrap.
-        if note == nil { parts.append("nog\u{00A0}geen\u{00A0}notulen") }
+        if note == nil { parts.append(String(localized: "nog geen notulen").replacingOccurrences(of: " ", with: "\u{00A0}")) }
         return parts.joined(separator: "  ·  ")
     }
 
@@ -272,39 +290,42 @@ struct SavedRecordingsList: View {
             let parts = base.split(separator: "_", maxSplits: 2)
             if parts.count == 3 { return String(parts[2]) }
         }
-        if base.hasPrefix("combined_") { return "Opname (microfoon en systeemgeluid)" }
-        if base.hasPrefix("system_audio_") { return "Opname (alleen systeemgeluid)" }
-        if base.hasPrefix("recording_") { return "Opname (alleen microfoon)" }
+        if base.hasPrefix("combined_") { return String(localized: "Opname (microfoon en systeemgeluid)") }
+        if base.hasPrefix("system_audio_") { return String(localized: "Opname (alleen systeemgeluid)") }
+        if base.hasPrefix("recording_") { return String(localized: "Opname (alleen microfoon)") }
         return base
     }
 
     static func duration(_ seconds: Double) -> String {
         let minutes = Int((seconds / 60).rounded())
-        if minutes < 1 { return "\(Int(seconds)) sec" }
-        if minutes < 60 { return "\(minutes) min" }
-        return "\(minutes / 60) u \(minutes % 60) min"
+        if minutes < 1 { return String(localized: "\(Int(seconds)) sec") }
+        if minutes < 60 { return String(localized: "\(minutes) min") }
+        return String(localized: "\(minutes / 60) u \(minutes % 60) min")
     }
 
     private static func monthTitle(_ date: Date, calendar: Calendar) -> String {
-        if calendar.isDate(date, equalTo: Date(), toGranularity: .month) { return "Deze maand" }
+        if calendar.isDate(date, equalTo: Date(), toGranularity: .month) { return String(localized: "Deze maand") }
         return monthFormatter.string(from: date)
     }
 
+    /// Dates follow the app's UI language (Dutch or English), not the system region.
+    private static let uiLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "nl")
+
     private static let monthFormatter: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "nl_NL")
+        formatter.locale = Self.uiLocale
         formatter.setLocalizedDateFormatFromTemplate("MMMMyyyy")
         return formatter
     }()
 
     private static let rowDate: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "nl_NL")
+        formatter.locale = Self.uiLocale
         formatter.setLocalizedDateFormatFromTemplate("EEEdMMMHHmm")
         return formatter
     }()
 
-    private func emptyState(_ text: String, icon: String) -> some View {
+    private func emptyState(_ text: LocalizedStringKey, icon: String) -> some View {
         VStack(spacing: TS.Spacing.sm) {
             Image(systemName: icon)
                 .font(.system(size: 22, weight: .regular))

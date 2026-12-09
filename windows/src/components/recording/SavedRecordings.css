@@ -21,9 +21,12 @@
 .saved-reprocess svg { font-size: 13px; }
 .saved-more { position: relative; display: none; flex-shrink: 0; }
 .saved-recordings .saved-more-menu { position: absolute; top: 100%; right: 0; }
+.saved-recordings .saved-more-menu.up { top: auto; bottom: 100%; }
 .saved-recordings .saved-footnote { padding: 10px 14px; font-size: 11px; color: var(--text-tertiary); }
-/* Narrow windows: both row actions move into one menu so the text keeps its room. */
-@media (max-width: 560px) {
+/* Narrow list (the dialog is under 560px once the window nears its 640px minimum):
+   both row actions move into one menu so the text keeps its room. */
+.saved-recordings { container-type: inline-size; }
+@container (max-width: 560px) {
   .saved-reprocess, .saved-recordings .saved-delete { display: none; }
   .saved-more { display: block; }
   .saved-count { order: 1; }

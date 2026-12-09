@@ -565,6 +565,12 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
         return true
     }
 
+    /// File name of the combined recording a microphone or system source file was mixed into, if any.
+    /// The cleanup and the saved recordings list both use it to find the note of a source file.
+    static func combinedRecordingName(for filename: String) -> String? {
+        UserDefaults.standard.string(forKey: "combinedAudio_\(filename)").map { URL(fileURLWithPath: $0).lastPathComponent }
+    }
+
     /// Deletes processed recordings older than `retentionDays`, protecting any URLs in the given set.
     /// Files without a transcript record (by name, directly or via their combined file) are never deleted.
     static func cleanupOldRecordings(protecting protectedURLs: Set<URL>, knownRecordingNames: Set<String>) {
@@ -572,8 +578,7 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
         let fm = FileManager.default
         for url in savedRecordingURLs() {
             guard !protectedURLs.contains(url) else { continue }
-            let combinedName = UserDefaults.standard.string(forKey: "combinedAudio_\(url.lastPathComponent)")
-                .map { URL(fileURLWithPath: $0).lastPathComponent }
+            let combinedName = combinedRecordingName(for: url.lastPathComponent)
             guard knownRecordingNames.contains(url.lastPathComponent)
                     || combinedName.map(knownRecordingNames.contains) == true else { continue }
             guard let attrs = try? fm.attributesOfItem(atPath: url.path),

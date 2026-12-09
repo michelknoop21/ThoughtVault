@@ -16,13 +16,15 @@ extension HomeView {
         VStack(spacing: 19) {
             agendaCard(minHeight: 400)
             quickCaptureCard
-            brandNoteCard
+            if support.unreadCount > 0 { unreadCard } else { brandNoteCard }
         }
     }
 
     /// Below the NorthStar width: agenda and quick capture side by side (or
     /// stacked when narrow); the decorative brand note is dropped.
+    @ViewBuilder
     func compactSideCards(_ layout: HomeLayout) -> some View {
+        if support.unreadCount > 0 { unreadCard }
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .top, spacing: 18) {
                 agendaCard().frame(minWidth: 300)
@@ -33,6 +35,21 @@ extension HomeView {
                 quickCaptureCard
             }
         }
+    }
+
+    private var unreadCard: some View {
+        let first = support.tickets.first(where: \.unread)
+        return sideCard {
+            VStack(alignment: .leading, spacing: TS.Spacing.sm) {
+                Text("\(support.unreadCount) met nieuw antwoord").font(TS.Font.calloutSemibold)
+                if let first { Text(first.description).lineLimit(2) }
+                Button(first == nil ? "Mijn meldingen" : "Lees antwoord") {
+                    support.showInbox(ticket: first)
+                }
+            }
+            .padding(.vertical, TS.Spacing.md)
+        }
+        .task(id: support.unreadCount) { await support.loadTickets() }
     }
 
     private func sideCard<Content: View>(minHeight: CGFloat = 0, @ViewBuilder _ content: () -> Content) -> some View {

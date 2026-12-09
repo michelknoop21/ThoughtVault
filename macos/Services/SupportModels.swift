@@ -94,7 +94,7 @@ struct SupportTicket: Decodable, Identifiable, Sendable, Equatable {
     let status: String
     let category: String
     let description: String
-    let unread: Bool
+    var unread: Bool
     let createdAt: Date
     let updatedAt: Date?
     let lastMessage: LastMessage?

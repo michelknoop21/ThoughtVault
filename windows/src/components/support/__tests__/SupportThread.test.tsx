@@ -27,7 +27,7 @@ it("sorts plain-text messages, attributes case-insensitive users and refreshes u
   const read = deferred<SupportMessage[]>(); vi.mocked(ticketMessages).mockReturnValue(read.promise);
   await render(); expect(useSupportStore.getState().refreshUnread).not.toHaveBeenCalled();
   await act(async () => read.resolve([message("2", "<img src=x onerror=alert(1)>", 11, "ADMIN"), message("1", "Eerste bericht", 10, "uSeR")]));
-  expect(host.textContent).toMatch(/Jij.*Eerste bericht.*ThoughtVault.*<img/s); expect(host.querySelector("img")).toBeNull();
+  expect(host.textContent).toMatch(/Jij.*Eerste bericht.*Support.*<img/s); expect(host.querySelector("img")).toBeNull();
   expect(useSupportStore.getState().refreshUnread).toHaveBeenCalledTimes(1);
   vi.mocked(postMessage).mockResolvedValue(message("3", "Dank je", 12));
   await fill(" Dank je "); await act(async () => send().click());

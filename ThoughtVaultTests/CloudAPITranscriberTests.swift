@@ -14,6 +14,10 @@ final class CloudAPITranscriberTests: XCTestCase {
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
         override func startLoading() {
             Self.lastRequest = request
+            if Self.status == 0 {
+                client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+                return
+            }
             let response = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: nil, headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: Self.body)
@@ -47,7 +51,7 @@ final class CloudAPITranscriberTests: XCTestCase {
     func testUploadReturnsTextAndSendsAuth() async throws {
         StubProtocol.status = 200
         StubProtocol.body = Data(#"{"text":"Hallo Michel"}"#.utf8)
-        let text = try await transcriber().upload(audio: Data("RIFF".utf8), prompt: "Namen en termen: Michel.")
+        let text = try await transcriber().upload(audio: Data("RIFF".utf8), prompt: "Namen en termen: Michel.").text
         XCTAssertEqual(text, "Hallo Michel")
         XCTAssertEqual(StubProtocol.lastRequest?.value(forHTTPHeaderField: "Authorization"), "Bearer sk-test")
         XCTAssertTrue(StubProtocol.lastRequest?.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("multipart/form-data; boundary=") == true)
@@ -66,13 +70,67 @@ final class CloudAPITranscriberTests: XCTestCase {
 
     func testRateLimitWrapsProviderMessage() async {
         StubProtocol.status = 429
-        StubProtocol.body = Data(#"{"error":{"message":"Rate limit reached"}}"#.utf8)
+        StubProtocol.body = Data(#"{"error":{"message":"PRIVATE-PROVIDER-DETAIL"}}"#.utf8)
         do {
             _ = try await transcriber().upload(audio: Data(), prompt: nil)
             XCTFail("expected error")
         } catch {
-            XCTAssertEqual(error.localizedDescription, "Cloud-transcriptie mislukt: Groq gaf fout 429: Rate limit reached")
+            XCTAssertEqual(error.localizedDescription, "Cloud-transcriptie mislukt: Groq gaf fout 429: PRIVATE-PROVIDER-DETAIL")
+            XCTAssertEqual(LogRedact.describe(error), "LocalTranscriberError.cloudFailed http=429")
         }
+    }
+
+    func testMissingKeyLogsConfiguration() async {
+        let cloud = CloudAPITranscriber(providerName: "Groq", baseURL: "https://example.invalid", model: "test", apiKey: "")
+        do {
+            _ = try await cloud.transcribeTimed(url: URL(fileURLWithPath: "/unused"), profileId: nil) { _ in }
+            XCTFail("expected configuration error")
+        } catch {
+            XCTAssertEqual(LogRedact.describe(error), "LocalTranscriberError.cloudFailed configuration")
+        }
+    }
+
+    func testConnectionFailureKeepsMessageAndLogsOnlyKind() async {
+        StubProtocol.status = 0
+        do {
+            _ = try await transcriber().upload(audio: Data(), prompt: nil)
+            XCTFail("expected connection error")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, URLError(.notConnectedToInternet).localizedDescription)
+            XCTAssertEqual(LogRedact.describe(error), "LocalTranscriberError.cloudFailed connection")
+        }
+    }
+
+    func testMalformedSuccessLogsUnexpectedResponse() async {
+        StubProtocol.status = 200
+        StubProtocol.body = Data("PRIVATE-PROVIDER-DETAIL".utf8)
+        do {
+            _ = try await transcriber().upload(audio: Data(), prompt: nil)
+            XCTFail("expected invalid response")
+        } catch {
+            XCTAssertEqual(LogRedact.describe(error), "LocalTranscriberError.cloudFailed unexpectedResponse")
+        }
+    }
+
+    func testWhisperModelsAskForSegmentsAndGpt4oModelsDoNot() {
+        XCTAssertTrue(transcriber().wantsSegments)
+        XCTAssertTrue(CloudAPITranscriber(providerName: "OpenRouter", baseURL: "", model: "openai/whisper-large-v3", apiKey: "k").wantsSegments)
+        XCTAssertFalse(CloudAPITranscriber(providerName: "OpenAI", baseURL: "", model: "gpt-4o-transcribe", apiKey: "k").wantsSegments)
+    }
+
+    func testVerboseReplyGivesSegmentPieces() async throws {
+        StubProtocol.status = 200
+        StubProtocol.body = Data(#"{"text":"Ja. Doe ik.","language":"dutch","segments":[{"id":0,"seek":0,"start":0.0,"end":1.2,"text":" Ja.","tokens":[1]},{"id":1,"seek":0,"start":1.4,"end":2.6,"text":" Doe ik.","tokens":[2]}]}"#.utf8)
+        let reply = try await transcriber().upload(audio: Data("RIFF".utf8), prompt: nil)
+        XCTAssertEqual(reply.text, "Ja. Doe ik.")
+        XCTAssertEqual(reply.pieces, [TimedPiece(start: 0, end: 1.2, text: " Ja."), TimedPiece(start: 1.4, end: 2.6, text: " Doe ik.")])
+    }
+
+    func testPlainReplyGivesNoPieces() async throws {
+        StubProtocol.status = 200
+        StubProtocol.body = Data(#"{"text":"Hallo"}"#.utf8)
+        let reply = try await transcriber().upload(audio: Data("RIFF".utf8), prompt: nil)
+        XCTAssertEqual(reply.pieces, [])
     }
 
     func testOpenRouterTranscriptionListReplacesThePresets() {

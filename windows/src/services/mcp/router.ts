@@ -28,7 +28,7 @@ export interface Schema {
   default?: unknown;
   description?: string;
 }
-export interface ToolDefinition { name: string; scope: "read" | "write"; destructive?: boolean; description: string; inputSchema: Schema }
+export interface ToolDefinition { name: string; scope: "read" | "write"; destructive?: boolean; openWorld?: boolean; description: string; inputSchema: Schema }
 
 export const TOOLS = contract.tools as unknown as ToolDefinition[];
 
@@ -159,9 +159,9 @@ export async function handleMessage(line: string, ctx: RouterContext): Promise<s
     case "tools/list":
       return result(id, {
         resultType: "complete",
-        tools: visibleTools(ctx.allowWrite).map(({ scope, destructive, ...tool }) => ({
+        tools: visibleTools(ctx.allowWrite).map(({ scope, destructive, openWorld, ...tool }) => ({
           ...tool,
-          annotations: { readOnlyHint: scope === "read", destructiveHint: destructive === true, openWorldHint: false },
+          annotations: { readOnlyHint: scope === "read", destructiveHint: destructive === true, openWorldHint: openWorld === true },
         })),
         ttlMs: 0,
         cacheScope: "private",

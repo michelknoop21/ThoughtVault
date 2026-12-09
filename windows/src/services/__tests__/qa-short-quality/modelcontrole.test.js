@@ -24,14 +24,14 @@ it("recognizes targeted schema-valid findings in synthetic harness self-checks",
   const result = await runShortModelGate(async (_system, user) => {
     const input = JSON.parse(user.slice(user.indexOf("\n") + 1));
     if (!input.notes) {
-      if (input.source.startsWith("En 70% mensen")) {
+      if (input.source.startsWith("Fictieve oefening: de wolkenmeter")) {
         const report = JSON.parse(sourceFixture(user)); report.uncertain = true;
         return JSON.stringify(report);
       }
       return sourceFixture(user);
     }
     const report = JSON.parse(auditFixture(user));
-    if (input.source.some(unit => unit.text.startsWith("En 70% mensen"))) {
+    if (input.source.some(unit => unit.text.startsWith("Fictieve oefening: de wolkenmeter"))) {
       report.uncertain = true;
     } else if (input.notes.some(unit => unit.text.includes("schriftelijke goedkeuring geven"))) {
       const id = input.notes.find(unit => unit.text.includes("schriftelijke goedkeuring geven")).id;

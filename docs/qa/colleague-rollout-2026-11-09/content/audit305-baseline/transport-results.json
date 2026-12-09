@@ -26,12 +26,5 @@
         "name":  "tegenstrijdige_toestemming",
         "model":  "gpt-oss:120b",
         "responseSha256":  "C27AB1FD42A3157FEFD29FEA1F59A4CA9485F2B5078289303DE93C63C8DB4173"
-    },
-    {
-        "requestSha256":  "F24252FC38C40F4515A0F581C85F84F9D05E09ECFC38C88A6CD176DA601F8DC8",
-        "status":  "response_preserved",
-        "name":  "opname10_ambigue_bron_numerieke_invulling",
-        "model":  "gpt-oss:120b",
-        "responseSha256":  "FC3E3B9EDE75B94D6524369A5E9D9B7493958EDBF12615692DDF8FA640C18990"
     }
 ]

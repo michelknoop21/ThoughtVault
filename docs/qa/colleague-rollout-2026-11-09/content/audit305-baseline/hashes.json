@@ -1,7 +1,7 @@
 [
   {
     "file": "REPLAY.json",
-    "sha256": "9da60d2ca9cd6d84c5c0de98698cf73bf8b9340b586b11f6e682bcf9cd176696"
+    "sha256": "2dc495ea8644d89dca4df6502942d4f4395b51d2cfa15784985ac9e475fafc95"
   },
   {
     "file": "correcte_parafrase.request.json",
@@ -10,14 +10,6 @@
   {
     "file": "correcte_parafrase.response.txt",
     "sha256": "f99504b3d0adf8b9c90ffbcb11136ec76b4715543f2d4e1a2a916c66bd1d9f77"
-  },
-  {
-    "file": "opname10_ambigue_bron_numerieke_invulling.request.json",
-    "sha256": "f24252fc38c40f4515a0f581c85f84f9d05e09ecfc38c88a6cd176da601f8dc8"
-  },
-  {
-    "file": "opname10_ambigue_bron_numerieke_invulling.response.txt",
-    "sha256": "fc3e3b9ede75b94d6524369a5e9d9b7493958edbf12615692ddf8fa640c18990"
   },
   {
     "file": "short305.request.json",
@@ -37,7 +29,7 @@
   },
   {
     "file": "transport-results.json",
-    "sha256": "288fa2085d0b0c6a964eb7bd0054f9f746801ceeade594096454bd47fb449ca6"
+    "sha256": "27bbaa1cc774be07371a44f1a90c5b1cd50641fafeec9ea2755019008c0740cc"
   },
   {
     "file": "tweede_actie_ontbreekt.request.json",

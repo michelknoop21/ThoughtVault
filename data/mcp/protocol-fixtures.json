@@ -186,7 +186,8 @@
         "save_person",
         "add_glossary_term",
         "regenerate_notule",
-        "transcribe_recording"
+        "transcribe_recording",
+        "transcribe_youtube"
       ],
       "expect": {
         "id": 7,

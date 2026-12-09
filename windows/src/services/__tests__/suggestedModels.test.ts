@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { OPENROUTER_API_URL, capNotice, isModelAllowed, modelChoices, modelProvider, priceOf, pricePerToken, rememberReportedPrices, suggestedModels, usableModel } from "../suggestedModels";
 
 /** Ids from the routed provider's public model list (November 2026), kept here so the test needs no network. */
@@ -101,4 +101,19 @@ it("shows the models an OpenRouter key may use and keeps them at request time", 
   expect(usableModel("vendor/new-model", "openrouter")).toBe("vendor/new-model");
   rememberReportedPrices(OPENROUTER_API_URL, [{ id: "vendor/new-model", pricing: { prompt: "0.00001", completion: "0.00005" } }]);
   expect(usableModel("vendor/new-model", "openrouter")).toBe("mistralai/mistral-large-4-0");
+});
+
+it("keeps a model priced by the list usable after a restart, for a week", async () => {
+  const restart = async () => { vi.resetModules(); return import("../suggestedModels"); };
+  const model = "vendor/kept-model";
+  const rows = [{ id: model, pricing: { prompt: "0.000001", completion: "0.000002" } }];
+  rememberReportedPrices(OPENROUTER_API_URL, rows);
+  expect((await restart()).usableModel(model, "openrouter")).toBe(model);
+  rememberReportedPrices(OPENROUTER_API_URL, rows, Date.now() - 8 * 86400_000);
+  expect((await restart()).usableModel(model, "openrouter")).toBe("mistralai/mistral-large-4-0");
+  // Damaged storage never counts as a price.
+  for (const damaged of ["not json", "null", JSON.stringify({ [OPENROUTER_API_URL.replace("/v1", "")]: { at: Date.now(), prices: { [model]: { input: null, output: "1" } } } })]) {
+    localStorage.setItem("reported-model-prices", damaged);
+    expect((await restart()).usableModel(model, "openrouter")).toBe("mistralai/mistral-large-4-0");
+  }
 });

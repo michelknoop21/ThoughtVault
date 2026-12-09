@@ -1,5 +1,5 @@
 # CI smoke check: upgrade the existing MSI, preserve saved notes, and launch the renamed executable twice.
-param([Parameter(Mandatory=$true)][string]$Installer, [string]$PreviousInstaller = "")
+param([Parameter(Mandatory=$true)][string]$Installer, [string]$PreviousInstaller = "", [string]$ExpectedVersion = "")
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 function Install-Msi([string]$Path, [string]$Log) {
@@ -18,6 +18,10 @@ $Before = (Get-FileHash $NotesFile).Hash
 Install-Msi $Installer "$Root/build/install.log"
 $Exe = Join-Path $env:ProgramFiles 'ThoughtVault/ThoughtVault.exe'
 if (-not (Test-Path $Exe)) { throw "ThoughtVault.exe missing" }
+$VersionInfo = (Get-Item $Exe).VersionInfo
+if ($ExpectedVersion -and $VersionInfo.ProductVersion -ne $ExpectedVersion) {
+    throw "Installed ThoughtVault version $($VersionInfo.ProductVersion) does not match release version $ExpectedVersion"
+}
 if (Test-Path (Join-Path $env:ProgramFiles 'ThoughtVault/transcript-studio.exe')) { throw "Old executable was not removed by the upgrade" }
 foreach ($Attempt in @(1,2)) {
     $App = Start-Process $Exe -PassThru
@@ -26,5 +30,5 @@ foreach ($Attempt in @(1,2)) {
     if ((Get-FileHash $NotesFile).Hash -ne $Before) { throw "Saved notes changed during upgrade/startup" }
     Stop-Process -Id $App.Id
 }
-(Get-Item $Exe).VersionInfo | Select-Object ProductName,FileDescription,ProductVersion | Format-List | Out-File "$Root/build/INSTALL-VERIFICATION.txt"
+$VersionInfo | Select-Object ProductName,FileDescription,ProductVersion | Format-List | Out-File "$Root/build/INSTALL-VERIFICATION.txt"
 "MSI upgrade, renamed executable, two starts and saved-notes preservation passed" | Tee-Object -FilePath "$Root/build/INSTALL-VERIFICATION.txt" -Append

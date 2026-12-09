@@ -77,12 +77,12 @@ export function resetOpenRouterModels(): void {
 export const openRouterModelNames: Record<string, string> = {};
 
 /**
- * Ids of the models the stored key may use; [] without a key or answer. Text models by default, with their
- * prices remembered for the cap; `"transcription"` asks for the transcription models instead (DEC-080).
+ * Ids of the models the stored key, or `typedKey`, may use; [] without a key or answer. Text models by default,
+ * with their prices remembered for the cap; `"transcription"` asks for the transcription models instead (DEC-080).
  */
-export async function openRouterKeyModels(output?: "transcription"): Promise<string[]> {
+export async function openRouterKeyModels(output?: "transcription", typedKey = ""): Promise<string[]> {
   try {
-    const key = await loadCredential("openrouter_api_key");
+    const key = typedKey || await loadCredential("openrouter_api_key");
     if (!key) return [];
     const url = output ? `${OPENROUTER_KEY_MODELS_URL}?output_modalities=${output}` : OPENROUTER_KEY_MODELS_URL;
     const response = await invoke<{ status: number; body: string }>("proxy_request", {

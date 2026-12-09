@@ -14,7 +14,8 @@ extension HomeView {
     var iosBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                IOSBrandBar(initials: authVM.currentUser?.initials ?? "", onAccount: onOpenSettings)
+                IOSBrandBar(initials: authVM.currentUser?.initials ?? "", onAccount: onOpenSettings,
+                            onInbox: { showingTickets = true }, unread: support.unreadCount)
                     .padding(.top, -10)
                 iosHeader
                     .padding(.top, 12)
@@ -28,9 +29,44 @@ extension HomeView {
             .padding(.horizontal, IOSMetric.gutter)
             .padding(.bottom, 28)
         }
+        .safeAreaInset(edge: .bottom) {
+                if support.unreadCount > 0 {
+                    Button {
+                        if let ticket = support.tickets.first(where: \.unread) { homeTicket = ticket }
+                        else { showingTickets = true }
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text("\(support.unreadCount) met nieuw antwoord").font(.headline)
+                            if let ticket = support.tickets.first(where: \.unread) {
+                                Text(ticket.description).lineLimit(2)
+                                Text("Lees antwoord").font(.callout)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding().iosCard(raised: true)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, IOSMetric.gutter)
+                    .task(id: support.unreadCount) { await support.loadTickets() }
+                }
+        }
         .scrollIndicators(.hidden)
         .iosScreen()
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $showingTickets) {
+            SupportSettingsTicketsView()
+        }
+        .navigationDestination(isPresented: Binding(get: { homeTicket != nil }, set: { if !$0 { homeTicket = nil } })) {
+            if let homeTicket { HomeSupportThread(ticket: homeTicket) }
+        }
+        #if DEBUG
+        .task {
+            if IOSDebug.supportSeed && IOSDebug.open == "support-thread" {
+                DebugScreenshotSeed.seedSupport(support)
+                homeTicket = support.tickets.first
+            }
+        }
+        #endif
         .refreshable { await loadRecentTranscripts() }
     }
 

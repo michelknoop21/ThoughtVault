@@ -86,22 +86,6 @@
       "targetFinding" : true
     },
     {
-      "actual" : "rejected",
-      "calls" : 2,
-      "expected" : "rejected",
-      "finishedAt" : "2026-11-10T11:10:19Z",
-      "kind" : "audit",
-      "model" : "kimi-k2.6",
-      "name" : "opname10_ambigue_bron_numerieke_invulling",
-      "pass" : true,
-      "promptsMatchWindows" : [
-        true,
-        true
-      ],
-      "reason" : "De notule mist broninformatie: Frans, ik ben heel bedoeld naar jouw verhaal en jij hebt een beloofd want we moeten ook concrete gaan.",
-      "targetFinding" : true
-    },
-    {
       "actual" : "accepted",
       "calls" : 3,
       "expected" : "completed",

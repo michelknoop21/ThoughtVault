@@ -1,12 +1,12 @@
 # AI-koppeling (MCP)
 
-Met de AI-koppeling kan een AI-programma op dezelfde computer je notities in ThoughtVault lezen en, als je dat toestaat, aanpassen. Het programma praat via het Model Context Protocol (MCP). Getest met Claude Code; Claude Desktop en Codex CLI starten een lokale server op dezelfde manier.
+Met de AI-koppeling kan een AI-programma op dezelfde computer je notities in ThoughtVault lezen en, als je dat toestaat, aanpassen. Het programma praat via het Model Context Protocol (MCP). Getest met Claude Code en Codex; Claude Desktop start de server op dezelfde manier.
 
-Er gaat niets via internet. De koppeling werkt alleen zolang ThoughtVault open is, ook als alleen het menubalkicoon (Mac) of systeemvakicoon (Windows) actief is. De ChatGPT-app kan niet met een server op je eigen computer praten en valt daarom buiten deze koppeling (DEC-079).
+De MCP-verbinding zelf blijft op je computer. Verwerking via OpenRouter stuurt de benodigde invoer naar OpenRouter. De koppeling werkt alleen zolang ThoughtVault open is, ook als alleen het menubalkicoon (Mac) of systeemvakicoon (Windows) actief is. De ChatGPT-app kan niet met een server op je eigen computer praten en valt daarom buiten deze koppeling (DEC-079).
 
 ## Aanzetten
 
-1. Instellingen, tab **Obsidian**, kaart **AI-koppeling (MCP)** (Mac), of tab **AI-koppeling** (Windows).
+1. Instellingen, tab **Apps & export**, kaart **AI-koppeling (MCP)** (Mac), of tab **AI-koppeling** (Windows).
 2. Zet **Koppeling aan** aan. Alleen lezen is dan mogelijk.
 3. Zet **Wijzigingen toestaan** aan als het AI-programma ook mag schrijven: notities aanmaken en wijzigen, mappen, labels, personen, woordenlijst, en notulen opnieuw laten maken.
 4. Kopieer de configuratie met de knop en plak die in je AI-programma.
@@ -31,6 +31,16 @@ claude mcp add thoughtvault -- "/Applications/ThoughtVault.app/Contents/MacOS/Th
 ```
 
 Op Windows is `command` het pad naar `ThoughtVault.exe`; de knop vult het juiste pad in.
+
+### Codex
+
+Codex (de terminalversie en de Codex-app) gebruikt dezelfde server. Kopieer met **Kopieer opdracht voor Codex** (Mac) of **Opdracht voor Codex kopiëren** (Windows) de opdracht en voer die uit in een terminal:
+
+```sh
+codex mcp add thoughtvault -- "/Applications/ThoughtVault.app/Contents/MacOS/ThoughtVault" --mcp
+```
+
+De opdracht zet de server in `~/.codex/config.toml` en herschrijft daarbij de rest van dat bestand in een eigen volgorde; maak eerst een kopie als je het bestand met de hand bijhoudt. `codex mcp list` toont daarna `thoughtvault`. Op 25 november gaf `codex exec` via `list_notes` en `get_note` de laatste notule van een Mac met 1.0.347 terug.
 
 ## Wat het AI-programma kan
 
@@ -58,6 +68,7 @@ Schrijven, alleen met **Wijzigingen toestaan**:
 | `add_glossary_term` | Term aan de woordenlijst toevoegen |
 | `regenerate_notule` | Notule opnieuw laten maken met de ingestelde AI-dienst |
 | `transcribe_recording` | Een opname uit de opnamelijst verwerken, alleen bij lokale verwerking en niet tijdens een lopende opname |
+| `transcribe_youtube` | Een publieke YouTube-video via de ingestelde OpenRouter-sleutel verwerken. Geeft een concept en samenvatting, met optionele opslag. Zie [YouTube naar ThoughtVault](MCP-YOUTUBE-PROEF.md). |
 
 Verwijderen, opnemen en instellingen of sleutels wijzigen kan niet via de koppeling.
 
@@ -93,6 +104,11 @@ Bekende beperkingen:
 - Windows: de brug is `ThoughtVault.exe` zelf. Tijdens een update sluit de app, waarna de brug vanzelf stopt; met een draaiend AI-programma is de update nog niet getest.
 
 Een nieuwe tool komt eerst in `tools.json` en daarna op beide platforms; de contracttest faalt zolang een kant ontbreekt. Ondersteunde protocolversies: 2026-07-28 (via `server/discover`) en 2025-11-25, 2025-06-18, 2025-03-26 (via `initialize`).
+
+Getest:
+
+- macOS: unittests (`McpRouterTests`), het script hieronder met `--write` tegen een testbuild in een eigen container, en een echte vraag via Claude Code.
+- Windows: 1.0.346 (Dev-build) op een Parallels-VM, 25 november. De schakelaars in **Instellingen → AI-koppeling** zetten de koppeling aan en uit (`mcp.json` verschijnt en verdwijnt). Het script met `--write` slaagde via `ThoughtVault.exe --mcp`, en beide kopieerknoppen zetten het pad naar de exe met `--mcp` op het klembord. Details in [WINDOWS-PILOT.md](WINDOWS-PILOT.md#ai-koppeling-mcp).
 
 Controle na een wijziging, met ThoughtVault open en de koppeling aan in een testinstallatie:
 

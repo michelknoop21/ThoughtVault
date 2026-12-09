@@ -784,8 +784,15 @@
 "Notities, mappen, personen en woordenlijst aanpassen en notulen opnieuw laten maken." = "Notities, mappen, personen en woordenlijst aanpassen en notulen opnieuw laten maken.";
 "Kopieer voor Claude Desktop" = "Kopieer voor Claude Desktop";
 "Kopieer opdracht voor Claude Code" = "Kopieer opdracht voor Claude Code";
+"Kopieer opdracht voor Codex" = "Kopieer opdracht voor Codex";
 "Configuratie gekopieerd" = "Configuratie gekopieerd";
 "Opdracht gekopieerd" = "Opdracht gekopieerd";
 "Status: actief" = "Status: actief";
 "Koppeling kon niet starten: %@" = "Koppeling kon niet starten: %@";
 "Koppeling gestopt: %@" = "Koppeling gestopt: %@";
+
+"Lees antwoord" = "Lees antwoord";
+
+"Kies een melding" = "Kies een melding";
+
+"%lld met nieuw antwoord" = "Meldingen met nieuw antwoord: %lld";

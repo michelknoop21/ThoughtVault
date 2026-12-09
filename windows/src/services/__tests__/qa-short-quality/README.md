@@ -1,6 +1,6 @@
-# Opname10: vaste auditproef
+# Vaste auditproef
 
-De oorspronkelijke vier fixtures komen uit de Windows-overdracht van 30 oktober; de vijfde bewaakt een verkeerd budget en de zesde het onterecht veranderen van een toestemmingsvoorwaarde in een opdracht. De gate gebruikt de echte `auditSource` en `auditNotule`; de zes bronnen/notulen zijn vooraf vastgelegd. Het is geen audio-, generator-, Tauri-proxy- of MSI-proef.
+De zes fixtures bewaken onder meer een verkeerd budget, een toestemmingsvoorwaarde en een verzonnen onduidelijke bron met een getal dat de notule onterecht invult. De gate gebruikt de echte `auditSource` en `auditNotule`; de zes bronnen/notulen zijn vooraf vastgelegd. Het is geen audio-, generator-, Tauri-proxy- of MSI-proef.
 
 De gewone tests controleren uitsluitend het QA-hulpmiddel met synthetische antwoorden. Zij bewijzen geen modelkwaliteit. De optionele prepare/replay-test blijft standaard overgeslagen.
 

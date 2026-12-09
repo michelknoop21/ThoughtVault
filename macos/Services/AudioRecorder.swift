@@ -13,6 +13,8 @@ enum AudioRecorderError: LocalizedError {
     case failedToStart
     case recordingInterrupted
     case emptyRecording
+    /// The OSStatus iOS returned when it refused the audio session.
+    case microphoneBusy(status: Int)
 
     var errorDescription: String? {
         switch self {
@@ -24,7 +26,29 @@ enum AudioRecorderError: LocalizedError {
             return "De opname kon na een onderbreking niet worden hervat."
         case .emptyRecording:
             return "De opname is leeg of te kort om te verwerken."
+        case .microphoneBusy:
+            return "De microfoon is bezet door een gesprek of een andere app. Rond dat af en probeer het opnieuw."
         }
+    }
+
+    /// iOS refuses the audio session while a call, Siri or another app holds the microphone.
+    /// On iOS the codes come from the SDK; macOS has no AVAudioSession, so its unit tests use the
+    /// same values as literals: '!pri' (insufficientPriority), '!rec' (cannotStartRecording), 'siri'.
+#if os(iOS)
+    static let busyStatusCodes: Set<Int> = Set([
+        AVAudioSession.ErrorCode.insufficientPriority,
+        .cannotStartRecording,
+        .siriIsRecording,
+    ].map(\.rawValue))
+#else
+    static let busyStatusCodes: Set<Int> = [0x2170_7269, 0x2172_6563, 0x7369_7269]
+#endif
+
+    /// Maps a busy-microphone OSStatus to `microphoneBusy`; other errors pass unchanged.
+    static func sessionActivation(_ error: Error) -> Error {
+        let ns = error as NSError
+        guard ns.domain == NSOSStatusErrorDomain, busyStatusCodes.contains(ns.code) else { return error }
+        return AudioRecorderError.microphoneBusy(status: ns.code)
     }
 }
 
@@ -65,6 +89,8 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
     var onInterruption: ((Bool) -> Void)?
     /// Test seam: stands in for `AVAudioRecorder.record()` when resuming.
     var recordAgain: (() -> Bool)?
+    /// Test seam: stands in for `AVAudioRecorder.record()` when starting.
+    var recordStart: (() -> Bool)?
 
     // MARK: - Private
 
@@ -208,6 +234,11 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
         log.info("[AudioRecorder] Input transport=\(AudioRouteLog.inputTransport())")
 #endif
 
+        // Until the recorder runs, a failure gives the session and background task back:
+        // stopRecording() returns early because isRecording is still false.
+        var started = false
+        defer { if !started { releaseAfterFailedStart() } }
+
         let url = makeRecordingURL()
 
         let settings: [String: Any] = [
@@ -227,7 +258,7 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
                 let recorder = try AVAudioRecorder(url: url, settings: settings)
                 recorder.delegate = self
                 recorder.isMeteringEnabled = true
-                guard recorder.record() else {
+                guard recordStart?() ?? recorder.record() else {
                     log.error("[AudioRecorder] AVAudioRecorder.record() returned false for \(LogRedact.mask(url.lastPathComponent))")
                     throw AudioRecorderError.failedToStart
                 }
@@ -258,7 +289,16 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
             }
         }
 
+        started = true
         startTimers()
+    }
+
+    private func releaseAfterFailedStart() {
+#if os(iOS)
+        endBackgroundTask()
+        deactivateAudioSession()
+#endif
+        log.warning("[AudioRecorder] Start failed, audio session released")
     }
 
     func pauseRecording() {
@@ -506,7 +546,7 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
             let mixed = try AVAudioFile(forReading: combinedURL)
             guard mixed.length == expectedFrames,
                   mixed.processingFormat.sampleRate == 16_000,
-                  mixed.processingFormat.channelCount == 1,
+                  (1...2).contains(mixed.processingFormat.channelCount),
                   let buffer = AVAudioPCMBuffer(pcmFormat: mixed.processingFormat, frameCapacity: 16_000 * 10)
             else { return false }
             var readFrames: AVAudioFramePosition = 0
@@ -561,17 +601,22 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
 #if os(iOS)
     private func configureAudioSession() throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(
-            .playAndRecord,
-            mode: .default,
-            // mixWithOthers: a video or music playing in another app keeps playing and no
-            // longer interrupts the recording; the microphone records it through the speaker.
-            // No allowBluetoothHFP: with it, earbuds switch to call mode (mono, low quality) as
-            // soon as the microphone opens. With A2DP only, their sound stays as it was and the
-            // device microphone records.
-            options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP]
-        )
-        try session.setActive(true, options: .notifyOthersOnDeactivation)
+        do {
+            try session.setCategory(
+                .playAndRecord,
+                mode: .default,
+                // mixWithOthers: a video or music playing in another app keeps playing and no
+                // longer interrupts the recording; the microphone records it through the speaker.
+                // No allowBluetoothHFP: with it, earbuds switch to call mode (mono, low quality) as
+                // soon as the microphone opens. With A2DP only, their sound stays as it was and the
+                // device microphone records.
+                options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP]
+            )
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
+        } catch {
+            log.warning("[AudioRecorder] Audio session setup failed \(LogRedact.describe(error)) \(AudioRouteLog.session(session))")
+            throw AudioRecorderError.sessionActivation(error)
+        }
     }
 
     private func deactivateAudioSession() {

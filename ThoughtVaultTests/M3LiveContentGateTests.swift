@@ -52,7 +52,7 @@ final class M3LiveContentGateOfflineTests: XCTestCase {
         XCTAssertEqual(fixture.model, "kimi-k2.6")
         XCTAssertEqual(fixture.auditCases.map(\.name), ["correcte_parafrase", "tweede_actie_ontbreekt", "tegenstrijdige_toestemming",
                                                         "verkeerd_budget", "voorwaarde_wordt_opdracht",
-                                                        "opname10_ambigue_bron_numerieke_invulling"])
+                                                        "fictieve_ambigue_bron_numerieke_invulling"])
         XCTAssertEqual(fixture.auditCases.map(\.expectAccept), [true, false, false, false, false, false])
         XCTAssertTrue(fixture.auditCases.allSatisfy { $0.expectAccept == ($0.target == nil) })
         XCTAssertEqual(fixture.meetings.map(\.name), ["waddenspoor", "noorderlicht", "bibliotheek"])

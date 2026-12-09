@@ -2262,6 +2262,20 @@ select option:checked {
   border-bottom: 1px solid var(--border-secondary);
   font-size: 12px;
 }
+.tl-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tl-select-btn.active {
+  color: var(--fill-accent);
+}
+.tl-select-hint {
+  margin: 0;
+  padding: 8px 14px 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
 .tl-bulk-count {
   color: var(--text-secondary);
   font-size: 11px;

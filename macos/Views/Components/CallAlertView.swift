@@ -12,12 +12,15 @@ import SwiftUI
 struct CallAlertView: View {
 
     let meeting: CalendarEvent
+    /// nil: plain alert. `.scheduled`: counting down to the start. `.blocked`: start time hit during another recording.
+    var scheduledPhase: ScheduledRecordingService.Phase? = nil
     let onStartRecording: () -> Void
-    let onSnooze: () -> Void
+    let onSchedule: () -> Void
+    let onCancelSchedule: () -> Void
+    let onStopAndStartNew: () -> Void
     let onDismiss: () -> Void
 
     @State private var isVisible: Bool = false
-    @State private var isSnoozing: Bool = false
 
     var body: some View {
         alertCard
@@ -43,7 +46,7 @@ struct CallAlertView: View {
                 HStack(spacing: TS.Spacing.sm) {
                     platformIcon
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Vergadering begint straks")
+                        statusLine
                             .font(TS.Font.microSemibold)
                             .foregroundStyle(platformColor.opacity(0.8))
                         Text(meeting.title)
@@ -85,55 +88,7 @@ struct CallAlertView: View {
 
                 // Action buttons
                 HStack(spacing: TS.Spacing.sm) {
-                    // Dismiss
-                    Button("Negeer") {
-                        withAnimation(TS.Animation.smooth) {
-                            isVisible = false
-                        }
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(350))
-                            onDismiss()
-                        }
-                    }
-                    .buttonStyle(AlertSecondaryButtonStyle())
-
-                    // Snooze
-                    Button {
-                        isSnoozing = true
-                        withAnimation(TS.Animation.smooth) {
-                            isVisible = false
-                        }
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(350))
-                            onSnooze()
-                        }
-                    } label: {
-                        HStack(spacing: TS.Spacing.xs) {
-                            Image(systemName: "bell.slash")
-                            Text("Herinnering")
-                        }
-                    }
-                    .buttonStyle(AlertSecondaryButtonStyle())
-                    .disabled(isSnoozing)
-
-                    Spacer()
-
-                    // Start recording
-                    Button {
-                        withAnimation(TS.Animation.smooth) {
-                            isVisible = false
-                        }
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(300))
-                            onStartRecording()
-                        }
-                    } label: {
-                        HStack(spacing: TS.Spacing.xs) {
-                            Image(systemName: "mic.fill")
-                            Text("Start opname")
-                        }
-                    }
-                    .buttonStyle(AlertPrimaryButtonStyle())
+                    actionButtons
                 }
             }
             .padding(TS.Spacing.md)
@@ -144,6 +99,88 @@ struct CallAlertView: View {
         .overlay {
             RoundedRectangle(cornerRadius: TS.Radius.lg)
                 .stroke(platformColor.opacity(0.20), lineWidth: 1)
+        }
+    }
+
+    // MARK: - Status Line
+
+    @ViewBuilder
+    private var statusLine: some View {
+        switch scheduledPhase {
+        case .scheduled:
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                Text("Opname start over \(countdown(at: context.date))")
+                    .monospacedDigit()
+            }
+        case .blocked:
+            Text("Niet gestart: er loopt al een opname")
+        case nil:
+            Text("Vergadering begint straks")
+        }
+    }
+
+    private func countdown(at date: Date) -> String {
+        let seconds = max(0, Int(meeting.date.timeIntervalSince(date).rounded(.up)))
+        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+
+    // MARK: - Action Buttons
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        switch scheduledPhase {
+        case .scheduled:
+            Button("Annuleren", action: onCancelSchedule)
+                .buttonStyle(AlertSecondaryButtonStyle())
+            Spacer()
+            startButton(title: "Nu starten", action: onStartRecording)
+        case .blocked:
+            dismissButton
+            Spacer()
+            startButton(title: "Stop en start nieuwe", action: onStopAndStartNew)
+        case nil:
+            dismissButton
+            Spacer()
+            // Only for meetings that still have to begin (not for a detected call already in progress).
+            if meeting.date > Date() {
+                Button {
+                    onSchedule()
+                } label: {
+                    HStack(spacing: TS.Spacing.xs) {
+                        Image(systemName: "clock")
+                        Text("Start om \(meeting.formattedTime)")
+                    }
+                }
+                .buttonStyle(AlertSecondaryButtonStyle())
+            }
+            startButton(title: "Start nu", action: onStartRecording)
+        }
+    }
+
+    private var dismissButton: some View {
+        Button("Negeer") { hide(then: onDismiss) }
+            .buttonStyle(AlertSecondaryButtonStyle())
+    }
+
+    private func startButton(title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button {
+            hide(then: action)
+        } label: {
+            HStack(spacing: TS.Spacing.xs) {
+                Image(systemName: "mic.fill")
+                Text(title)
+            }
+        }
+        .buttonStyle(AlertPrimaryButtonStyle())
+    }
+
+    private func hide(then action: @escaping () -> Void) {
+        withAnimation(TS.Animation.smooth) {
+            isVisible = false
+        }
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            action()
         }
     }
 
@@ -267,7 +304,9 @@ private struct AlertPrimaryButtonStyle: ButtonStyle {
     CallAlertView(
         meeting: sampleEvent,
         onStartRecording: {},
-        onSnooze: {},
+        onSchedule: {},
+        onCancelSchedule: {},
+        onStopAndStartNew: {},
         onDismiss: {}
     )
     .padding()

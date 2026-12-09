@@ -79,8 +79,6 @@ struct ContentView: View {
     @AppStorage("pendingFirstRecording") private var pendingFirstRecording = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     @State private var sidebarCollapsed = false
-    @State private var callAlertMeeting: CalendarEvent? = nil
-    @State private var callAlertDismissed: Set<String> = []
     @State private var transcriptsNavPath = NavigationPath()
     @State private var seedCandidates: [String] = []
     @State private var showSeedReviewSheet = false
@@ -119,50 +117,7 @@ struct ContentView: View {
                 }
             }
             .task { await fetchCalendarIfGranted() }
-            .overlay(alignment: .bottomTrailing) {
-                if let meeting = callAlertMeeting {
-                    CallAlertView(
-                        meeting: meeting,
-                        onStartRecording: {
-                            recordingVM.activeMeeting = meeting
-                            callAlertMeeting = nil
-                            let isVideoCall = meeting.id.hasPrefix("videocall-")
-                            recordingVM.selectedMode = (meeting.meetingURL != nil || isVideoCall) ? .combined : .microphone
-                            Task { await recordingVM.startRecording() }
-                        },
-                        onSnooze: {
-                            callAlertMeeting = nil
-                            // Will re-appear after 2 minutes via the periodic check
-                        },
-                        onDismiss: {
-                            callAlertDismissed.insert(meeting.id)
-                            if meeting.id.hasPrefix("videocall-") {
-                                let sessionId = String(meeting.id.dropFirst("videocall-".count))
-                                VideoCallDetectionService.shared.dismissSession(sessionId)
-                            }
-                            callAlertMeeting = nil
-                        }
-                    )
-                    .padding(TS.Spacing.lg)
-                    .frame(width: 420)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .task {
-                while !Task.isCancelled {
-                    checkForUpcomingMeeting()
-                    try? await Task.sleep(for: .seconds(60))
-                }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .meetingRecordRequested)) { _ in
-                // Start recording directly when user taps OS notification action
-                if let meeting = callAlertMeeting {
-                    recordingVM.activeMeeting = meeting
-                }
-                recordingVM.selectedMode = .combined
-                Task { await recordingVM.startRecording() }
-                callAlertMeeting = nil
-            }
+            .modifier(MeetingAlertModifier())
             #if DEBUG
             // Screenshot hooks: open a tab (`-TVDebugTab settings`) or the newest transcript
             // (`-TVDebugOpen transcript`) without keystrokes. Opening goes through the tab
@@ -186,14 +141,6 @@ struct ContentView: View {
                 } else if let raw = UserDefaults.standard.string(forKey: "TVDebugTab"), let tab = AppTab(rawValue: raw) { selectedTab = tab }
             }
             #endif
-            .onReceive(NotificationCenter.default.publisher(for: .videoCallDetected)) { notification in
-                guard let event = notification.userInfo?["event"] as? CalendarEvent else { return }
-                guard !callAlertDismissed.contains(event.id) else { return }
-                guard recordingVM.recordingState == .idle else { return }
-                withAnimation(TS.Animation.smooth) {
-                    callAlertMeeting = event
-                }
-            }
 #else
         iOSView
             .onAppear {
@@ -225,22 +172,6 @@ struct ContentView: View {
     private func fetchCalendarIfGranted() async {
         if calendarService.hasCalendarAccess {
             await calendarService.fetchUpcomingMeetings()
-        }
-    }
-
-    private func checkForUpcomingMeeting() {
-        let now = Date()
-        let meeting = calendarService.upcomingMeetings.first { event in
-            !callAlertDismissed.contains(event.id) &&
-            event.date > now &&
-            event.date.timeIntervalSince(now) <= 5 * 60
-        }
-        withAnimation(TS.Animation.smooth) {
-            callAlertMeeting = meeting
-        }
-        // Also send OS notification so the alert appears even when app is in background
-        if let meeting {
-            Task { await MeetingNotificationService.shared.scheduleIfNeeded(for: meeting) }
         }
     }
 

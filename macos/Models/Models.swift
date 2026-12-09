@@ -959,13 +959,14 @@ struct SavedRecording: Identifiable, Sendable {
     var id: String { filename }
 
     /// Human-readable file size string (KB or MB).
+    /// Non-breaking space keeps number and unit on one line when the details wrap.
     var formattedSize: String {
         let mb = Double(fileSize) / 1_048_576
         if mb >= 1.0 {
-            return String(format: "%.1f MB", mb)
+            return String(format: "%.1f\u{00A0}MB", mb)
         } else {
             let kb = Double(fileSize) / 1_024
-            return String(format: "%.0f KB", kb)
+            return String(format: "%.0f\u{00A0}KB", kb)
         }
     }
 

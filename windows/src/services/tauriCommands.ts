@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { RECORDING_RETENTION_DAYS } from "./recordingRetention";
 import { credentialChanged } from "./credentialEvents";
 
 type RecordingErrorDiagnostic = "expected" | "native-owned";
@@ -125,7 +126,7 @@ export async function deleteRecording(filePath: string): Promise<void> {
 
 export async function cleanupOldRecordings(
   directory: string,
-  maxAgeDays: number = 7
+  maxAgeDays: number = RECORDING_RETENTION_DAYS
 ): Promise<number> {
   return invoke<number>("cleanup_old_recordings", { directory, maxAgeDays });
 }

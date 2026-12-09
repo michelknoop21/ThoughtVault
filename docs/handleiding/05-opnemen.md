@@ -162,25 +162,27 @@ Elke opname en elk geïmporteerd bestand blijft als audiobestand op je apparaat 
 3. Kies onder **Profiel** het profiel voor de notulen.
 4. Klik op **Start verwerking**.
 
-Een klik met de rechtermuisknop op een opname geeft **Opnieuw verwerken** en **Verwijderen**. Het mapje rechtsboven in de lijst (**Toon in Finder**) opent de map met de audiobestanden. De lijst toont de tien nieuwste opnames. Het getal achter **Opgeslagen opnames** bij **Snelle acties** telt de bewaarde opnames en de lopende taken samen.
+Je kunt ook op **Opnieuw verwerken** naast de opname klikken. Onder **…** staan **Opnieuw verwerken**, **Toon in Finder** en **Verwijderen**. De lijst toont alle opnames, per maand, met de nieuwste bovenaan. Een verwerkte opname staat er met de titel van de notulen; bij de andere staat "nog geen notulen". Zoek op titel of bestandsnaam met het zoekveld bovenaan. **Toon in Finder** naast het zoekveld opent de map met de audiobestanden. Het getal achter **Opgeslagen opnames** bij **Snelle acties** telt de bewaarde opnames en de lopende taken samen.
 :::
 
 ::: ios
 1. Tik op **Opgeslagen opnames**.
-2. Tik op de opname.
+2. Tik op de opname, of op het ronde pijltje ernaast.
 3. Kies onder **Profiel** het profiel voor de notulen.
 4. Tik op **Start verwerking**.
+
+Onder **…** naast een opname staan **Opnieuw verwerken** en **Verwijderen**.
 :::
 
 ::: macos ios
-Opnames die al zijn verwerkt, ruimt de app na zeven dagen zelf op. Een opname zonder transcriptie blijft staan tot je hem verwerkt of verwijdert.
+Opnames die al zijn verwerkt, ruimt de app na 30 dagen zelf op. Een opname zonder transcriptie blijft staan tot je hem verwerkt of verwijdert.
 :::
 
 ::: windows
 1. Klik bij **Snelle acties** op **Opgeslagen opnames**.
-2. Klik bij de opname op het icoon **Opnieuw verwerken**.
+2. Klik bij de opname op **Opnieuw verwerken**.
 
-De verwerking gebruikt het standaardprofiel uit **Instellingen**, niet het profiel dat op het opnamescherm staat. Met het icoon **Verwijderen** haal je één opname weg. De knop **Opnames ouder dan 7 dagen verwijderen** ruimt in één keer alle oudere opnames op. Windows doet dat niet uit zichzelf.
+De verwerking gebruikt het standaardprofiel uit **Instellingen**, niet het profiel dat op het opnamescherm staat. Met het icoon **Verwijderen** haal je één opname weg. Is het venster smal, dan staan **Opnieuw verwerken** en **Verwijderen** samen onder **…**. De lijst toont alle opnames per maand, met de titel van de notulen als die er al zijn, en heeft een zoekveld. De knop **Opnames ouder dan 30 dagen verwijderen** ruimt in één keer alle oudere opnames op, ook opnames zonder notulen. Windows doet dat niet uit zichzelf.
 :::
 
 Verwijderen van een audiobestand is definitief. De notulen die er al van gemaakt zijn, blijven bestaan.

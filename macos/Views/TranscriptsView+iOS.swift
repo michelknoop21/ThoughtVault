@@ -48,6 +48,9 @@ extension TranscriptsView {
         .safeAreaInset(edge: .bottom) {
             if isSelecting { selectionBar }
         }
+#if DEBUG
+        .onChange(of: transcripts.count) { _, _ in applyDebugSelection() }
+#endif
     }
 
     // MARK: Search and filters
@@ -211,6 +214,8 @@ extension TranscriptsView {
                             NavigationLink(value: transcript) { card(transcript) }
                                 .buttonStyle(.plain)
                                 .contextMenu {
+                                    selectionMenuItems(for: transcript)
+                                    Divider()
                                     Button("Verwijderen", systemImage: "trash", role: .destructive) {
                                         transcriptToDelete = transcript
                                         showSingleDeleteConfirm = true

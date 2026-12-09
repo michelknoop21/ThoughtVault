@@ -105,7 +105,8 @@ export function RecordingPage() {
       setAutoStart(false);
       handleStartRecording();
     }
-  }, []);
+    // Also when the page is already open: navigating to it then does not remount it.
+  }, [autoStart, phase]);
 
   // NOTE: recording-stopped and recording-error event listeners are handled globally
   // in useGlobalRecordingHandler (mounted in ProtectedRoutes) so they survive page navigation.

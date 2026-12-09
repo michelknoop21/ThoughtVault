@@ -12,6 +12,8 @@ private let logger = AppLog(category: "MeetingNotifications")
 
 extension Notification.Name {
     static let meetingRecordRequested = Notification.Name("meetingRecordRequested")
+    /// "Start om HH:MM" on the notification: start recording at the meeting start.
+    static let meetingScheduleRequested = Notification.Name("meetingScheduleRequested")
     static let videoCallDetected = Notification.Name("videoCallDetected")
 }
 
@@ -23,6 +25,7 @@ final class MeetingNotificationService: NSObject, UNUserNotificationCenterDelega
     private let center = UNUserNotificationCenter.current()
     private let categoryId = "MEETING_ALERT"
     private let recordActionId = "RECORD_ACTION"
+    private let scheduleActionId = "SCHEDULE_ACTION"
     private let dismissActionId = "DISMISS_ACTION"
     private var scheduledEventIds: Set<String> = []
 
@@ -35,23 +38,7 @@ final class MeetingNotificationService: NSObject, UNUserNotificationCenterDelega
     func setup() {
         center.delegate = self
 
-        let recordAction = UNNotificationAction(
-            identifier: recordActionId,
-            title: "Start opname",
-            options: [.foreground]
-        )
-        let dismissAction = UNNotificationAction(
-            identifier: dismissActionId,
-            title: "Negeren",
-            options: [.destructive]
-        )
-        let category = UNNotificationCategory(
-            identifier: categoryId,
-            actions: [recordAction, dismissAction],
-            intentIdentifiers: [],
-            options: []
-        )
-        center.setNotificationCategories([category])
+        center.setNotificationCategories([category(id: categoryId, startTime: nil)])
     }
 
     func requestPermission() async {
@@ -67,6 +54,18 @@ final class MeetingNotificationService: NSObject, UNUserNotificationCenterDelega
         }
     }
 
+    /// Notification actions are fixed per category, so a meeting that can still be scheduled
+    /// gets its own category carrying "Start om HH:MM".
+    private func category(id: String, startTime: String?) -> UNNotificationCategory {
+        var actions: [UNNotificationAction] = []
+        if let startTime {
+            actions.append(UNNotificationAction(identifier: scheduleActionId, title: "Start om \(startTime)", options: []))
+        }
+        actions.append(UNNotificationAction(identifier: recordActionId, title: "Start nu", options: [.foreground]))
+        actions.append(UNNotificationAction(identifier: dismissActionId, title: "Negeren", options: [.destructive]))
+        return UNNotificationCategory(identifier: id, actions: actions, intentIdentifiers: [], options: [])
+    }
+
     // MARK: - Schedule
 
     func scheduleIfNeeded(for meeting: CalendarEvent) async {
@@ -77,7 +76,15 @@ final class MeetingNotificationService: NSObject, UNUserNotificationCenterDelega
         content.title = meeting.title
         content.body = "Begint om \(meeting.formattedTime) \u{00b7} \(meeting.platform.rawValue)"
         content.sound = .default
-        content.categoryIdentifier = categoryId
+        if meeting.date > Date() {
+            let meetingCategoryId = "\(categoryId)-\(meeting.id)"
+            var categories = await center.notificationCategories()
+            categories.insert(category(id: meetingCategoryId, startTime: meeting.formattedTime))
+            center.setNotificationCategories(categories)
+            content.categoryIdentifier = meetingCategoryId
+        } else {
+            content.categoryIdentifier = categoryId
+        }
         content.userInfo = ["eventId": meeting.id]
 
         let triggerDate = meeting.date.addingTimeInterval(-5 * 60)
@@ -121,11 +128,17 @@ final class MeetingNotificationService: NSObject, UNUserNotificationCenterDelega
         didReceive response: UNNotificationResponse
     ) async {
         let actionId = response.actionIdentifier
+        let eventId = response.notification.request.content.userInfo["eventId"] as? String
+        let userInfo: [String: Any] = eventId.map { ["eventId": $0] } ?? [:]
 
-        if actionId == recordActionId || actionId == UNNotificationDefaultActionIdentifier {
-            // User tapped "Start opname" or tapped the notification itself
+        if actionId == scheduleActionId {
             await MainActor.run {
-                NotificationCenter.default.post(name: .meetingRecordRequested, object: nil)
+                NotificationCenter.default.post(name: .meetingScheduleRequested, object: nil, userInfo: userInfo)
+            }
+        } else if actionId == recordActionId || actionId == UNNotificationDefaultActionIdentifier {
+            // User tapped "Start nu" or tapped the notification itself
+            await MainActor.run {
+                NotificationCenter.default.post(name: .meetingRecordRequested, object: nil, userInfo: userInfo)
             }
         }
     }

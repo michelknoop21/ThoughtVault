@@ -191,7 +191,7 @@ it("uses an existing merge profile when the saved default no longer exists", asy
   const root = createRoot(container);
   try {
     await act(async () => root.render(<MemoryRouter><TranscriptsPage /></MemoryRouter>));
-    await act(async () => container.querySelector<HTMLButtonElement>('[title="Selectiemodus"]')!.click());
+    await act(async () => container.querySelector<HTMLButtonElement>('.tl-select-btn')!.click());
     await act(async () => container.querySelectorAll<HTMLElement>('.tl-item').forEach(row => row.click()));
     await act(async () => [...container.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === "Samenvoegen")!.click());
     expect(container.querySelector<HTMLSelectElement>('dialog select')!.value).toBe("standard");

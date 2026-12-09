@@ -21,10 +21,8 @@ import { useSettingsStore } from "../../stores/settingsStore";
 import { useTaskHistory, type TaskHistoryEntry } from "../../services/taskHistory";
 import { useToast } from "../ui/InfoBar";
 import { useConfirmation } from "../ui/useConfirmation";
+import { RECORDING_RETENTION_DAYS } from "../../services/recordingRetention";
 import "./SavedRecordings.css";
-
-/** Same retention as the macOS launch cleanup (AudioRecorder.retentionDays). */
-export const RECORDING_RETENTION_DAYS = 30;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

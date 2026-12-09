@@ -157,16 +157,22 @@ struct TranscriptsView: View {
             // card metadata; wide windows get a capped, centered column.
             let isCompact = geo.size.width < 640
             VStack(spacing: 0) {
+                // LibraryNavigation pads itself by sm; top up to the list inset so every row shares one left edge.
                 libraryNavigation
+                    .padding(.horizontal, (isCompact ? TS.Spacing.md : TS.Spacing.lg) - TS.Spacing.sm)
                 searchBar(isCompact: isCompact)
                 filtersRow(isCompact: isCompact)
                 tagFilterRow(isCompact: isCompact)
+                if isSelecting { selectionHintRow(isCompact: isCompact) }
                 mainContent(isCompact: isCompact)
             }
             .frame(maxWidth: 860)
             .frame(maxWidth: .infinity)
         }
         .toolbar { toolbarContent }
+#if DEBUG
+        .onChange(of: transcripts.count) { _, _ in applyDebugSelection() }
+#endif
 #endif
         }
         .onReceive(NotificationCenter.default.publisher(for: LibraryOrganization.didChange)) { _ in Task { await loadTranscripts() } }
@@ -654,7 +660,8 @@ struct TranscriptsView: View {
             Button {
                 transcriptsNavPath.append(transcript)
             } label: {
-                TranscriptListCard(transcript: transcript, isCompact: isCompact)
+                TranscriptListCard(transcript: transcript, isCompact: isCompact,
+                                   isSelecting: isSelecting, isSelected: selectedIds.contains(transcript.id))
                     .contentShape(RoundedRectangle(cornerRadius: TS.Radius.md, style: .continuous))
             }
             .buttonStyle(.plain)
@@ -662,7 +669,11 @@ struct TranscriptsView: View {
             // Selection overlay
             if isSelecting {
                 selectionOverlay(for: transcript)
-            } else {
+            }
+        }
+        // Bottom right, inside the card: the status chip owns the top right corner.
+        .overlay(alignment: .bottomTrailing) {
+            if !isSelecting {
                 TranscriptCardMenu(
                     transcript: transcript,
                     onDelete: {
@@ -678,6 +689,7 @@ struct TranscriptsView: View {
         }
         .contextMenu {
             LibraryMoveMenu(taskIDs: [transcript.taskId], refresh: { await loadTranscripts() })
+            selectionMenuItems(for: transcript)
             Button {
                 transcriptsNavPath.append(transcript)
             } label: {
@@ -705,67 +717,82 @@ struct TranscriptsView: View {
             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 22))
                 .foregroundStyle(isSelected ? Color.brandSecondary : Color.labelTertiary)
-                .background(
-                    Circle()
-                        .fill(Color.surfacePrimary)
-                        .frame(width: 26, height: 26)
-                )
+                .frame(width: 38, height: 38)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Selecteer \(transcript.title)"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .offset(x: -14)
-        .padding(.top, TS.Spacing.sm)
+        // Sits exactly on the card's icon slot (card padding md, tile nudged 1pt down).
+        .padding(.leading, TS.Spacing.md)
+        .padding(.top, TS.Spacing.md + 1)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Toolbar
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            if isSelecting {
-                HStack(spacing: TS.Spacing.sm) {
-                    Button("Samenvoegen", systemImage: "doc.on.doc") { showMergeSheet = true }
-                        .disabled(selectedIds.count < 2 || recordingVM.isMerging)
-                    if !selectedIds.isEmpty {
-                        Button {
-                            showBulkDeleteConfirm = true
-                        } label: {
-                            Label("Verwijder \(selectedIds.count)", systemImage: "trash")
-                                .foregroundStyle(Color.statusError)
-                        }
+        // Selection mode: each action is its own toolbar item, so the system spaces them and
+        // (macOS 26) gives each group its own glass; one HStack item squeezed them into one capsule.
+        if isSelecting {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Samenvoegen", systemImage: "doc.on.doc") { showMergeSheet = true }
+                    .labelStyle(.titleAndIcon)
+                    .disabled(selectedIds.count < 2 || recordingVM.isMerging)
+                    .help(selectedIds.count < 2 ? Text("Kies minstens twee notulen om samen te voegen.") : Text("Samenvoegen"))
+            }
+            if !selectedIds.isEmpty {
+                if #available(macOS 26.0, iOS 26.0, *) {
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showBulkDeleteConfirm = true
+                    } label: {
+                        Label("Verwijder \(selectedIds.count)", systemImage: "trash")
+                            .foregroundStyle(Color.statusError)
                     }
-                    Button("Klaar") {
-                        withAnimation(TS.Animation.smooth) {
-                            isSelecting = false
-                            selectedIds.removeAll()
-                        }
+                    .help(Text("Verwijder \(selectedIds.count)"))
+                }
+            }
+            if #available(macOS 26.0, iOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Klaar") {
+                    withAnimation(TS.Animation.smooth) {
+                        isSelecting = false
+                        selectedIds.removeAll()
                     }
                 }
-            } else {
-                HStack(spacing: TS.Spacing.sm) {
-                    Button {
-                        Task { await loadTranscripts() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .rotationEffect(.degrees(isLoading && !reduceMotion ? 360 : 0))
-                            .animation(
-                                (isLoading && !reduceMotion) ? .linear(duration: 1).repeatForever(autoreverses: false) : .default,
-                                value: isLoading
-                            )
-                    }
-                    .accessibilityLabel("Vernieuwen")
-                    .disabled(isLoading)
-
-                    Button {
-                        withAnimation(TS.Animation.smooth) {
-                            isSelecting = true
-                        }
-                    } label: {
-                        Image(systemName: "checkmark.circle")
-                    }
-                    .accessibilityLabel("Selectiemodus")
+                .buttonStyle(.borderedProminent)
+                .tint(Color.brandPrimary)
+            }
+        } else {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    Task { await loadTranscripts() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .rotationEffect(.degrees(isLoading && !reduceMotion ? 360 : 0))
+                        .animation(
+                            (isLoading && !reduceMotion) ? .linear(duration: 1).repeatForever(autoreverses: false) : .default,
+                            value: isLoading
+                        )
                 }
+                .accessibilityLabel("Vernieuwen")
+                .disabled(isLoading)
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    withAnimation(TS.Animation.smooth) {
+                        isSelecting = true
+                    }
+                } label: {
+                    Label("Selecteren", systemImage: "checkmark.circle")
+                }
+                .labelStyle(.titleAndIcon)
             }
         }
     }
@@ -864,6 +891,9 @@ struct TranscriptListCard: View {
     let transcript: Transcript
     /// Compact width: the status chip stacks under the metadata instead of trailing.
     var isCompact: Bool = false
+    /// Selection mode: the icon slot is left empty for the selection mark, and a chosen card gets an accent edge.
+    var isSelecting = false
+    var isSelected = false
     @State private var isHovered = false
 
     var hasNotule: Bool {
@@ -873,8 +903,13 @@ struct TranscriptListCard: View {
     var body: some View {
         // Mockup row: icon tile · title/meta/preview · status chip.
         HStack(alignment: .top, spacing: TS.Spacing.sm + 2) {
-            VaultIconTile(systemName: hasNotule ? "doc.text" : "waveform", size: 38)
-                .padding(.top, 1)
+            if isSelecting {
+                Color.clear.frame(width: 38, height: 38)
+                    .padding(.top, 1)
+            } else {
+                VaultIconTile(systemName: hasNotule ? "doc.text" : "waveform", size: 38)
+                    .padding(.top, 1)
+            }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(transcript.title)
@@ -936,6 +971,12 @@ struct TranscriptListCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .onHover { isHovered = $0 }
         .modernCard(isHovered: isHovered)
+        .overlay {
+            if isSelected {
+                RoundedRectangle(cornerRadius: TS.Radius.md, style: .continuous)
+                    .strokeBorder(Color.brandSecondary.opacity(0.7), lineWidth: 1.5)
+            }
+        }
     }
 
     private var relativeDate: String {
@@ -1000,8 +1041,11 @@ struct TranscriptCardMenu: View {
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
         .fixedSize()
-        .padding(TS.Spacing.xs)
+        // Optical: the ellipsis glyph's right edge lines up with the status chip above it.
+        .padding(.trailing, TS.Spacing.sm + TS.Spacing.xs)
+        .padding(.bottom, TS.Spacing.xs)
         .accessibilityLabel("Meer acties")
         .accessibilityLabel("Meer opties")
         .confirmationDialog(

@@ -171,6 +171,8 @@
 .desktop-notulen .tl-filters { padding:4px 0; }
 .desktop-notulen .tl-filter-pill { font-size:12px;padding:6px 12px;border-radius:99px; }
 .desktop-notulen .tl-scroll { padding:8px 24px 24px; }
+/* Selection bar and hint share the 24px inset of the search field and the cards. */
+.desktop-notulen .tl-bulk-bar, .desktop-notulen .tl-select-hint { padding-left:24px; padding-right:24px; }
 .desktop-notulen .tl-item { min-height:104px;padding:16px;gap:14px;background:#151a2d;border:1px solid #343950;border-radius:12px;margin-bottom:10px; }
 .desktop-notulen .tl-item:hover { background:#1b2136; }
 .desktop-notulen .tl-item-title { font-size:15px; }

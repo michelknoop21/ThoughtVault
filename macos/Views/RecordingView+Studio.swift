@@ -142,9 +142,11 @@ extension RecordingView {
         .sheet(isPresented: $showParticipantPicker) {
             ParticipantPickerSheet(selectedIDs: Bindable(recordingVM).selectedParticipantIDs)
         }
+        // Screenshot hook: `-TVDebugOpen saved` opens the saved recordings sheet (debug builds only).
+        .onAppear { if IOSDebug.open == "saved" { showSavedRecordings = true } }
         .sheet(isPresented: $showSavedRecordings) {
             studioSheet(title: "Opgeslagen opnames", isPresented: $showSavedRecordings) {
-                ScrollView { unifiedBottomBar(isCompact: false).padding(TS.Spacing.lg) }
+                ScrollView { savedRecordingsSheetContent.padding(TS.Spacing.lg) }
             }
             .frame(minWidth: 640, minHeight: 420)
             .sheet(item: $selectedReprocessRecording) { reprocessSheet(for: $0) }

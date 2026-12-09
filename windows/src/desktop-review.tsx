@@ -46,6 +46,19 @@ const handleidingReplies: Record<string, unknown> = handleiding ? {
  get_system_specs: {cpu:"Intel Core i7-1355U",architecture:"x86_64",memory_gb:16,threads:12,os_version:"Windows 11 Pro",free_storage_gb:212},
  whisper_model_status: {exists:true,path:"",size_bytes:1_500_000_000}, get_app_version: "1.0.320", "plugin:app|version": "1.0.320",
 } : {};
+// Saved recordings for the "Opgeslagen opnames" dialog; one has a finished notule.
+const reviewRecordingsDir = "C:\\Users\\Review\\ThoughtVault\\Recordings";
+const reviewRecordings = [
+  "combined_1796723191.wav", "combined_1796641996.wav", "import_1796209338_testopname-TV-000026.wav", "combined_1796207316.wav",
+  "combined_1796119194.wav", "combined_1796034908.wav", "recording_1796033125.wav", "system_audio_20261130-110525-e632ad88.wav",
+  "import_1794926517_bron-3.wav", "import_1794926490_bron-2.wav", "import_1794926460_bron-1.wav", "combined_1794913307.wav",
+  "combined_1794909028.wav", "import_1794479760_WhatsApp Audio 2026-11-12 at 10.21.19.wav", "combined_1794398700.wav",
+  "combined_1794386946.wav", "combined_1794312568.wav", "combined_1794317784.wav", "combined_1794302937.wav",
+  "recording_1794224463.wav", "combined_1794224444.wav",
+].map((filename, index) => ({ path: `${reviewRecordingsDir}\\${filename}`, filename, size_bytes: 1_600_000 + index * 2_100_000,
+  created_at: Number(/_(\d{10})/.exec(filename)?.[1] ?? 1796034325) , duration_seconds: 120 + index * 47 }));
+useTaskHistory.setState({ entries: [{ id: "review-saved", title: "AI inzetten voor offertes en werkverlichting", created_at: "2026-11-10T13:39:31Z",
+  status: "completed", audio_path: `${reviewRecordingsDir}\\combined_1794312568.wav`, transcript_id: "review-saved", steps: [] }, ...useTaskHistory.getState().entries] });
 Object.assign(window, { __TAURI_INTERNALS__: {
  metadata: {currentWindow:{label:"main"},currentWebview:{label:"main"}}, transformCallback: () => 0,
  invoke: async (command: string, args?: {document?:unknown;path?:string;rid?:number;key?:string;value?:unknown;name?:string;contents?:string;request?:{url:string;method:string;body?:string}}) => {
@@ -81,6 +94,8 @@ Object.assign(window, { __TAURI_INTERNALS__: {
     if (path === "/reports") return response({ ticketId: "review-a", ref: "TV-2", repeated: false, count: 1, logAttached: false });
     throw new Error("Review fixture has no matching support response");
   }
+  if (command === "get_recordings_dir") return reviewRecordingsDir;
+  if (command === "list_recordings") return reviewRecordings;
   if (command === "read_context_file") return reviewContextFiles.get(args!.name!) ?? null;
   if (command === "write_context_file") { reviewContextFiles.set(args!.name!, args!.contents!); return; }
   if (command === "plugin:store|load") {

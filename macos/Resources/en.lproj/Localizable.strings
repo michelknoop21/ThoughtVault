@@ -112,7 +112,6 @@
 "Geen feedback" = "No feedback";
 "Geen notulen beschikbaar" = "No minutes available";
 "Geen ondertiteling beschikbaar. Video wordt gedownload en getranscribeerd via Whisper (dit kan enkele minuten duren)." = "No subtitles available. The video will be downloaded and transcribed via Whisper (this may take a few minutes).";
-"Geen opgeslagen opnames" = "No saved recordings";
 "Geen profiel ingevuld" = "No profile filled in";
 "Geen profielen gevonden" = "No profiles found";
 "Geen resultaten" = "No results";
@@ -409,7 +408,6 @@
 "%lld opname(s) wachten op upload" = "%lld recording(s) waiting to upload";
 "%lld/%lld gebruikt" = "%lld/%lld used";
 "Bewerk %@" = "Edit %@";
-"En %lld meer..." = "And %lld more…";
 "Fout: %@" = "Error: %@";
 "Geen resultaten voor '%@'" = "No results for '%@'";
 "Geselecteerd: %@" = "Selected: %@";
@@ -813,3 +811,23 @@
 "Stop en start nieuwe" = "Stop and start new";
 "Opname start over %@" = "Recording starts in %@";
 "Niet gestart: er loopt al een opname" = "Not started: a recording is already running";
+
+/* Saved recordings list */
+"Zoek op titel of bestandsnaam" = "Search by title or file name";
+"Zoekveld leegmaken" = "Clear search field";
+"Opname verwijderen?" = "Delete recording?";
+"Het audiobestand wordt permanent verwijderd. Dit kan niet ongedaan worden gemaakt." = "The audio file will be deleted permanently. This cannot be undone.";
+"Nog geen opgeslagen opnames" = "No saved recordings yet";
+"Geen opnames gevonden voor ‘%@’" = "No recordings found for ‘%@’";
+"Opnames waarvan al notulen bestaan, worden %lld dagen na het opnemen automatisch verwijderd. Andere opnames blijven staan." = "Recordings that already have notes are deleted automatically %lld days after recording. Other recordings are kept.";
+"%lld van %lld" = "%lld of %lld";
+"1 opname" = "1 recording";
+"%lld opnames" = "%lld recordings";
+"nog geen notulen" = "no notes yet";
+"Opname (microfoon en systeemgeluid)" = "Recording (microphone and system audio)";
+"Opname (alleen systeemgeluid)" = "Recording (system audio only)";
+"Opname (alleen microfoon)" = "Recording (microphone only)";
+"%lld sec" = "%lld sec";
+"%lld min" = "%lld min";
+"%lld u %lld min" = "%lld h %lld min";
+"Deze maand" = "This month";

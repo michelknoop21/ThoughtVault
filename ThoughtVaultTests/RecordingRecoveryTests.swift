@@ -79,11 +79,60 @@ final class RecordingRecoveryTests: XCTestCase {
         let unknown = AudioRecorder.recordingsDirectoryURL().appendingPathComponent("test_unknown_\(tag).wav")
         for u in [known, unknown] {
             try Data([1]).write(to: u)
-            try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-8 * 86_400)], ofItemAtPath: u.path)
+            let age = TimeInterval(AudioRecorder.retentionDays + 1) * 86_400
+            try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-age)], ofItemAtPath: u.path)
         }
         defer { for u in [known, unknown] { try? FileManager.default.removeItem(at: u) } }
         AudioRecorder.cleanupOldRecordings(knownRecordingNames: [known.lastPathComponent])
         XCTAssertFalse(FileManager.default.fileExists(atPath: known.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: unknown.path))
+    }
+
+    /// A processed recording from four weeks ago must still be there to reprocess
+    /// (a 17-minute meeting of 10 November 2026 vanished after seven days).
+    func testCleanupKeepsProcessedRecordingWithinRetention() throws {
+        XCTAssertGreaterThanOrEqual(AudioRecorder.retentionDays, 30)
+        let url = AudioRecorder.recordingsDirectoryURL().appendingPathComponent("test_recent_\(UUID().uuidString).wav")
+        try Data([1]).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let age = TimeInterval(AudioRecorder.retentionDays - 2) * 86_400
+        try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-age)], ofItemAtPath: url.path)
+        AudioRecorder.cleanupOldRecordings(knownRecordingNames: [url.lastPathComponent])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "Opname binnen de bewaartermijn is verwijderd")
+    }
+
+    func testCombinedRecordingNameReadsFileNameFromDefaults() {
+        let tag = UUID().uuidString
+        let source = "test_mic_\(tag).wav"
+        let key = "combinedAudio_\(source)"
+        defer { UserDefaults.standard.removeObject(forKey: key) }
+        XCTAssertNil(AudioRecorder.combinedRecordingName(for: source))
+        UserDefaults.standard.set("/some/folder/test_combined_\(tag).wav", forKey: key)
+        XCTAssertEqual(AudioRecorder.combinedRecordingName(for: source), "test_combined_\(tag).wav")
+    }
+
+    /// A microphone or system source file has no transcript of its own; its combined file has.
+    /// The source goes once the combined file is known, and stays while it is not.
+    func testCleanupRemovesSourceFileViaCombinedRecording() throws {
+        let tag = UUID().uuidString
+        let dir = AudioRecorder.recordingsDirectoryURL()
+        let linked = dir.appendingPathComponent("test_src_linked_\(tag).wav")
+        let unlinked = dir.appendingPathComponent("test_src_unlinked_\(tag).wav")
+        let combined = "test_combined_\(tag).wav"
+        let keys = [linked, unlinked].map { "combinedAudio_\($0.lastPathComponent)" }
+        UserDefaults.standard.set(dir.appendingPathComponent(combined).path, forKey: keys[0])
+        UserDefaults.standard.set(dir.appendingPathComponent("test_other_\(tag).wav").path, forKey: keys[1])
+        for u in [linked, unlinked] {
+            try Data([1]).write(to: u)
+            let age = TimeInterval(AudioRecorder.retentionDays + 1) * 86_400
+            try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-age)], ofItemAtPath: u.path)
+        }
+        defer {
+            for u in [linked, unlinked] { try? FileManager.default.removeItem(at: u) }
+            for k in keys { UserDefaults.standard.removeObject(forKey: k) }
+        }
+        AudioRecorder.cleanupOldRecordings(knownRecordingNames: [combined])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: linked.path), "Bronbestand van een verwerkte opname is blijven staan")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: unlinked.path), "Bronbestand zonder notulen is verwijderd")
     }
 }

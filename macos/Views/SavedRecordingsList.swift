@@ -134,7 +134,9 @@ struct SavedRecordingsList: View {
                 Text(details(recording, note: note))
                     .font(TS.Font.caption)
                     .foregroundStyle(Color.labelTertiary)
-                    .lineLimit(1)
+                    // Narrow screens: wrap to a second line instead of truncating the details.
+                    .lineLimit(sizeClass == .compact ? 2 : 1)
+                    .fixedSize(horizontal: false, vertical: sizeClass == .compact)
             }
             .help(recording.filename)
 
@@ -258,7 +260,8 @@ struct SavedRecordingsList: View {
         var parts = [Self.rowDate.string(from: recording.date)]
         if let seconds = note?.durationSeconds, seconds >= 1 { parts.append(Self.duration(seconds)) }
         parts.append(recording.formattedSize)
-        if note == nil { parts.append("nog geen notulen") }
+        // Non-breaking spaces keep the phrase on one line when the details wrap.
+        if note == nil { parts.append("nog\u{00A0}geen\u{00A0}notulen") }
         return parts.joined(separator: "  ·  ")
     }
 

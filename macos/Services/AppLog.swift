@@ -225,6 +225,7 @@ struct AppLog: Sendable {
     // MARK: Crash marker
 
     private static func marker(in directory: URL) -> URL { directory.appending(path: "session.open") }
+    private static func crashFlag(in directory: URL) -> URL { directory.appending(path: "session.crashed") }
 
     /// The build that owns the marker. Debug builds share the Release container and version, so they get their own
     /// name: a debugger stop is then "another build" for the installed app.
@@ -247,28 +248,54 @@ struct AppLog: Sendable {
 
     static func reportsCrashes(bundleID: String?, debug: Bool) -> Bool { !debug && bundleID == "com.buildmind.ThoughtVault" }
 
-    /// The first line of the marker names the build that wrote it (`build=1.0.344 (344)`). A marker from another
-    /// build means the app was replaced (installer, update, another build started), not that it crashed, unless it was
-    /// stopped during a stage: an installer does not run in the middle of a recording or transcription. A debug owner is
-    /// never reported: stopping the debugger mid-recording is routine.
+    /// A marker left behind only says the app did not exit cleanly. That is also what a force quit, `kill`, a logout
+    /// that killed the app, an installer or a power loss leave (TV-000036, TV-000037: force quits reported as crashes).
+    /// Only a marker next to the crash flag, written by `recordCrashSignals` when the process received a crash
+    /// signal, is reported. A marker from another, debug build is never reported: stopping the debugger is routine. Whether this build sends a report at all is `reportsCrashes`.
     static func beginSession(in directory: URL = AppLog.directory, build: String = AppLog.sessionBuild) -> SessionOutcome {
-        let url = marker(in: directory)
+        let url = marker(in: directory), flag = crashFlag(in: directory)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var outcome = SessionOutcome.clean
+        let crashed = FileManager.default.fileExists(atPath: flag.path)
         if let data = try? Data(contentsOf: url) {
             let (owner, stage) = parseMarker(String(decoding: data, as: UTF8.self))
-            if owner == build {
-                session.warning("Previous session \(build) ended without a clean exit")
-                outcome = .crashed(stage: stage.isEmpty ? nil : stage)
-            } else if owner?.hasSuffix(" debug") != true, let active = SupportStage(rawValue: stage), active != .crash {
-                session.warning("Previous session \(owner ?? "older build") stopped during \(active.rawValue); replaced by \(build), reported as a crash")
-                outcome = .crashed(stage: active.rawValue)
+            // Only a known stage reaches the report; marker text from an unknown build could be anything.
+            let active = SupportStage(rawValue: stage).flatMap { $0 == .crash ? nil : $0.rawValue }
+            if owner != build, owner?.hasSuffix(" debug") == true {
+                session.info("Previous session \(owner ?? "") ended without a clean exit; another debug build, not reported")
+            } else if crashed {
+                session.warning("Previous session \(owner ?? "older build") crashed\(active.map { " during \($0)" } ?? "")")
+                outcome = .crashed(stage: active)
             } else {
-                session.info("Previous session \(owner ?? "older build") ended without a clean exit; replaced by \(build), not reported as a crash")
+                session.info("Previous session \(owner ?? "older build") stopped\(active.map { " during \($0)" } ?? "") without a crash signal (force quit, kill or power loss); not reported")
             }
         }
+        try? FileManager.default.removeItem(at: flag)
         try? markerData(build: build, stage: nil).write(to: url, options: .atomic)
         return outcome
+    }
+
+    /// The crash flag path as a C string, set once by `recordCrashSignals`. A signal handler may only call
+    /// async-signal-safe functions, so it cannot build a URL or touch Swift objects.
+    nonisolated(unsafe) private static var crashFlagPath: UnsafeMutablePointer<CChar>?
+
+    /// Writes the crash flag when the process gets a crash signal, then lets the default action run (crash report,
+    /// exit). SIGKILL, which a force quit sends, cannot be caught, so a force quit never writes the flag.
+    static func recordCrashSignals(in directory: URL = AppLog.directory) {
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        crashFlagPath = strdup(crashFlag(in: directory).path)
+        var action = sigaction()
+        action.__sigaction_u.__sa_handler = { signal in AppLog.writeCrashFlag(signal) }
+        action.sa_flags = SA_RESETHAND   // after the flag the default action runs: the fault repeats or abort continues
+        sigemptyset(&action.sa_mask)
+        for signal in [SIGABRT, SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE] { sigaction(signal, &action, nil) }
+    }
+
+    /// The handler body, separate so a test can call it without crashing the test process.
+    static func writeCrashFlag(_ signal: Int32) {
+        guard let path = crashFlagPath else { return }
+        let fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        if fd >= 0 { close(fd) }
     }
 
     static func resumeSession(in directory: URL = AppLog.directory, build: String = AppLog.sessionBuild) {

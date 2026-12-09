@@ -161,6 +161,9 @@ struct SavedRecordingsList: View {
                         .foregroundStyle(Color.brandPrimary)
                         .frame(width: 32, height: 32)
                         .background(Circle().fill(Color.accentBgPrimary))
+                        // Touch target of at least 44x44 pt around the visible circle.
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 } else {
                     pill("Opnieuw verwerken", icon: "arrow.clockwise", tint: Color.brandPrimary, fill: Color.accentBgPrimary)
                 }
@@ -187,6 +190,8 @@ struct SavedRecordingsList: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Color.labelSecondary)
                     .frame(width: 26, height: 26)
+                    // Narrow screens (touch): at least 44x44 pt to tap.
+                    .frame(width: sizeClass == .compact ? 44 : nil, height: sizeClass == .compact ? 44 : nil)
                     .contentShape(Rectangle())
             }
             .menuStyle(.button)

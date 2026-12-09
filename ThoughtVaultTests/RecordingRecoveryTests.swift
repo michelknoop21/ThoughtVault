@@ -131,7 +131,7 @@ final class RecordingRecoveryTests: XCTestCase {
             for u in [linked, unlinked] { try? FileManager.default.removeItem(at: u) }
             for k in keys { UserDefaults.standard.removeObject(forKey: k) }
         }
-        AudioRecorder.cleanupOldRecordings(protecting: [], knownRecordingNames: [combined])
+        AudioRecorder.cleanupOldRecordings(knownRecordingNames: [combined])
         XCTAssertFalse(FileManager.default.fileExists(atPath: linked.path), "Bronbestand van een verwerkte opname is blijven staan")
         XCTAssertTrue(FileManager.default.fileExists(atPath: unlinked.path), "Bronbestand zonder notulen is verwijderd")
     }

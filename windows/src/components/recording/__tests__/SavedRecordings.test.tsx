@@ -35,6 +35,27 @@ it("requires explicit confirmation before deleting one recording or cleaning old
   await act(async () => root.unmount());
 });
 
+it("offers both row actions in the narrow-window menu", async () => {
+  const { processLocally } = await import("../../../services/localPipeline");
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () => root.render(<SavedRecordings initiallyExpanded />));
+  const item = (label: string) => [...container.querySelectorAll(".saved-more-menu button")].find(b => b.textContent === label) as HTMLElement;
+  const more = () => container.querySelector('[title="Meer opties"]') as HTMLElement;
+  expect(container.querySelector(".saved-more-menu")).toBeNull();
+  await act(async () => more().click());
+  expect(more().getAttribute("aria-expanded")).toBe("true");
+  await act(async () => item("Opnieuw verwerken").click());
+  expect(vi.mocked(processLocally).mock.calls[0][0]).toBe("recordings/qa.wav");
+  expect(container.querySelector(".saved-more-menu")).toBeNull();
+  mocks.delete.mockClear();
+  mocks.confirm.mockResolvedValue(true);
+  await act(async () => more().click());
+  await act(async () => item("Verwijderen").click());
+  expect(mocks.delete).toHaveBeenCalledWith("recordings/qa.wav");
+  await act(async () => root.unmount());
+});
+
 it("shows every recording with its note title and filters on search", async () => {
   const { listRecordings } = await import("../../../services/tauriCommands");
   const files = Array.from({ length: 25 }, (_, i) => ({

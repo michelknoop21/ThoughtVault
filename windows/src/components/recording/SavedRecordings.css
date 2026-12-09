@@ -15,15 +15,19 @@
 .saved-icon.has-note { background: var(--accent-bg-primary); color: var(--brand-primary); }
 .saved-text { flex: 1; min-width: 0; }
 .saved-recordings .saved-title { overflow: hidden; font-size: 12px; font-weight: 500; color: var(--text-primary); text-overflow: ellipsis; white-space: nowrap; }
-.saved-recordings .saved-meta { font-size: 11px; color: var(--text-secondary); }
+.saved-recordings .saved-meta { overflow: hidden; font-size: 11px; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .saved-recordings :is(.saved-empty, .saved-month, .saved-title, .saved-meta, .saved-footnote) { margin: 0; line-height: 1.4; }
 .saved-reprocess { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; padding: 5px 10px; border: 0; border-radius: 999px; background: var(--accent-bg-primary); color: var(--brand-primary); font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .saved-reprocess svg { font-size: 13px; }
+.saved-more { position: relative; display: none; flex-shrink: 0; }
+.saved-recordings .saved-more-menu { position: absolute; top: 100%; right: 0; }
 .saved-recordings .saved-footnote { padding: 10px 14px; font-size: 11px; color: var(--text-tertiary); }
-/* Narrow windows: icon-only action so the title keeps its room. */
+/* Narrow windows: both row actions move into one menu so the text keeps its room. */
 @media (max-width: 560px) {
-  .saved-reprocess { width: 32px; height: 32px; padding: 0; justify-content: center; }
-  .saved-reprocess span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .saved-reprocess, .saved-recordings .saved-delete { display: none; }
+  .saved-more { display: block; }
   .saved-count { order: 1; }
   .saved-icon { display: none; }
+  /* Details wrap to a second line instead of being cut off. */
+  .saved-recordings .saved-meta { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }

@@ -7,6 +7,7 @@ import {
   Search24Regular,
   DocumentText24Regular,
   MicRecord24Regular,
+  MoreHorizontal24Regular,
 } from "../ui/StudioIcons";
 import {
   listRecordings,
@@ -24,10 +25,11 @@ import { useConfirmation } from "../ui/useConfirmation";
 import { RECORDING_RETENTION_DAYS } from "../../services/recordingRetention";
 import "./SavedRecordings.css";
 
+// Non-breaking space keeps number and unit on one line when the details wrap.
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024) return `${bytes}\u00A0B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}\u00A0KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)}\u00A0MB`;
 }
 
 function formatDuration(seconds: number | null): string {
@@ -82,6 +84,8 @@ export function SavedRecordings({
   const toast = useToast();
   const { confirm, confirmation } = useConfirmation();
   const [query, setQuery] = useState("");
+  // Narrow windows show both row actions in one menu; holds the path of the open menu.
+  const [menuPath, setMenuPath] = useState<string | null>(null);
   const history = useTaskHistory((state) => state.entries);
 
   // A processed recording shows the title of its note instead of the file name.
@@ -252,7 +256,8 @@ export function SavedRecordings({
                       <p className="saved-title">{titleOf(file)}</p>
                       <p className="saved-meta">
                         {formatDate(file.created_at)} · {formatDuration(file.duration_seconds)} · {formatBytes(file.size_bytes)}
-                        {note ? "" : " · nog geen notulen"}
+                        {/* Non-breaking spaces keep the phrase together when the details wrap. */}
+                        {note ? "" : " · nog\u00A0geen\u00A0notulen"}
                       </p>
                     </div>
                     <button className="saved-reprocess" onClick={() => handleReprocess(file)} title="Opnieuw verwerken">
@@ -260,13 +265,34 @@ export function SavedRecordings({
                       <span>Opnieuw verwerken</span>
                     </button>
                     <button
-                      className="icon-btn icon-btn-sm"
+                      className="icon-btn icon-btn-sm saved-delete"
                       onClick={() => handleDelete(file)}
                       title="Verwijderen"
                       style={{ color: "var(--text-error)" }}
                     >
                       <Delete24Regular style={{ fontSize: 13 }} />
                     </button>
+                    <div className="saved-more">
+                      <button
+                        className="icon-btn icon-btn-sm"
+                        onClick={() => setMenuPath(menuPath === file.path ? null : file.path)}
+                        title="Meer opties"
+                        aria-label={`Acties voor ${titleOf(file)}`}
+                        aria-expanded={menuPath === file.path}
+                      >
+                        <MoreHorizontal24Regular style={{ fontSize: 15 }} />
+                      </button>
+                      {menuPath === file.path && (
+                        <div className="context-menu saved-more-menu">
+                          <button className="context-menu-item" onClick={() => { setMenuPath(null); handleReprocess(file); }}>
+                            <ArrowSync24Regular />Opnieuw verwerken
+                          </button>
+                          <button className="context-menu-item context-menu-item-danger" onClick={() => { setMenuPath(null); handleDelete(file); }}>
+                            <Delete24Regular />Verwijderen
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 );
               })}

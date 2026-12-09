@@ -1,9 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   Delete24Regular,
   ArrowSync24Regular,
   BinRecycle24Regular,
   Folder24Regular,
+  Search24Regular,
+  DocumentText24Regular,
+  MicRecord24Regular,
+  MoreHorizontal24Regular,
 } from "../ui/StudioIcons";
 import {
   listRecordings,
@@ -14,13 +18,18 @@ import {
 } from "../../services/tauriCommands";
 import { processLocally } from "../../services/localPipeline";
 import { useSettingsStore } from "../../stores/settingsStore";
+import { useTaskHistory, type TaskHistoryEntry } from "../../services/taskHistory";
+import { isLocalId, useLocalTranscriptsStore } from "../../stores/localTranscriptsStore";
 import { useToast } from "../ui/InfoBar";
 import { useConfirmation } from "../ui/useConfirmation";
+import { RECORDING_RETENTION_DAYS } from "../../services/recordingRetention";
+import "./SavedRecordings.css";
 
+// Non-breaking space keeps number and unit on one line when the details wrap.
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024) return `${bytes}\u00A0B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}\u00A0KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)}\u00A0MB`;
 }
 
 function formatDuration(seconds: number | null): string {
@@ -32,11 +41,34 @@ function formatDuration(seconds: number | null): string {
 
 function formatDate(timestamp: number): string {
   return new Date(timestamp * 1000).toLocaleDateString("nl-NL", {
+    weekday: "short",
     day: "numeric",
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
+
+/** Readable name from the file name, used when no note title is known. */
+export function readableName(filename: string): string {
+  const base = filename.replace(/\.[^.]+$/, "");
+  const imported = /^import_\d+_(.+)$/.exec(base);
+  if (imported) return imported[1];
+  // Windows imports get a random suffix (import_Ab3xQz) and no original name.
+  if (/^import_[^_]+$/.test(base)) return "Geïmporteerde opname";
+  if (base.startsWith("combined_")) return "Opname (microfoon en systeemgeluid)";
+  if (base.startsWith("system_audio_")) return "Opname (alleen systeemgeluid)";
+  if (base.startsWith("recording_")) return "Opname (alleen microfoon)";
+  return base;
+}
+
+function monthTitle(timestamp: number): string {
+  const date = new Date(timestamp * 1000);
+  const now = new Date();
+  if (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()) return "Deze maand";
+  return date.toLocaleDateString("nl-NL", { month: "long", year: "numeric" });
 }
 
 export function SavedRecordings({
@@ -53,6 +85,67 @@ export function SavedRecordings({
   const settings = useSettingsStore();
   const toast = useToast();
   const { confirm, confirmation } = useConfirmation();
+  const [query, setQuery] = useState("");
+  // Narrow windows show both row actions in one menu; holds the path of the open menu.
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  // Opens the menu upward when there is no room below the row inside the scrolling list.
+  const [menuUp, setMenuUp] = useState(false);
+  const history = useTaskHistory((state) => state.entries);
+  const localNotes = useLocalTranscriptsStore((state) => state.items);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  // Task history links a recording to its note; the note store has its current title,
+  // so a renamed note shows its new title and a deleted one no longer counts.
+  const notes = useMemo(() => {
+    const current = new Map(localNotes.map((note) => [note.id, note]));
+    const byName = new Map<string, { title: string; entry: TaskHistoryEntry }>();
+    for (const entry of history) {
+      if (!entry.audio_path || entry.status !== "completed") continue;
+      const name = baseName(entry.audio_path);
+      if (byName.has(name)) continue;
+      const note = current.get(entry.transcript_id);
+      if (!note && localNotes.length > 0 && isLocalId(entry.transcript_id)) continue;
+      byName.set(name, { title: note?.title ?? entry.title, entry });
+    }
+    return byName;
+  }, [history, localNotes]);
+
+  const titleOf = (file: RecordingFile) => notes.get(file.filename)?.title?.trim() || readableName(file.filename);
+
+  // The row menu closes on Escape (without closing the dialog) and on a click outside it.
+  useEffect(() => {
+    if (!menuPath) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuPath(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setMenuPath(null);
+      menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [menuPath]);
+
+  const sections = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const result: { title: string; items: RecordingFile[] }[] = [];
+    for (const file of recordings) {
+      if (needle && !file.filename.toLowerCase().includes(needle) && !titleOf(file).toLowerCase().includes(needle)) continue;
+      const title = monthTitle(file.created_at);
+      const last = result[result.length - 1];
+      if (last?.title === title) last.items.push(file); else result.push({ title, items: [file] });
+    }
+    return result;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recordings, query, notes]);
+  const shown = sections.reduce((sum, section) => sum + section.items.length, 0);
 
   useEffect(() => {
     if (expanded) loadRecordings();
@@ -83,10 +176,10 @@ export function SavedRecordings({
   }
 
   async function handleCleanup() {
-    if (!await confirm("Alle opnames ouder dan 7 dagen worden definitief verwijderd.", "Oude opnames opruimen", "Opruimen")) return;
+    if (!await confirm(`Alle opnames ouder dan ${RECORDING_RETENTION_DAYS} dagen worden definitief verwijderd.`, "Oude opnames opruimen", "Opruimen")) return;
     try {
       const dir = await getRecordingsDir();
-      const count = await cleanupOldRecordings(dir, 7);
+      const count = await cleanupOldRecordings(dir, RECORDING_RETENTION_DAYS);
       toast.show(`${count} oude opname${count !== 1 ? "s" : ""} verwijderd`, "success");
       await loadRecordings();
     } catch {
@@ -125,92 +218,117 @@ export function SavedRecordings({
     );
   }
 
+  const countLabel = shown === recordings.length
+    ? `${recordings.length} ${recordings.length === 1 ? "opname" : "opnames"}`
+    : `${shown} van ${recordings.length}`;
+
   return (
-    <div className="card card-static" style={{ width: "100%", padding: 0, overflow: "hidden" }}>
+    <div className="card card-static saved-recordings" style={{ width: "100%", padding: 0, overflow: "hidden" }}>
       {confirmation}
-      <label style={{ display: "block", padding: 14 }}><input type="checkbox" checked={optimizeAudio} onChange={e => setOptimizeAudio(e.target.checked)} /> Audio optimaliseren bij opnieuw transcriberen</label>
-      {/* Header */}
-      <div
-        className="flex-row justify-between"
-        style={{ padding: "10px 14px", borderBottom: "1px solid var(--border-secondary)", alignItems: "center" }}
-      >
-        <span className="text-body-strong" style={{ fontSize: 13 }}>
-          Opgeslagen opnames ({recordings.length})
-        </span>
-        <div className="flex-row gap-6">
-          <button
-            className="icon-btn icon-btn-sm"
-            onClick={handleCleanup}
-            title="Opnames ouder dan 7 dagen verwijderen"
-          >
+      {/* Toolbar: the dialog already carries the title */}
+      <div className="saved-toolbar">
+        <div className="saved-search">
+          <Search24Regular aria-hidden />
+          <input
+            aria-label="Zoek opnames"
+            placeholder="Zoek op titel of bestandsnaam"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <span className="saved-count">{countLabel}</span>
+        <div className="saved-tools">
+          <button className="icon-btn icon-btn-sm" onClick={handleCleanup} title={`Opnames ouder dan ${RECORDING_RETENTION_DAYS} dagen verwijderen`}>
             <BinRecycle24Regular style={{ fontSize: 14 }} />
           </button>
-          <button
-            className="icon-btn icon-btn-sm"
-            onClick={loadRecordings}
-            title="Vernieuwen"
-          >
+          <button className="icon-btn icon-btn-sm" onClick={loadRecordings} title="Vernieuwen">
             <ArrowSync24Regular style={{ fontSize: 14 }} />
           </button>
-          <button
-            className="icon-btn icon-btn-sm"
-            onClick={() => setExpanded(false)}
-            title="Inklappen"
-            style={{ fontSize: 12, fontWeight: 600 }}
-          >
+          <button className="icon-btn icon-btn-sm" onClick={() => setExpanded(false)} title="Inklappen" style={{ fontSize: 12, fontWeight: 600 }}>
             &times;
           </button>
         </div>
       </div>
+      <label className="saved-option">
+        <input type="checkbox" checked={optimizeAudio} onChange={e => setOptimizeAudio(e.target.checked)} />
+        Audio optimaliseren bij opnieuw transcriberen
+      </label>
 
-      {/* List */}
-      <div style={{ maxHeight: 400, overflowY: "auto" }}>
+      {/* List: every recording, grouped by month */}
+      <div className="saved-list">
         {isLoading ? (
-          <div style={{ padding: 14, textAlign: "center" }}>
-            <span className="text-caption text-secondary">Laden...</span>
-          </div>
+          <p className="saved-empty text-caption text-secondary">Laden...</p>
         ) : recordings.length === 0 ? (
-          <div style={{ padding: 14, textAlign: "center" }}>
-            <span className="text-caption text-secondary">Geen opgeslagen opnames</span>
-          </div>
+          <p className="saved-empty text-caption text-secondary">Nog geen opgeslagen opnames</p>
+        ) : shown === 0 ? (
+          <p className="saved-empty text-caption text-secondary">Geen opnames gevonden voor ‘{query}’</p>
         ) : (
-          recordings.map((file) => (
-            <div
-              key={file.path}
-              className="flex-row gap-10"
-              style={{
-                padding: "8px 14px",
-                borderBottom: "1px solid var(--border-secondary)",
-                alignItems: "center",
-                fontSize: 12,
-              }}
-            >
-              <div className="flex-1" style={{ minWidth: 0 }}>
-                <p className="truncate" style={{ fontWeight: 500, fontSize: 12, color: "var(--text-primary)" }}>
-                  {file.filename}
-                </p>
-                <p className="text-caption text-secondary" style={{ marginTop: 1 }}>
-                  {formatDate(file.created_at)} · {formatDuration(file.duration_seconds)} · {formatBytes(file.size_bytes)}
-                </p>
-              </div>
-              <button
-                className="icon-btn icon-btn-sm"
-                onClick={() => handleReprocess(file)}
-                title="Opnieuw verwerken"
-              >
-                <ArrowSync24Regular style={{ fontSize: 13 }} />
-              </button>
-              <button
-                className="icon-btn icon-btn-sm"
-                onClick={() => handleDelete(file)}
-                title="Verwijderen"
-                style={{ color: "var(--text-error)" }}
-              >
-                <Delete24Regular style={{ fontSize: 13 }} />
-              </button>
-            </div>
+          sections.map((section) => (
+            <section key={section.title}>
+              <p className="saved-month">{section.title}</p>
+              {section.items.map((file) => {
+                const note = notes.get(file.filename);
+                return (
+                  <div key={file.path} className="saved-row">
+                    <span aria-hidden className={`saved-icon${note ? " has-note" : ""}`}>
+                      {note ? <DocumentText24Regular /> : <MicRecord24Regular />}
+                    </span>
+                    <div className="saved-text" title={file.filename}>
+                      <p className="saved-title">{titleOf(file)}</p>
+                      <p className="saved-meta">
+                        {formatDate(file.created_at)} · {formatDuration(file.duration_seconds)} · {formatBytes(file.size_bytes)}
+                        {/* Non-breaking spaces keep the phrase together when the details wrap. */}
+                        {note ? "" : " · nog\u00A0geen\u00A0notulen"}
+                      </p>
+                    </div>
+                    <button className="saved-reprocess" onClick={() => handleReprocess(file)} title="Opnieuw verwerken">
+                      <ArrowSync24Regular aria-hidden />
+                      <span>Opnieuw verwerken</span>
+                    </button>
+                    <button
+                      className="icon-btn icon-btn-sm saved-delete"
+                      onClick={() => handleDelete(file)}
+                      title="Verwijderen"
+                      style={{ color: "var(--text-error)" }}
+                    >
+                      <Delete24Regular style={{ fontSize: 13 }} />
+                    </button>
+                    <div className="saved-more" ref={menuPath === file.path ? menuRef : undefined}>
+                      <button
+                        className="icon-btn icon-btn-sm"
+                        onClick={(event) => {
+                          const list = event.currentTarget.closest(".saved-list")?.getBoundingClientRect();
+                          const row = event.currentTarget.getBoundingClientRect();
+                          setMenuUp(!!list && row.bottom + 96 > list.bottom);
+                          setMenuPath(menuPath === file.path ? null : file.path);
+                        }}
+                        title="Meer opties"
+                        aria-label={`Acties voor ${titleOf(file)}`}
+                        aria-expanded={menuPath === file.path}
+                        aria-haspopup="menu"
+                      >
+                        <MoreHorizontal24Regular style={{ fontSize: 15 }} />
+                      </button>
+                      {menuPath === file.path && (
+                        <div className={`context-menu saved-more-menu${menuUp ? " up" : ""}`} role="menu">
+                          <button className="context-menu-item" role="menuitem" onClick={() => { setMenuPath(null); handleReprocess(file); }}>
+                            <ArrowSync24Regular />Opnieuw verwerken
+                          </button>
+                          <button className="context-menu-item context-menu-item-danger" role="menuitem" onClick={() => { setMenuPath(null); handleDelete(file); }}>
+                            <Delete24Regular />Verwijderen
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
           ))
         )}
+        <p className="saved-footnote">
+          Opnames blijven staan tot je ze verwijdert. De prullenbak bovenaan verwijdert alle opnames ouder dan {RECORDING_RETENTION_DAYS} dagen.
+        </p>
       </div>
     </div>
   );

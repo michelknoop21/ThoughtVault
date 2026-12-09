@@ -79,11 +79,25 @@ final class RecordingRecoveryTests: XCTestCase {
         let unknown = AudioRecorder.recordingsDirectoryURL().appendingPathComponent("test_unknown_\(tag).wav")
         for u in [known, unknown] {
             try Data([1]).write(to: u)
-            try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-8 * 86_400)], ofItemAtPath: u.path)
+            let age = TimeInterval(AudioRecorder.retentionDays + 1) * 86_400
+            try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-age)], ofItemAtPath: u.path)
         }
         defer { for u in [known, unknown] { try? FileManager.default.removeItem(at: u) } }
         AudioRecorder.cleanupOldRecordings(knownRecordingNames: [known.lastPathComponent])
         XCTAssertFalse(FileManager.default.fileExists(atPath: known.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: unknown.path))
+    }
+
+    /// A processed recording from four weeks ago must still be there to reprocess
+    /// (a 17-minute meeting of 10 November 2026 vanished after seven days).
+    func testCleanupKeepsProcessedRecordingWithinRetention() throws {
+        XCTAssertGreaterThanOrEqual(AudioRecorder.retentionDays, 30)
+        let url = AudioRecorder.recordingsDirectoryURL().appendingPathComponent("test_recent_\(UUID().uuidString).wav")
+        try Data([1]).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let age = TimeInterval(AudioRecorder.retentionDays - 2) * 86_400
+        try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-age)], ofItemAtPath: url.path)
+        AudioRecorder.cleanupOldRecordings(knownRecordingNames: [url.lastPathComponent])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "Opname binnen de bewaartermijn is verwijderd")
     }
 }

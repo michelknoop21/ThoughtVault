@@ -62,7 +62,10 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
     static let minimumValidFileSize: Int64 = 10_240 // 10 KB
 
     private static let recordingsDirectory = "Recordings"
-    private static let cleanupAge: TimeInterval = 7 * 24 * 60 * 60  // 7 days
+    /// Days a processed recording stays on disk before the launch cleanup removes it.
+    /// Long enough to reprocess a meeting weeks later; shown in the saved recordings list.
+    static let retentionDays = 30
+    private static let cleanupAge: TimeInterval = TimeInterval(retentionDays) * 24 * 60 * 60
     private static let orphanAge: TimeInterval = 60                   // 60 seconds
 
     // MARK: - Observable State
@@ -562,14 +565,19 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
         return true
     }
 
-    /// Deletes processed recordings older than 7 days.
+    /// File name of the combined recording a microphone or system source file was mixed into, if any.
+    /// The cleanup and the saved recordings list both use it to find the note of a source file.
+    static func combinedRecordingName(for filename: String) -> String? {
+        UserDefaults.standard.string(forKey: "combinedAudio_\(filename)").map { URL(fileURLWithPath: $0).lastPathComponent }
+    }
+
+    /// Deletes processed recordings older than `retentionDays`.
     /// Files without a transcript record (by name, directly or via their combined file) are never deleted.
     static func cleanupOldRecordings(knownRecordingNames: Set<String>) {
         let cutoff = Date().addingTimeInterval(-cleanupAge)
         let fm = FileManager.default
         for url in savedRecordingURLs() {
-            let combinedName = UserDefaults.standard.string(forKey: "combinedAudio_\(url.lastPathComponent)")
-                .map { URL(fileURLWithPath: $0).lastPathComponent }
+            let combinedName = combinedRecordingName(for: url.lastPathComponent)
             guard knownRecordingNames.contains(url.lastPathComponent)
                     || combinedName.map(knownRecordingNames.contains) == true else { continue }
             guard let attrs = try? fm.attributesOfItem(atPath: url.path),

@@ -112,7 +112,6 @@
 "Geen feedback" = "Geen feedback";
 "Geen notulen beschikbaar" = "Geen notulen beschikbaar";
 "Geen ondertiteling beschikbaar. Video wordt gedownload en getranscribeerd via Whisper (dit kan enkele minuten duren)." = "Geen ondertiteling beschikbaar. Video wordt gedownload en getranscribeerd via Whisper (dit kan enkele minuten duren).";
-"Geen opgeslagen opnames" = "Geen opgeslagen opnames";
 "Geen profiel ingevuld" = "Geen profiel ingevuld";
 "Geen profielen gevonden" = "Geen profielen gevonden";
 "Geen resultaten" = "Geen resultaten";
@@ -409,7 +408,6 @@
 "%lld opname(s) wachten op upload" = "%lld opname(s) wachten op upload";
 "%lld/%lld gebruikt" = "%lld/%lld gebruikt";
 "Bewerk %@" = "Bewerk %@";
-"En %lld meer..." = "En %lld meer...";
 "Fout: %@" = "Fout: %@";
 "Geen resultaten voor '%@'" = "Geen resultaten voor '%@'";
 "Geselecteerd: %@" = "Geselecteerd: %@";
@@ -813,3 +811,23 @@
 "Stop en start nieuwe" = "Stop en start nieuwe";
 "Opname start over %@" = "Opname start over %@";
 "Niet gestart: er loopt al een opname" = "Niet gestart: er loopt al een opname";
+
+/* Saved recordings list */
+"Zoek op titel of bestandsnaam" = "Zoek op titel of bestandsnaam";
+"Zoekveld leegmaken" = "Zoekveld leegmaken";
+"Opname verwijderen?" = "Opname verwijderen?";
+"Het audiobestand wordt permanent verwijderd. Dit kan niet ongedaan worden gemaakt." = "Het audiobestand wordt permanent verwijderd. Dit kan niet ongedaan worden gemaakt.";
+"Nog geen opgeslagen opnames" = "Nog geen opgeslagen opnames";
+"Geen opnames gevonden voor ‘%@’" = "Geen opnames gevonden voor ‘%@’";
+"Opnames waarvan al notulen bestaan, worden %lld dagen na het opnemen automatisch verwijderd. Andere opnames blijven staan." = "Opnames waarvan al notulen bestaan, worden %lld dagen na het opnemen automatisch verwijderd. Andere opnames blijven staan.";
+"%lld van %lld" = "%lld van %lld";
+"1 opname" = "1 opname";
+"%lld opnames" = "%lld opnames";
+"nog geen notulen" = "nog geen notulen";
+"Opname (microfoon en systeemgeluid)" = "Opname (microfoon en systeemgeluid)";
+"Opname (alleen systeemgeluid)" = "Opname (alleen systeemgeluid)";
+"Opname (alleen microfoon)" = "Opname (alleen microfoon)";
+"%lld sec" = "%lld sec";
+"%lld min" = "%lld min";
+"%lld u %lld min" = "%lld u %lld min";
+"Deze maand" = "Deze maand";

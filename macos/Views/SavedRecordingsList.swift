@@ -207,6 +207,11 @@ struct SavedRecordingsList: View {
             Button { onReprocess(recording) } label: {
                 Label("Opnieuw verwerken", systemImage: "arrow.clockwise")
             }
+            #if os(macOS)
+            Button { reveal(recording) } label: {
+                Label("Toon in Finder", systemImage: "folder")
+            }
+            #endif
             Divider()
             Button(role: .destructive) { recordingToDelete = recording } label: {
                 Label("Verwijderen", systemImage: "trash")

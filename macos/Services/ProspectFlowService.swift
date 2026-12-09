@@ -172,9 +172,8 @@ struct ProspectFlowService: Sendable {
     }
 
     static func suggestCustomer(sources: [String: String]) async throws -> CustomerSuggestion? {
-        let configured = NotulenProvider.configured()
-        let provider: NotulenProvider = configured == .cloud ? .ollama : configured
-        let model = LLMServiceFactory.service(for: provider, serverURL: "")
+        let provider = NotulenProvider.configured()
+        let model = LLMServiceFactory.service(for: provider)
         let data = try JSONSerialization.data(withJSONObject: sources, options: [.sortedKeys])
         let meter = UsageMeter()
         defer { UsageLedger.record(meter.totals, provider: provider, notule: false) }

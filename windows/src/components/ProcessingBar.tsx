@@ -3,7 +3,6 @@ import {
   ArrowUpload24Regular,
   Checkmark24Regular,
   Dismiss24Regular,
-  DismissCircle24Regular,
   MicRecord24Regular,
 } from "./ui/StudioIcons";
 import { useRecordingStore } from "../stores/recordingStore";
@@ -11,11 +10,6 @@ import { processLocally } from "../services/localPipeline";
 import type { TranscriptTask } from "../types";
 
 const STATUS_CONFIG: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
-  uploading: {
-    label: "Uploaden",
-    icon: <ArrowUpload24Regular style={{ fontSize: 14 }} />,
-    color: "var(--brand-secondary)",
-  },
   converting: {
     label: "Converteren",
     icon: <ArrowUpload24Regular style={{ fontSize: 14 }} />,
@@ -46,14 +40,12 @@ const STATUS_CONFIG: Record<string, { label: string; icon: React.ReactNode; colo
 function ProcessingBarItem({ task }: { task: TranscriptTask }) {
   const navigate = useNavigate();
   const removeBackgroundTask = useRecordingStore((s) => s.removeBackgroundTask);
-  const cancelBackgroundTask = useRecordingStore((s) => s.cancelBackgroundTask);
 
-  const status = task.status ?? "uploading";
+  const status = task.status ?? "transcribing";
   const progress = task.progress ?? 0;
-  const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.uploading;
+  const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.transcribing;
   const isFailed = status === "failed";
   const isCompleted = status === "completed";
-  const isUploading = status === "uploading";
 
   return (
     <div className="processing-bar-item">
@@ -118,15 +110,6 @@ function ProcessingBarItem({ task }: { task: TranscriptTask }) {
               <Dismiss24Regular style={{ fontSize: 12 }} />
             </button>
           </>
-        ) : isUploading ? (
-          <button
-            className="processing-bar-dismiss"
-            onClick={() => cancelBackgroundTask(task.task_id)}
-            aria-label="Annuleren"
-            title="Upload annuleren"
-          >
-            <DismissCircle24Regular style={{ fontSize: 14 }} />
-          </button>
         ) : null}
       </div>
     </div>

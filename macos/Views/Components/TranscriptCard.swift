@@ -4,7 +4,6 @@
 //
 // Reusable card component for displaying transcript list items
 // with title, date, preview, tags, duration, and completion badge.
-// Uses the APIService.Transcript type which is the shared model across views.
 
 import SwiftUI
 

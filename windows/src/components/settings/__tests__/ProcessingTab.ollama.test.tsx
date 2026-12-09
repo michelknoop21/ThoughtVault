@@ -15,7 +15,7 @@ it("prefills each Ollama location, loads its models and ignores a stale response
   let finishLocal!: (models: string[]) => void;
   vi.mocked(fetchOllamaModels).mockImplementationOnce(() => new Promise(resolve => { finishLocal = resolve; }))
     .mockResolvedValueOnce(["gpt-oss:120b"]);
-  useSettingsStore.setState({ processing_mode: "local", notulen_provider: "ollama", ollama_url: "http://localhost:11434", ollama_model: "" });
+  useSettingsStore.setState({ notulen_provider: "ollama", ollama_url: "http://localhost:11434", ollama_model: "" });
   const host = document.createElement("div"); document.body.appendChild(host);
   const root = createRoot(host);
   await act(async () => { root.render(<ProcessingTab />); });
@@ -40,7 +40,7 @@ it("does not call pending system advice unavailable or replace the selected mode
   let finish!: (value: unknown) => void;
   vi.mocked(invoke).mockImplementation(command => command === "get_system_specs"
     ? new Promise(resolve => { finish = resolve; }) : Promise.resolve(null) as never);
-  useSettingsStore.setState({ processing_mode: "local", notulen_provider: "openai", whisper_model: "small" });
+  useSettingsStore.setState({ notulen_provider: "openai", whisper_model: "small" });
   const host = document.createElement("div"); document.body.appendChild(host);
   const root = createRoot(host);
   await act(async () => { root.render(<ProcessingTab />); });
@@ -64,7 +64,7 @@ it("reports a server that only lists models the OpenAI way as connected", async 
   const { invoke } = await import("@tauri-apps/api/core");
   vi.mocked(invoke).mockImplementation(() => Promise.resolve(null) as never);
   vi.mocked(fetchOllamaModels).mockReset().mockResolvedValue(["mistralai/mistral-large-4-0"]);
-  useSettingsStore.setState({ processing_mode: "local", notulen_provider: "ollama", ollama_url: "https://openrouter.ai/api", ollama_model: "" });
+  useSettingsStore.setState({ notulen_provider: "ollama", ollama_url: "https://openrouter.ai/api", ollama_model: "" });
   const host = document.createElement("div"); document.body.appendChild(host);
   const root = createRoot(host);
   await act(async () => { root.render(<ProcessingTab />); });
@@ -79,7 +79,7 @@ it("reports a server that only lists models the OpenAI way as connected", async 
 });
 
 it("shows the OpenRouter tile first and stores the choice", async () => {
-  useSettingsStore.setState({ processing_mode: "local", notulen_provider: "ollama" });
+  useSettingsStore.setState({ notulen_provider: "ollama" });
   const host = document.createElement("div"); document.body.appendChild(host);
   const root = createRoot(host);
   await act(async () => { root.render(<ProcessingTab />); });

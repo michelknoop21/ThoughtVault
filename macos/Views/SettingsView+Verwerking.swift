@@ -3,7 +3,7 @@
 //
 // Verwerking page of the Settings NorthStar: header, Snelle setup, the
 // Transcriptie card and the Notulen card. Every control writes the existing
-// settings (processingMode, localTranscriber, whisperModel, notulenProvider,
+// settings (localTranscriber, whisperModel, notulenProvider,
 // per-provider configuration); nothing here has a state of its own.
 
 #if os(macOS)
@@ -110,7 +110,7 @@ extension SettingsView {
                             detail: ProcessingAdvisor.displayName(advice.variant))
                 setupChoice(icon: "doc.text", label: "Notulen", value: setupNotuleValue,
                             detail: setupNotuleDetail,
-                            keyAction: openRouterNeedsKey && isLocalProcessing ? { scrollToProviderPanel(proxy) } : nil)
+                            keyAction: openRouterNeedsKey ? { scrollToProviderPanel(proxy) } : nil)
             }
             if showSetupDetails {
                 VStack(alignment: .leading, spacing: 4) {
@@ -182,42 +182,10 @@ extension SettingsView {
         VStack(alignment: .leading, spacing: 18) {
             cardHeader(icon: "mic", title: "Transcriptie", subtitle: "Zet audio om naar tekst.",
                        helpShown: $showTranscriptionHelp,
-                       help: "Lokaal zet WhisperKit, Parakeet of Apple Spraakherkenning de opname op je Mac om naar tekst en verlaat de audio je apparaat niet. Bij Cloud wordt de opname naar de ThoughtVault-server geüpload, die ook de notulen maakt.")
+                       help: "Lokaal zet WhisperKit, Parakeet of Apple Spraakherkenning de opname op je Mac om naar tekst en verlaat de audio je apparaat niet.")
 
-            HStack(alignment: .top, spacing: 16) {
-                Text("Locatie").font(.system(size: 14)).foregroundStyle(HomeColor.text2).frame(width: 96, alignment: .leading).padding(.top, 20)
-                StudioChoiceTile(selected: isLocalProcessing, icon: "laptopcomputer", title: "Lokaal (aanbevolen)",
-                                 subtitle: "Audio verlaat je apparaat niet.") {
-                    processingMode = ProcessingMode.local.rawValue
-                }
-                StudioChoiceTile(selected: !isLocalProcessing, icon: "cloud", title: "Cloud",
-                                 subtitle: "Via de ThoughtVault-server") {
-                    processingMode = ProcessingMode.cloud.rawValue
-                }
-            }
+            localModelRows(advice)
 
-            Divider().overlay(HomeColor.divider)
-
-            if isLocalProcessing {
-                localModelRows(advice)
-            } else {
-                Text("Audio wordt naar de server geüpload voor transcriptie en notulen.")
-                    .font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
-            }
-
-            if !isLocalProcessing && OnDeviceTranscriber.shared.isAvailable() {
-                HStack(alignment: .center, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Transcriptie op apparaat").font(.system(size: 14, weight: .medium)).foregroundStyle(HomeColor.text)
-                        Text("Sneller, geen audiodata naar server").font(.system(size: 12.5)).foregroundStyle(HomeColor.text3)
-                    }
-                    Spacer(minLength: 8)
-                    Toggle("Transcriptie op apparaat", isOn: $preferOnDeviceTranscription)
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                        .tint(HomeColor.violet)
-                }
-            }
         }
         .studioCard()
     }
@@ -282,16 +250,11 @@ extension SettingsView {
                        helpShown: $showNotuleHelp,
                        help: "Het transcript gaat naar de aanbieder die je kiest en die schrijft de notulen. Ollama, LM Studio en Apple Intelligence draaien lokaal. OpenRouter, ChatGPT, Claude, Ollama Cloud en een OpenAI-compatibele aanbieder gebruiken je eigen API-sleutel en account.")
 
-            if isLocalProcessing {
-                // Seven tiles do not fit one row; the grid wraps them.
-                providerTiles(minimum: 150, reduceMotion: reduceMotion)
-                providerPanel
-                NotuleFallbackPicker()
-                Text(localNotuleDescription).font(.system(size: 12.5)).foregroundStyle(HomeColor.text3)
-            } else {
-                Text("Notulen worden op de ThoughtVault-server gegenereerd.")
-                    .font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
-            }
+            // Seven tiles do not fit one row; the grid wraps them.
+            providerTiles(minimum: 150, reduceMotion: reduceMotion)
+            providerPanel
+            NotuleFallbackPicker()
+            Text(localNotuleDescription).font(.system(size: 12.5)).foregroundStyle(HomeColor.text3)
 
             Divider().overlay(HomeColor.divider)
             NavigationLink { ProfilesView() } label: {

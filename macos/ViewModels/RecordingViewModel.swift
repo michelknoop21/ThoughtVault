@@ -30,7 +30,7 @@ final class RecordingViewModel {
     var isMerging = false
     var updateIsBusy: Bool {
         switch recordingState {
-        case .idle, .error: return activeTasks.contains { $0.status.isActive } || isProcessingQueue || !localProcessingTasks.isEmpty || pendingRegenerations > 0
+        case .idle, .error: return activeTasks.contains { $0.status.isActive } || !localProcessingTasks.isEmpty || pendingRegenerations > 0
         default: return true
         }
     }
@@ -40,20 +40,10 @@ final class RecordingViewModel {
     var selectedMode: RecordingMode = .microphone
 #endif
     var selectedProfile: Profile?
-    var usePremium: Bool = false
     var availableProfiles: [Profile] = []
     var activeTasks: [TranscriptTask] = []
-    var liveTranscriptText: String = ""
-    /// Live text of the system audio; the screen shows whichever source spoke last.
-    var liveSystemText: String = ""
-    private var liveLastSource: LiveSource = .microphone
-    var liveDisplayText: String { liveLastSource == .system ? liveSystemText : liveTranscriptText }
-    var isLiveTranscribing: Bool = false
-    /// Why live recognition stopped or never started; shown instead of "Ik luister...".
-    var liveTranscriptionError: String?
     var localGenerationProgress: Double = 0
     var isGeneratingLocally: Bool = false
-    var offlineStatusMessage: String?
     var lastFailedRecording: SavedRecording?
     var savedRecordings: [SavedRecording] = []
     var audioMixFallbackOccurred: Bool = false
@@ -107,17 +97,6 @@ final class RecordingViewModel {
         }
     }
 
-    // YouTube transcription
-    var isYouTubeEnabled: Bool = false
-    var youtubeURL: String = ""
-    var isSubmittingYouTube: Bool = false
-    var youtubeError: String?
-    // Google OAuth for YouTube
-    var isGoogleConnected: Bool = false
-    var googleUserEmail: String?
-    var googleAuthError: String?
-    var captionsNotAvailable: Bool = false
-
     // MARK: - Audio Properties (computed, @Observable-compatible)
 
     var frequencyBands: [Float] {
@@ -170,7 +149,7 @@ final class RecordingViewModel {
         case .systemAudio: meters = systemAudioCapture.meterDebugText
         case .combined: meters = audioRecorder.meterDebugText + " | " + systemAudioCapture.meterDebugText
         }
-        return meters + "\n" + onDeviceTranscriber.liveDebugText
+        return meters
 #else
         audioRecorder.meterDebugText
 #endif
@@ -193,25 +172,6 @@ final class RecordingViewModel {
 #if os(macOS)
     let systemAudioCapture = SystemAudioCapture()
 #endif
-    let onDeviceTranscriber = OnDeviceTranscriber.shared
-    let offlineQueue = OfflineQueue.shared
-
-    var onDeviceTranscriptionAvailable: Bool {
-        onDeviceTranscriber.isAvailable()
-    }
-
-    // MARK: - AppStorage
-
-    @ObservationIgnored
-    @AppStorage("preferOnDeviceTranscription") var preferOnDeviceTranscription = false
-
-    /// Whether the app is configured to process everything locally (no server).
-    var isLocalMode: Bool { ProcessingMode.isLocalMode }
-
-    // MARK: - SSE Clients
-
-    var sseClients: [String: SSEClient] = [:]
-
     // MARK: - macOS Sleep Handling
 
 #if os(macOS)
@@ -225,23 +185,9 @@ final class RecordingViewModel {
     // MARK: - Private
 
     @ObservationIgnored
-    private var isStartingLiveTranscription = false
-    private var notesSectionWritten: Set<String> = []
-    @ObservationIgnored
-    private var liveTranscriptionTask: Task<Void, Never>?
-    @ObservationIgnored
     private var pendingRemovalTasks: [String: Task<Void, Never>] = [:]
-    /// Status-polling tasks that take over when an SSE stream permanently fails.
-    private var pollingFallbackTasks: [String: Task<Void, Never>] = [:]
-    @ObservationIgnored
-    private var uploadTask: Task<Void, Never>?
-    private var onDeviceCancelled = false
-    /// The queued on-device transcription of the current upload, with its queue id.
-    private var onDeviceJob: (id: String, task: Task<String, Error>)?
     @ObservationIgnored
     var localProcessingTasks: [String: Task<Void, Never>] = [:]
-    private var isProcessingQueue = false
-    private var networkMonitor = NetworkMonitor.shared
 
     // MARK: - Init
 
@@ -271,13 +217,11 @@ final class RecordingViewModel {
         // Load profiles from API (restore saved selection if available)
         Task {
             await loadDefaultProfile(savedId: UserDefaults.standard.string(forKey: "defaultProfile") ?? "")
-            await checkFeatures()
         }
     }
 
     deinit {
         mergeTask?.cancel()
-        liveTranscriptionTask?.cancel()
         for task in pendingRemovalTasks.values { task.cancel() }
         for task in localProcessingTasks.values { task.cancel() }
 #if os(macOS)
@@ -292,7 +236,7 @@ final class RecordingViewModel {
 
     // MARK: - Profile Loading
 
-    /// Reload profiles from API. Call after login to fetch user-specific profiles.
+    /// Reload the built-in and local profiles.
     func reloadProfiles() async {
         if !ProspectFlowService.hasVerifiedKey {
             availableProfiles.removeAll { $0.id == "prospectflow_offerte" }
@@ -303,19 +247,7 @@ final class RecordingViewModel {
 
     private func loadDefaultProfile(savedId: String) async {
         await ProspectFlowService.validateKey()
-        var profiles: [Profile]
-        if isLocalMode {
-            // Fully offline: use the built-in profiles, no server call.
-            profiles = LocalProfileStore.choices()
-        } else {
-            do {
-                let remote = try await APIService.shared.getProfiles()
-                profiles = Profile.currentChoices(remote)
-            } catch {
-                log.error("[RecordingVM] Could not load profiles from API, using defaults: \(LogRedact.mask(error.localizedDescription)) error=\(LogRedact.describe(error))")
-                profiles = Profile.defaults
-            }
-        }
+        var profiles = LocalProfileStore.choices()
 
         if profiles.isEmpty {
             profiles = Profile.defaults
@@ -410,9 +342,6 @@ final class RecordingViewModel {
                 #endif
             }
 
-            // Paused by an interruption during start: resuming starts live transcription.
-            if recordingState == .recording { await startLiveTranscriptionIfEnabled() }
-
         } catch {
 #if os(macOS)
             if selectedMode == .systemAudio || selectedMode == .combined {
@@ -442,11 +371,6 @@ final class RecordingViewModel {
         audioRecorder.pauseRecording()
 #endif
         recordingState = .paused
-        liveTranscriptionTask?.cancel()
-        liveTranscriptionTask = nil
-        // Pausing must also release the mic: the engine lives in the transcriber.
-        onDeviceTranscriber.stopLiveTranscription()
-        isLiveTranscribing = false
     }
 
     func resumeRecording(byUser: Bool = true) {
@@ -471,7 +395,6 @@ final class RecordingViewModel {
         }
 #endif
         recordingState = .recording
-        Task { await startLiveTranscriptionIfEnabled() }
     }
 
     func stopAndUpload() async {
@@ -496,7 +419,6 @@ final class RecordingViewModel {
         selectedParticipantIDs = []
 
         await MainActor.run { recordingState = .stopping }
-        await stopLiveTranscription()
 
         // Determine final audio URL
         let finalURL: URL?
@@ -523,7 +445,7 @@ final class RecordingViewModel {
 
         // Validate file has actual audio content (16kHz mono 16-bit = ~32KB/sec, minimum 3 seconds)
         let fileSize = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int64 ?? 0
-        log.info("[RecordingVM] stopAndUpload: fileSize=\(fileSize), network=\(networkMonitor.isConnected ? "connected" : "offline")")
+        log.info("[RecordingVM] stopAndUpload: fileSize=\(fileSize)")
         if fileSize < 96_000 {
             log.error("[RecordingVM] Recording file too small (\(fileSize) bytes), likely too short")
             await MainActor.run {
@@ -550,37 +472,10 @@ final class RecordingViewModel {
         await dispatchProcessing(url: url, profile: profile, participants: participants)
     }
 
-    /// Routes a finished audio file (live recording or imported) through the same
-    /// local / on-device / cloud / offline decision used by stopAndUpload.
+    /// Routes a finished audio file (live recording or imported) through local processing.
     func dispatchProcessing(url: URL, profile: Profile, participants: [Participant]) async {
-        // Fully local mode: transcribe + generate notulen on-device, no server needed.
-        if isLocalMode {
-            log.info("[RecordingVM] dispatchProcessing: path=local")
-            await processLocally(url: url, profileId: profile.id, participants: participants)
-            return
-        }
-
-        // Decide upload path
-        if networkMonitor.isConnected {
-#if os(macOS)
-            // Core Audio produces float32 PCM that SFSpeechRecognizer cannot reliably
-            // process. For systemAudio and combined modes, always use cloud transcription.
-            let canUseOnDevice = preferOnDeviceTranscription && onDeviceTranscriptionAvailable
-                && selectedMode == .microphone
-#else
-            let canUseOnDevice = preferOnDeviceTranscription && onDeviceTranscriptionAvailable
-#endif
-            if canUseOnDevice {
-                log.info("[RecordingVM] dispatchProcessing: path=onDevice")
-                await transcribeOnDeviceThenUpload(url: url, profileId: profile.id, participants: participants)
-            } else {
-                log.info("[RecordingVM] dispatchProcessing: path=cloud")
-                await uploadFile(url, profileId: profile.id, participants: participants)
-            }
-        } else {
-            log.info("[RecordingVM] dispatchProcessing: path=offline")
-            await handleOfflineRecording(url: url)
-        }
+        log.info("[RecordingVM] dispatchProcessing: path=local")
+        await processLocally(url: url, profileId: profile.id, participants: participants)
     }
 
     /// Imports an external audio file (iPhone voice memo, dictaphone), copies it into
@@ -635,7 +530,6 @@ final class RecordingViewModel {
         AppLog.clickPath.info("Opname annuleren")
         guard recordingState == .recording || recordingState == .paused else { return }
 
-        await stopLiveTranscription()
 #if os(macOS)
         let captureResult = await systemAudioCapture.stopCapture()
 #endif
@@ -655,206 +549,6 @@ final class RecordingViewModel {
             recordingTitleMode = "automatic"
             recordingTitle = ""
             quickNote = ""
-        }
-    }
-
-    // MARK: - Upload
-
-    func uploadFile(_ url: URL, profileId: String, participants: [Participant] = [], optimizeAudio: Bool = false) async {
-        log.info("[RecordingVM] uploadFile: starting for \(LogRedact.mask(url.lastPathComponent))")
-        logSettings(trigger: "processing")
-
-        // Create a temporary task so the upload is immediately visible in the task list
-        let tempId = "upload-\(UUID().uuidString)"
-        let pendingTask = TranscriptTask(
-            id: tempId,
-            taskId: tempId,
-            filename: url.lastPathComponent,
-            status: .uploading,
-            progress: 0
-        )
-
-        await MainActor.run {
-            addTask(pendingTask)
-            recordingState = .idle
-            lastFailedRecording = nil
-        }
-
-        uploadTask = Task {
-            do {
-                try Task.checkCancellation()
-
-                let input = try await AudioPreConverter.transcriptionInput(url, optimize: optimizeAudio) { [weak self] progress in
-                    Task { @MainActor in self?.updateTask(tempId, status: .uploading, progress: progress * 0.1) }
-                }
-                defer { if input != url { try? FileManager.default.removeItem(at: input) } }
-                try Task.checkCancellation()
-                let task = try await APIService.shared.uploadAudio(
-                    fileURL: input,
-                    profileId: profileId,
-                    usePremium: usePremium,
-                    participants: participants
-                ) { [weak self] progress in
-                    Task { @MainActor in
-                        self?.updateTask(tempId, status: .uploading, progress: progress)
-                    }
-                }
-
-                try Task.checkCancellation()
-
-                log.info("[RecordingVM] uploadFile: success, taskId=\(LogRedact.mask(task.taskId))")
-
-                await MainActor.run {
-                    // Replace temp task with real server task
-                    self.activeTasks.removeAll { $0.id == tempId }
-                    self.saveLocalAudioPath(url: url, taskId: task.taskId)
-                    self.addTask(task)
-                }
-
-                // Start SSE stream for server-side processing updates
-                if !task.taskId.isEmpty {
-                    await startSSEStream(for: task.taskId)
-                }
-
-                saveLocalAudioPath(url: url, taskId: task.taskId)
-                loadSavedRecordings()
-
-            } catch is CancellationError {
-                log.info("[RecordingVM] Upload cancelled by user")
-                await MainActor.run {
-                    self.activeTasks.removeAll { $0.id == tempId }
-                }
-            } catch let error as APIError {
-                if RecordingViewModel.isAuthError(error) {
-                    log.info("[RecordingVM] Auth error during upload — enqueuing to offline queue")
-                    self.offlineQueue.enqueue(.audio(url: url))
-                    await MainActor.run {
-                        self.offlineStatusMessage = "Upload uitgesteld vanwege een sessiefout. De opname is opgeslagen en wordt automatisch opnieuw geprobeerd."
-                    }
-                }
-                loadSavedRecordings()
-                await MainActor.run {
-                    self.updateTask(tempId, status: .error, errorMessage: error.localizedDescription, supportMessage: Self.supportFailureMessage(error), failure: error)
-                    self.lastFailedRecording = self.savedRecordings.first { $0.filename == url.lastPathComponent }
-                }
-                log.error("[RecordingVM] Upload failed: \(LogRedact.mask(Self.supportFailureMessage(error))) error=\(LogRedact.describe(error))")
-            } catch {
-                log.error("[RecordingVM] Upload failed (non-API): \(LogRedact.mask(Self.supportFailureMessage(error))) error=\(LogRedact.describe(error))")
-                loadSavedRecordings()
-                await MainActor.run {
-                    self.updateTask(tempId, status: .error, errorMessage: error.localizedDescription, supportMessage: Self.supportFailureMessage(error), failure: error)
-                    self.lastFailedRecording = self.savedRecordings.first { $0.filename == url.lastPathComponent }
-                }
-            }
-        }
-
-        // Don't await — upload runs in background
-    }
-
-    func cancelUpload(_ taskId: String? = nil) {
-        if let taskId {
-            activeTasks.removeAll { $0.id == taskId }
-            if taskId.hasPrefix("upload-") {
-                uploadTask?.cancel()
-                uploadTask = nil
-            }
-        } else {
-            if recordingState == .uploading {
-                // Widget cancel during on-device transcription; the audio file is kept.
-                onDeviceCancelled = true
-                if let job = onDeviceJob {
-                    // Waiting: cancelling the task removes it from the queue. The
-                    // transcriber ignores Task cancellation, so a running job needs
-                    // the recognition task cancelled; a waiting one must not touch it.
-                    job.task.cancel()
-                    let transcriber = onDeviceTranscriber
-                    Task {
-                        if await LocalTranscriptionQueue.shared.position(of: job.id) == 0 {
-                            await transcriber.cancelFileTranscription()
-                        }
-                    }
-                }
-            }
-            // Cancel the current upload task (legacy call without ID)
-            uploadTask?.cancel()
-            uploadTask = nil
-            activeTasks.removeAll { $0.id.hasPrefix("upload-") }
-        }
-    }
-
-    // MARK: - On-Device Transcription
-
-    func transcribeOnDeviceThenUpload(url: URL, profileId: String, participants: [Participant] = [], optimizeAudio: Bool = false) async {
-        logSettings(trigger: "processing")
-        await MainActor.run {
-            isLiveTranscribing = true
-            liveTranscriptText = ""
-                liveSystemText = ""
-            recordingState = .uploading
-        }
-        onDeviceCancelled = false
-
-        do {
-            var fullTranscription = ""
-
-            try LocalTranscriberFactory.validateAudioFile(at: url)
-            let transcriber = onDeviceTranscriber
-            let jobId = "ondevice-\(UUID().uuidString)"
-            let job = Task {
-                let input = try await AudioPreConverter.transcriptionInput(url, optimize: optimizeAudio) { _ in }
-                defer { if input != url { try? FileManager.default.removeItem(at: input) } }
-                return try await AudioPreConverter.$usesOptimizedAudio.withValue(input != url) {
-                    try await LocalTranscriptionQueue.shared.run(id: jobId) {
-                        try await transcriber.transcribe(url: input, profileId: profileId)
-                    }
-                }
-            }
-            onDeviceJob = (jobId, job)
-            defer { onDeviceJob = nil }
-            let result = try await job.value
-            // A cancel can land after recognition already finished; never upload then.
-            guard !onDeviceCancelled else {
-                isLiveTranscribing = false
-                recordingState = .idle
-                return
-            }
-            await MainActor.run {
-                self.liveTranscriptText = result
-                fullTranscription = result
-            }
-
-            await MainActor.run { isLiveTranscribing = false }
-
-            guard !fullTranscription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                await MainActor.run {
-                    recordingState = .error("Transcriptie is leeg. Probeer het opnieuw.")
-                }
-                return
-            }
-
-            // Upload transcription text to server
-            let task = try await APIService.shared.uploadTranscriptionText(
-                transcription: fullTranscription,
-                profileId: profileId,
-                participants: participants
-            )
-
-            saveLocalAudioPath(url: url, taskId: task.taskId)   // links the quick note
-            await MainActor.run {
-                self.addTask(task)
-                recordingState = .idle
-                liveTranscriptText = ""
-                liveSystemText = ""
-            }
-
-            await startSSEStream(for: task.taskId)
-            loadSavedRecordings()
-
-        } catch {
-            await MainActor.run {
-                isLiveTranscribing = false
-                recordingFailed(error, cancelled: onDeviceCancelled)
-            }
         }
     }
 
@@ -887,9 +581,6 @@ final class RecordingViewModel {
         await MainActor.run {
             addTask(task)
             recordingState = .idle
-            isLiveTranscribing = false
-            liveTranscriptText = ""
-                liveSystemText = ""
         }
 
         // iOS: keep the run alive in the background; an expired or user-stopped task cancels it.
@@ -1070,115 +761,6 @@ final class RecordingViewModel {
         activeTasks[idx].rawTranscription = text
     }
 
-    // MARK: - Offline Recording
-
-    func handleOfflineRecording(url: URL) async {
-        offlineQueue.enqueue(.audio(url: url))
-
-        await MainActor.run {
-            recordingState = .idle
-            offlineStatusMessage = "Geen verbinding. Opname opgeslagen en wordt automatisch geüpload zodra je weer online bent."
-        }
-
-        loadSavedRecordings()
-    }
-
-    // MARK: - Queue Processing
-
-    func processQueueOnStartupIfNeeded() async {
-        guard networkMonitor.isConnected else { return }
-        guard !isProcessingQueue else { return }
-        guard let profileId = selectedProfile?.id else { return }
-        isProcessingQueue = true
-        defer { isProcessingQueue = false }
-
-        let queued = offlineQueue.items
-        guard !queued.isEmpty else { return }
-
-        await MainActor.run {
-            offlineStatusMessage = "Versturen van \(queued.count) opgeslagen opname(s)..."
-        }
-
-        for item in queued {
-            // Enforce max retry limit
-            if item.retryCount >= QueuedItem.maxRetries {
-                let filename: String
-                switch item {
-                case .audio(let url, _, _): filename = url.lastPathComponent
-                case .text: filename = "tekst-transcriptie"
-                }
-                offlineQueue.removeItem(item)
-                await MainActor.run {
-                    self.offlineStatusMessage = "Opname '\(filename)' kon na meerdere pogingen niet worden ge\u{00FC}pload. Ga naar Opgeslagen opnames om het handmatig opnieuw te proberen."
-                }
-                log.error("[RecordingVM] Offline queue item exceeded max retries, removed: \(LogRedact.mask(filename))")
-                continue
-            }
-
-            switch item {
-            case .audio(let url, _, _):
-                // Awaitable upload, mirroring the .text branch below. The previous
-                // code called uploadFile(), which spawns a detached Task and returns
-                // before the upload finishes — so the recordingState check always saw
-                // .idle and every queued item was removed regardless of outcome
-                // (failures silently dropped, retry-count branch dead). Calling the
-                // API directly here lets us await the real result.
-                let tempId = "upload-\(UUID().uuidString)"
-                await MainActor.run {
-                    self.addTask(TranscriptTask(
-                        id: tempId,
-                        taskId: tempId,
-                        filename: url.lastPathComponent,
-                        status: .uploading,
-                        progress: 0
-                    ))
-                }
-                do {
-                    let task = try await APIService.shared.uploadAudio(
-                        fileURL: url,
-                        profileId: profileId,
-                        usePremium: usePremium
-                    ) { [weak self] progress in
-                        Task { @MainActor in
-                            self?.updateTask(tempId, status: .uploading, progress: progress)
-                        }
-                    }
-                    await MainActor.run {
-                        self.activeTasks.removeAll { $0.id == tempId }
-                        self.addTask(task)
-                    }
-                    if !task.taskId.isEmpty {
-                        await startSSEStream(for: task.taskId)
-                    }
-                    saveLocalAudioPath(url: url, taskId: task.taskId)
-                    offlineQueue.removeItem(item)
-                } catch {
-                    log.error("[RecordingVM] Offline queue item upload failed, incrementing retry count: \(LogRedact.mask(error.localizedDescription)) error=\(LogRedact.describe(error))")
-                    await MainActor.run { self.activeTasks.removeAll { $0.id == tempId } }
-                    let updated = item.incrementingRetryCount()
-                    offlineQueue.replaceItem(item, with: updated)
-                }
-            case .text(let transcription, let pid, _, _):
-                do {
-                    let task = try await APIService.shared.uploadTranscriptionText(
-                        transcription: transcription,
-                        profileId: pid
-                    )
-                    await MainActor.run { self.addTask(task) }
-                    await startSSEStream(for: task.taskId)
-                    offlineQueue.removeItem(item)
-                } catch {
-                    log.error("[RecordingVM] Failed to process queued text item, incrementing retry: \(LogRedact.mask(error.localizedDescription)) error=\(LogRedact.describe(error))")
-                    let updated = item.incrementingRetryCount()
-                    offlineQueue.replaceItem(item, with: updated)
-                }
-            }
-        }
-
-        await MainActor.run { offlineStatusMessage = nil }
-        loadSavedRecordings()
-    }
-
     // MARK: - Reprocess Saved Recording
 
     func reprocessRecording(_ recording: SavedRecording, profileId: String, useOnDevice: Bool, optimizeAudio: Bool = false) async {
@@ -1193,13 +775,7 @@ final class RecordingViewModel {
             return
         }
 
-        if isLocalMode {
-            await processLocally(url: url, profileId: profileId, optimizeAudio: optimizeAudio)
-        } else if useOnDevice && onDeviceTranscriptionAvailable {
-            await transcribeOnDeviceThenUpload(url: url, profileId: profileId, optimizeAudio: optimizeAudio)
-        } else {
-            await uploadFile(url, profileId: profileId, optimizeAudio: optimizeAudio)
-        }
+        await processLocally(url: url, profileId: profileId, optimizeAudio: optimizeAudio)
     }
 
     // MARK: - Saved Recordings
@@ -1262,215 +838,6 @@ final class RecordingViewModel {
         }
     }
 
-    // MARK: - Live Transcription
-
-    func startLiveTranscriptionIfEnabled() async {
-        guard LiveTranscriptionPolicy.isEnabled(preferred: preferOnDeviceTranscription,
-                                                available: onDeviceTranscriptionAvailable,
-                                                localMode: isLocalMode) else { return }
-        let sources = LiveTranscriptionPolicy.sources(for: selectedMode)
-
-        // Prevent concurrent starts (e.g. rapid pause/resume)
-        guard !isStartingLiveTranscription else { return }
-        isStartingLiveTranscription = true
-        defer { isStartingLiveTranscription = false }
-
-        await MainActor.run {
-            isLiveTranscribing = true
-        }
-
-        liveTranscriptionTask?.cancel()
-        liveTranscriptionTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            do {
-#if os(macOS)
-                if sources.contains(.system) {
-                    let transcriber = self.onDeviceTranscriber
-                    self.systemAudioCapture.setLiveHandler { transcriber.feedSystemAudio($0) }
-                }
-#endif
-                try await self.onDeviceTranscriber.startLiveTranscription(
-                    sources: sources,
-                    onText: { [weak self] source, text in
-                        guard let self else { return }
-                        self.liveLastSource = source
-                        if source == .system { self.liveSystemText = text } else { self.liveTranscriptText = text }
-                    },
-                    onError: { [weak self] message in self?.liveTranscriptionError = message }
-                )
-                // Only a session that actually started clears the previous failure.
-                self.liveTranscriptionError = nil
-            } catch {
-                // Best-effort: the recording continues, but the screen says why there is no live text.
-                log.info("[RecordingVM] Live transcription ended: \(LogRedact.mask(error.localizedDescription)) error=\(LogRedact.describe(error))")
-                self.liveTranscriptionError = error.localizedDescription
-            }
-
-            self.isLiveTranscribing = false
-        }
-    }
-
-    /// Status line for the recording screen when no live text is coming; nil while live recognition runs.
-    var liveTranscriptionStatusText: String? {
-        LiveTranscriptionPolicy.statusText(preferred: preferOnDeviceTranscription,
-                                           available: onDeviceTranscriptionAvailable,
-                                           localMode: isLocalMode,
-                                           error: liveTranscriptionError)
-    }
-
-    func stopLiveTranscription() async {
-        liveTranscriptionTask?.cancel()
-        liveTranscriptionTask = nil
-        // The start task returns once recognition is running; the engine and mic tap
-        // live in the transcriber and must be stopped there, or the mic stays open.
-        onDeviceTranscriber.stopLiveTranscription()
-        await MainActor.run {
-            isLiveTranscribing = false
-        }
-    }
-
-    // MARK: - SSE Streaming
-
-    func startSSEStream(for taskId: String) async {
-        // Avoid duplicate streams
-        guard sseClients[taskId] == nil else { return }
-
-        do {
-            let (url, token) = try await APIService.shared.taskStreamInfo(taskId: taskId)
-
-            // Re-check after suspension point to prevent duplicate streams
-            guard sseClients[taskId] == nil else { return }
-
-            let client = SSEClient(url: url, token: token)
-
-            client.onEvent = { [weak self] event in
-                guard let self else { return }
-                switch event {
-                case .taskUpdate(let task):
-                    Task { @MainActor in
-                        self.handleSSEEvent(task)
-                    }
-                case .completed:
-                    Task { @MainActor in
-                        self.sseClients.removeValue(forKey: taskId)
-                    }
-                case .error(let error):
-                    log.error("[RecordingVM] SSE error for task \(LogRedact.mask(taskId)): \(LogRedact.mask(error.localizedDescription)) error=\(LogRedact.describe(error))")
-                    Task { @MainActor in
-                        self.sseClients.removeValue(forKey: taskId)
-                        // SSE gave up (max reconnects) — fall back to polling so
-                        // the task never stays "processing" forever.
-                        self.startPollingFallback(taskId: taskId)
-                    }
-                }
-            }
-
-            await MainActor.run { self.sseClients[taskId] = client }
-            client.connect()
-
-        } catch {
-            log.error("[RecordingVM] Could not start SSE stream for task \(LogRedact.mask(taskId)): \(LogRedact.mask(error.localizedDescription)) error=\(LogRedact.describe(error))")
-        }
-    }
-
-    /// Polls task status every 15s after SSE has permanently failed, feeding
-    /// results through the normal SSE event path. Stops on a terminal state or
-    /// after 40 attempts (~10 min), marking the task as failed so it never
-    /// hangs in "processing".
-    private func startPollingFallback(taskId: String) {
-        guard pollingFallbackTasks[taskId] == nil else { return }
-        pollingFallbackTasks[taskId] = Task { @MainActor in
-            defer { pollingFallbackTasks.removeValue(forKey: taskId) }
-            for _ in 0..<40 {
-                try? await Task.sleep(for: .seconds(15))
-                guard !Task.isCancelled else { return }
-                if let task = try? await APIService.shared.getTaskStatus(taskId: taskId) {
-                    handleSSEEvent(task)
-                    if task.status == .completed || task.status == .error { return }
-                }
-            }
-            // Give up: surface a failed state instead of an eternal spinner.
-            if let index = activeTasks.firstIndex(where: { $0.taskId == taskId }) {
-                var task = activeTasks[index]
-                task.status = .error
-                task.errorMessage = "Verbinding met de server verloren. Controleer later of de notule alsnog is aangemaakt."
-                handleSSEEvent(task)
-            }
-        }
-    }
-
-    func handleSSEEvent(_ updatedTask: TranscriptTask) {
-        if let index = activeTasks.firstIndex(where: { $0.taskId == updatedTask.taskId }) {
-            let previous = activeTasks[index].status
-            activeTasks[index] = updatedTask
-            taskHistoryDidChange(updatedTask)
-            let failure = updatedTask.errorMessage ?? ""
-            taskDidChange(from: previous, to: updatedTask.status, message: SupportViewModel.shouldReport(failure) ? "Verwerking op de server mislukt." : failure,
-                          shown: failure)
-        }
-
-        // Reset recording state so user can start a new recording
-        if updatedTask.status == .error, case .error = recordingState {
-            recordingState = .idle
-        }
-
-        // Remove completed / error tasks from active list after a short delay
-        if updatedTask.status == .completed || updatedTask.status == .error {
-            scheduleRemoval(of: updatedTask.taskId)
-        }
-
-        // Auto-export a freshly-completed cloud notule to Obsidian (no-op when
-        // disabled). Cloud notulen embed participants server-side, so none are
-        // passed here.
-        if updatedTask.status == .completed, let html = updatedTask.notuleHtml, !html.isEmpty {
-            Task { @MainActor in
-                let correctedHTML: String
-                do { correctedHTML = try await self.addNotesSectionToCloudNotule(taskId: updatedTask.taskId, html: html, profileId: updatedTask.profileId) }
-                catch { self.updateTask(updatedTask.id, status: .error, errorMessage: "Woordenlijst toepassen mislukt: " + error.localizedDescription, supportMessage: Self.supportFailureMessage(error), failure: error); return }
-                guard ObsidianService.isEnabled else { return }
-                let title = NotuleTitleExtractor.extract(from: correctedHTML)
-                    ?? (updatedTask.filename as NSString).deletingPathExtension
-                ObsidianService.tryExportDetached(
-                    title: title,
-                    html: correctedHTML,
-                    date: updatedTask.createdAt ?? Date(),
-                    participants: [],
-                    profileName: updatedTask.profileId,
-                    profileId: updatedTask.profileId,
-                    tags: updatedTask.tags,
-                    noteID: updatedTask.taskId
-                )
-            }
-        }
-    }
-
-    /// The server never sees the quick note: a finished cloud notule gets its Notities section
-    /// on the client and is written back. Once per task, so repeated completion events stay quiet; a regenerate forces it because the server wiped the section.
-    func addNotesSectionToCloudNotule(taskId: String, html: String, profileId: String? = nil, force: Bool = false) async throws -> String {
-        let titleKey = "recordingIdentityApplied_" + taskId
-        if RecordingFeatures.enabled, !UserDefaults.standard.bool(forKey: titleKey), let title = RecordingIdentity.forTask(taskId)?.title {
-            try await APIService.shared.updateTranscriptTitle(taskId: taskId, title: title)
-            UserDefaults.standard.set(true, forKey: titleKey)
-        }
-        let entries = PersonalCorrections.loadOrEmpty()
-        let note = QuickNoteStore.note(forTranscriptId: taskId)
-        let withNotes = RecordingFeatures.enabled ? QuickNoteStore.exportHTML(html, note: note, includeNotes: true) : QuickNoteStore.ensureNotesSection(html, note: note)
-        let fixed = PersonalCorrections.html(withNotes, entries: entries, profileId: profileId)
-        guard fixed != html, force || notesSectionWritten.insert(taskId).inserted else { return fixed }
-        do {
-            try await APIService.shared.updateNotuleHTML(taskId: taskId, html: fixed)
-            if let index = activeTasks.firstIndex(where: { $0.taskId == taskId }) { activeTasks[index].notuleHtml = fixed }
-        } catch {
-            notesSectionWritten.remove(taskId)
-            if fixed != withNotes { throw error }
-            log.error("[RecordingVM] Notities-sectie terugschrijven mislukt voor \(LogRedact.mask(taskId)): \(LogRedact.mask(Self.supportFailureMessage(error))) error=\(LogRedact.describe(error))")
-        }
-        return fixed
-    }
-
-    /// Removes a finished (completed/error) task from the active list after a short
-    /// delay so the user briefly sees the final state. Shared by the SSE path and
-    /// the fully-local processing path.
     private func scheduleRemoval(of taskId: String) {
         pendingRemovalTasks[taskId]?.cancel()
         pendingRemovalTasks[taskId] = Task { @MainActor in
@@ -1478,31 +845,6 @@ final class RecordingViewModel {
             guard !Task.isCancelled else { return }
             self.removeTask(taskId)
             self.pendingRemovalTasks.removeValue(forKey: taskId)
-        }
-    }
-
-    // MARK: - Pending Task Recovery
-
-    /// Active tasks only, one per taskId (first wins), server order kept.
-    nonisolated static func tasksToResume(_ tasks: [TranscriptTask]) -> [TranscriptTask] {
-        var seen = Set<String>()
-        return tasks.filter { $0.status.isActive && seen.insert($0.taskId).inserted }
-    }
-
-    /// Checks the server for any active tasks and reconnects SSE streams so the
-    /// user can see progress after an app restart.
-    func checkPendingTasks() async {
-        do {
-            let active = try await APIService.shared.getActiveTasks()
-            for task in Self.tasksToResume(active) {
-                addTask(task)
-                await startSSEStream(for: task.taskId)
-            }
-            if !active.isEmpty {
-                log.info("[RecordingVM] Recovered \(active.count) pending task(s)")
-            }
-        } catch {
-            log.error("[RecordingVM] Could not check pending tasks: \(LogRedact.mask(error.localizedDescription)) error=\(LogRedact.describe(error))")
         }
     }
 
@@ -1516,8 +858,6 @@ final class RecordingViewModel {
 
     func removeTask(_ taskId: String) {
         activeTasks.removeAll { $0.taskId == taskId }
-        sseClients[taskId]?.disconnect()
-        sseClients.removeValue(forKey: taskId)
     }
 
     func addTask(_ task: TranscriptTask) {
@@ -1557,103 +897,6 @@ final class RecordingViewModel {
         }
     }
 
-    // MARK: - Feature Flags
-
-    func checkFeatures() async {
-        // Feature flags come from the backend; skip entirely in local mode.
-        guard !isLocalMode else { return }
-        do {
-            let features = try await APIService.shared.fetchFeaturesExtended()
-            await MainActor.run {
-                isYouTubeEnabled = features.youtube_transcription ?? false
-            }
-            // Configure GoogleAuthService with client ID from backend
-            if let clientId = features.google_oauth_client_id_macos, !clientId.isEmpty {
-                await GoogleAuthService.shared.configure(clientId: clientId)
-            }
-            // Check existing Google connection
-            await checkGoogleConnection()
-        } catch {
-            log.error("[RecordingVM] Could not load features: \(LogRedact.mask(error.localizedDescription)) error=\(LogRedact.describe(error))")
-        }
-    }
-
-    // MARK: - YouTube Transcription
-
-    func submitYouTubeURL() async {
-        let url = youtubeURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !url.isEmpty else { return }
-        guard let profile = selectedProfile else {
-            youtubeError = "Geen profiel geselecteerd."
-            return
-        }
-
-        await MainActor.run {
-            isSubmittingYouTube = true
-            youtubeError = nil
-            captionsNotAvailable = false
-        }
-
-        do {
-            // Get Google token if connected (for YouTube Captions API)
-            let googleToken = await GoogleAuthService.shared.getValidToken()
-            let task = try await APIService.shared.transcribeYouTube(
-                url: url,
-                profileId: profile.id,
-                googleToken: googleToken
-            )
-
-            await MainActor.run {
-                addTask(task)
-                isSubmittingYouTube = false
-                youtubeURL = ""
-            }
-
-            await startSSEStream(for: task.taskId)
-        } catch {
-            await MainActor.run {
-                isSubmittingYouTube = false
-                youtubeError = error.localizedDescription
-            }
-        }
-    }
-
-    // MARK: - Google OAuth
-
-    func connectGoogle() async {
-        googleAuthError = nil
-        do {
-            try await GoogleAuthService.shared.initiateAuth()
-            let connected = await GoogleAuthService.shared.isConnected
-            let email = await GoogleAuthService.shared.accountEmail
-            await MainActor.run {
-                isGoogleConnected = connected
-                googleUserEmail = email
-            }
-        } catch {
-            await MainActor.run {
-                googleAuthError = error.localizedDescription
-            }
-        }
-    }
-
-    func disconnectGoogle() async {
-        await GoogleAuthService.shared.disconnect()
-        await MainActor.run {
-            isGoogleConnected = false
-            googleUserEmail = nil
-        }
-    }
-
-    func checkGoogleConnection() async {
-        let token = await GoogleAuthService.shared.getValidToken()
-        let email = await GoogleAuthService.shared.accountEmail
-        await MainActor.run {
-            isGoogleConnected = token != nil
-            googleUserEmail = email
-        }
-    }
-
     // MARK: - Audio Mixing (macOS Combined Mode)
 
 #if os(macOS)
@@ -1681,22 +924,6 @@ final class RecordingViewModel {
         }.value
     }
 #endif
-
-    // MARK: - Error Classification
-
-    static func isNetworkError(_ error: Error) -> Bool {
-        if let apiError = error as? APIError, case .networkError = apiError { return true }
-        let nsError = error as NSError
-        return nsError.domain == NSURLErrorDomain
-    }
-
-    static func isAuthError(_ error: Error) -> Bool {
-        if let apiError = error as? APIError {
-            if case .sessionExpired = apiError { return true }
-            if case .httpError(let code, _, _) = apiError, code == 401 { return true }
-        }
-        return false
-    }
 
     // MARK: - Helpers
 

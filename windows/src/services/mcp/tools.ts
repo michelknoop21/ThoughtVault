@@ -107,7 +107,7 @@ export function transcriptChunk(text: string, offset: number, maxChars: number) 
 /** File of the recording in progress (preparing up to stopping), or null. */
 function liveRecordingFile(): string | null {
   const { phase, filePath } = useRecordingStore.getState();
-  if (phase === "idle" || phase === "uploading") return null;
+  if (phase === "idle") return null;
   return filePath?.split(/[\\/]/).pop() ?? "";
 }
 
@@ -312,7 +312,6 @@ export const handlers: Record<string, Handler> = {
 
   async transcribe_recording({ filename, profile_id }: Args) {
     const settings = useSettingsStore.getState();
-    if (settings.processing_mode !== "local") throw new Error("Transcriberen via de AI-koppeling werkt alleen met lokale verwerking.");
     if (liveRecordingFile() !== null) throw new Error("Er loopt een opname. Probeer het na het stoppen opnieuw.");
     const file = (await recordingFiles()).find(f => f.filename === filename);
     if (!file) throw new Error("Opname niet gevonden. Gebruik list_recordings.");

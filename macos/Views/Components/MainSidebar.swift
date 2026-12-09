@@ -7,26 +7,12 @@
 
 import SwiftUI
 
-/// Recent transcripts: local records first, merged with the server list
-/// (skipped in local mode), newest first. Shared by Home and the sidebar.
+/// Recent transcripts, newest first. Shared by Home and the sidebar.
 @MainActor
 enum RecentTranscripts {
     static func load(limit: Int) async -> (items: [Transcript], error: String?) {
-        let local = LocalTranscriptStore.shared.allTranscripts()
-        var server: [Transcript] = []
-        var error: String?
-        if !ProcessingMode.isLocalMode {
-            do {
-                server = try await APIService.shared.getTranscripts().items
-            } catch let e {
-                // Server unavailable is fine; only surface if nothing local.
-                if local.isEmpty { error = e.localizedDescription }
-            }
-        }
-        let localIds = Set(local.map(\.taskId))
-        let merged = (local + server.filter { !localIds.contains($0.taskId) })
-            .sorted { $0.date > $1.date }
-        return (Array(merged.prefix(limit)), error)
+        let sorted = LocalTranscriptStore.shared.allTranscripts().sorted { $0.date > $1.date }
+        return (Array(sorted.prefix(limit)), nil)
     }
 }
 
@@ -42,7 +28,7 @@ struct MainSidebar: View {
     @State private var recent: [Transcript] = []
 
     private static let background = Color(red: 0.043, green: 0.067, blue: 0.145)
-    private static let utilityTabs: Set<AppTab> = [.settings, .admin]
+    private static let utilityTabs: Set<AppTab> = [.settings]
 
     var body: some View {
         Group {

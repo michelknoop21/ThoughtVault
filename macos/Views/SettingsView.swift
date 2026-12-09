@@ -16,7 +16,6 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
 
-    @Environment(AuthViewModel.self) var authVM
     @Environment(CalendarService.self) var calendarService
     @Environment(SupportViewModel.self) var supportVM
     #if os(macOS)
@@ -26,8 +25,6 @@ struct SettingsView: View {
     // MARK: - AppStorage
 
     @AppStorage("defaultProfile") var defaultProfile: String = ""
-    @AppStorage("preferOnDeviceTranscription") var preferOnDeviceTranscription: Bool = false
-    @AppStorage("biometricLoginEnabled") private var biometricLoginEnabled: Bool = false
     @AppStorage("videoCallDetectionEnabled") private var videoCallDetectionEnabled: Bool = true
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
 
@@ -49,9 +46,7 @@ struct SettingsView: View {
 
     @State var profiles: [Profile] = []
     @State private var isLoadingProfiles: Bool = false
-    @State private var showLogoutConfirm: Bool = false
     @State var modelToRemove: String?
-    @State private var biometricError: String? = nil
     @State private var micPermissionGranted: Bool? = nil
     @State private var speechPermissionGranted: Bool? = nil
     @State private var systemAudioGranted: Bool? = nil
@@ -119,62 +114,10 @@ struct SettingsView: View {
             obsidianApiKey = KeychainService.shared.load(for: ObsidianService.apiKeyKeychainKey) ?? ""
             Task {
                 await loadProfiles()
-                await checkServerConnection()
                 await checkPermissions()
 
-                if isLocalProcessing && localTranscriber == LocalTranscriberEngine.whisperKit.rawValue { await loadWhisperModels() }
+                if localTranscriber == LocalTranscriberEngine.whisperKit.rawValue { await loadWhisperModels() }
             }
-        }
-        .confirmationDialog(
-            "Uitloggen",
-            isPresented: $showLogoutConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("Uitloggen", role: .destructive) {
-                authVM.logout()
-            }
-            Button("Annuleer", role: .cancel) {}
-        } message: {
-            Text("Weet je zeker dat je wilt uitloggen?")
-        }
-    }
-
-    // MARK: - Verbinding (Connection)
-
-    @State private var isCheckingServer: Bool = false
-    @State private var serverConnected: Bool? = nil
-
-    var verbindingSection: some View {
-        Section {
-            verbindingRows
-        } header: {
-            Text("Verbinding")
-        } footer: {
-            Text("Status van de verbinding met de ThoughtVault-server.")
-                .font(TS.Font.caption)
-                .foregroundStyle(Color.labelTertiary)
-        }
-    }
-
-    /// Server status row; shared by the iOS section and the macOS card.
-    var verbindingRows: some View {
-        // Server status
-        HStack(spacing: TS.Spacing.sm) {
-            if isCheckingServer {
-                ProgressView()
-                    .scaleEffect(0.7)
-                Text("Verbinding controleren...")
-                    .font(TS.Font.footnote)
-                    .foregroundStyle(Color.labelSecondary)
-            } else if let connected = serverConnected {
-                Circle()
-                    .fill(connected ? Color.statusSuccess : Color.statusError)
-                    .frame(width: 8, height: 8)
-                Text(connected ? "Verbonden" : "Niet verbonden")
-                    .font(TS.Font.footnote)
-                    .foregroundStyle(connected ? Color.statusSuccess : Color.statusError)
-            }
-            Spacer()
         }
     }
 
@@ -454,7 +397,6 @@ struct SettingsView: View {
 
     // MARK: - Lokale Verwerking (Local Processing)
 
-    @AppStorage("processingMode") var processingMode: String = ProcessingMode.local.rawValue
     @AppStorage("localTranscriber") var localTranscriber: String = LocalTranscriberEngine.whisperKit.rawValue
     @AppStorage("whisperModel") var whisperModel: String = LocalTranscriberFactory.defaultWhisperModel
     @AppStorage("ollamaURL") var ollamaURL: String = "http://localhost:11434"
@@ -479,10 +421,6 @@ struct SettingsView: View {
 
     static let apiKeyKeychainKey = "ollamaApiKey"
 
-    var isLocalProcessing: Bool {
-        (ProcessingMode(rawValue: processingMode) ?? .local) == .local
-    }
-
     /// True when a key is set but the endpoint is plain HTTP — the bearer would be
     /// withheld for safety, so the key won't actually authenticate.
     var apiKeyOverHTTPWarning: Bool {
@@ -490,12 +428,9 @@ struct SettingsView: View {
             && !ollamaURL.lowercased().hasPrefix("https://")
     }
 
-    /// The notule provider actually used when processing locally. `.cloud` is
-    /// meaningless offline (RecordingViewModel maps it to Ollama), so it is
-    /// normalised away here — keeping the UI and the runtime in agreement.
+    /// The configured notule provider; an unknown stored value falls back to Ollama.
     var activeLocalProvider: NotulenProvider {
-        let p = NotulenProvider(rawValue: notulenProvider) ?? .ollama
-        return p == .cloud ? .ollama : p
+        NotulenProvider(rawValue: notulenProvider) ?? .ollama
     }
 
     var localNotuleDescription: String {
@@ -516,8 +451,6 @@ struct SettingsView: View {
             return "Het transcript wordt naar het HTTPS-adres van je eigen aanbieder gestuurd."
         case .openRouter:
             return "Het transcript wordt naar OpenRouter gestuurd. De kosten lopen via je eigen account."
-        case .cloud:
-            return ""
         }
     }
 
@@ -814,43 +747,6 @@ struct SettingsView: View {
     // processLocally / regenerateNotuleLocally. Selected on the Verwerking page.
     @AppStorage("notulenProvider") var notulenProvider: String = NotulenProvider.installDefault().rawValue
 
-    // MARK: - Spraakherkenning (Transcription)
-
-    var spraakherkenningSection: some View {
-        Section {
-            if OnDeviceTranscriber.shared.isAvailable() {
-                Toggle(isOn: $preferOnDeviceTranscription) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Transcriptie op apparaat")
-                            .font(TS.Font.body)
-                        Text("Sneller, geen audiodata naar server")
-                            .font(TS.Font.caption)
-                            .foregroundStyle(Color.labelSecondary)
-                    }
-                }
-                .tint(Color.brandPrimary)
-            } else {
-                HStack(spacing: TS.Spacing.sm) {
-                    Image(systemName: "info.circle")
-                        .foregroundStyle(Color.labelTertiary)
-                    Text("On-device transcriptie niet beschikbaar op dit apparaat.")
-                        .font(TS.Font.footnote)
-                        .foregroundStyle(Color.labelSecondary)
-                }
-            }
-        } header: {
-            Text("Spraakherkenning")
-        } footer: {
-            if OnDeviceTranscriber.shared.isAvailable() {
-                Text(preferOnDeviceTranscription
-                    ? "Spraak lokaal op dit apparaat omgezet naar tekst, zonder dat audio naar de server wordt verstuurd."
-                    : "Audio wordt geüpload naar de server voor transcriptie via Whisper.")
-                    .font(TS.Font.caption)
-                    .foregroundStyle(Color.labelTertiary)
-            }
-        }
-    }
-
     // MARK: - Onboarding re-entry
 
     /// Lets the user re-run the first-run onboarding. Resetting the flag makes
@@ -1002,33 +898,9 @@ struct SettingsView: View {
 
     @ViewBuilder
     var agendaRows: some View {
-        // Provider picker (only show when Microsoft is configured)
-        if calendarService.isMicrosoftConfigured {
-            Picker("Agendabron", selection: Binding(
-                get: { calendarService.activeProvider },
-                set: { newProvider in
-                    calendarService.activeProvider = newProvider
-                    Task { await calendarService.fetchUpcomingMeetings() }
-                }
-            )) {
-                Text("Apple Agenda").tag(CalendarProvider.apple)
-                Text("Microsoft 365").tag(CalendarProvider.microsoft)
-            }
-            .pickerStyle(.segmented)
-            .padding(.vertical, TS.Spacing.xs)
-        }
+        appleCalendarStatus
 
-        // Apple Calendar provider
-        if calendarService.activeProvider == .apple {
-            appleCalendarStatus
-        }
-
-        // Microsoft 365 provider
-        if calendarService.activeProvider == .microsoft {
-            microsoftCalendarStatus
-        }
-
-        // Upcoming meetings (regardless of provider)
+        // Upcoming meetings
         if !calendarService.upcomingMeetings.isEmpty {
             VStack(alignment: .leading, spacing: TS.Spacing.xs) {
                 Text("Aankomende vergaderingen")
@@ -1108,199 +980,6 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Microsoft Calendar Status
-
-    @State private var isMicrosoftConnecting = false
-
-    private var microsoftCalendarStatus: some View {
-        Group {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Microsoft 365")
-                        .font(TS.Font.body)
-                    if calendarService.isMicrosoftConnected {
-                        Text(calendarService.microsoftAccountEmail ?? "Verbonden")
-                            .font(TS.Font.caption)
-                            .foregroundStyle(Color.statusSuccess)
-                    } else {
-                        Text("Niet verbonden")
-                            .font(TS.Font.caption)
-                            .foregroundStyle(Color.labelSecondary)
-                    }
-                }
-
-                Spacer()
-
-                Image(systemName: calendarService.isMicrosoftConnected
-                    ? "checkmark.circle.fill"
-                    : "xmark.circle")
-                    .foregroundStyle(calendarService.isMicrosoftConnected
-                        ? Color.statusSuccess
-                        : Color.labelTertiary)
-            }
-
-            if calendarService.isMicrosoftConnected {
-                Button {
-                    Task {
-                        await calendarService.disconnectMicrosoft()
-                    }
-                } label: {
-                    Text("Verbinding verbreken")
-                        .font(TS.Font.bodyMedium)
-                        .foregroundStyle(Color.statusError)
-                }
-                .buttonStyle(.plain)
-            } else {
-                Button {
-                    isMicrosoftConnecting = true
-                    Task {
-                        do {
-                            try await MicrosoftGraphService.shared.initiateAuth()
-                            await calendarService.updateMicrosoftConnection()
-                            await calendarService.fetchUpcomingMeetings()
-                        } catch {
-                            // Auth cancelled or failed — user can retry
-                        }
-                        isMicrosoftConnecting = false
-                    }
-                } label: {
-                    HStack(spacing: TS.Spacing.xs) {
-                        if isMicrosoftConnecting {
-                            ProgressView()
-                                .controlSize(.small)
-                        }
-                        Text("Verbinden met Microsoft 365")
-                            .font(TS.Font.bodyMedium)
-                            .foregroundStyle(Color.brandSecondary)
-                    }
-                }
-                .buttonStyle(.plain)
-                .disabled(isMicrosoftConnecting)
-            }
-        }
-    }
-
-    // MARK: - Account
-
-    var accountSection: some View {
-        Section {
-            accountRows
-        } header: {
-            Text("Account")
-        }
-    }
-
-    @ViewBuilder
-    var accountRows: some View {
-        NavigationLink {
-            if authVM.isAuthenticated {
-                AccountView()
-            } else {
-                LoginView()
-            }
-        } label: {
-            if let user = authVM.currentUser {
-                HStack(spacing: TS.Spacing.sm) {
-                    ZStack {
-                        Circle()
-                            .fill(Color.surfaceTertiary)
-                            .frame(width: 40, height: 40)
-                        Text(String((user.name ?? user.email).prefix(1)).uppercased())
-                            .font(TS.Font.headlineBold)
-                            .foregroundStyle(Color.labelSecondary)
-                    }
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        if let name = user.name, !name.isEmpty {
-                            Text(name)
-                                .font(TS.Font.bodyMedium)
-                        }
-                        Text(user.email)
-                            .font(TS.Font.footnote)
-                            .foregroundStyle(Color.labelSecondary)
-                    }
-
-                    Spacer()
-
-                    if let role = user.role {
-                        Text(role == "admin" ? "Admin" : "Gebruiker")
-                            .font(TS.Font.microSemibold)
-                            .padding(.horizontal, TS.Spacing.sm)
-                            .padding(.vertical, TS.Spacing.xs)
-                            .background(Color.surfaceTertiary)
-                            .foregroundStyle(Color.labelSecondary)
-                            .clipShape(RoundedRectangle(cornerRadius: TS.Radius.xs))
-                    }
-                }
-            } else {
-                HStack(spacing: TS.Spacing.sm) {
-                    Image(systemName: "person.circle")
-                        .foregroundStyle(Color.labelTertiary)
-                    Text(authVM.userEmail.isEmpty ? "Niet ingelogd" : authVM.userEmail)
-                        .font(TS.Font.body)
-                        .foregroundStyle(Color.labelSecondary)
-                }
-            }
-        }
-
-        // Biometric toggle in account section
-        if BiometricService.shared.availableType != .none {
-            VStack(alignment: .leading, spacing: TS.Spacing.xs) {
-                Toggle(isOn: $biometricLoginEnabled) {
-                    let type = BiometricService.shared.availableType
-                    HStack(spacing: TS.Spacing.sm) {
-                        Image(systemName: type == .faceID ? "faceid" : "touchid")
-                            .foregroundStyle(Color.brandPrimary)
-                        Text(type == .faceID ? "Face ID inloggen" : "Touch ID inloggen")
-                            .font(TS.Font.body)
-                    }
-                }
-                .tint(Color.brandPrimary)
-                .onChange(of: biometricLoginEnabled) { _, enabled in
-                    biometricError = nil
-                    BiometricService.shared.isEnabled = enabled
-                    if enabled {
-                        guard let token = KeychainService.shared.load(for: "authToken") else {
-                            biometricError = "Geen actieve sessie. Log eerst in met e-mail en wachtwoord."
-                            biometricLoginEnabled = false
-                            BiometricService.shared.isEnabled = false
-                            return
-                        }
-                        Task {
-                            do {
-                                try await BiometricService.shared.saveTokenWithBiometrics(token)
-                            } catch {
-                                biometricError = error.localizedDescription
-                                biometricLoginEnabled = false
-                                BiometricService.shared.isEnabled = false
-                            }
-                        }
-                    } else {
-                        BiometricService.shared.removeBiometricToken()
-                    }
-                }
-
-                if let error = biometricError {
-                    Text(error)
-                        .font(TS.Font.caption)
-                        .foregroundStyle(Color.statusError)
-                }
-            }
-        }
-
-        Button(role: .destructive) {
-            showLogoutConfirm = true
-        } label: {
-            HStack(spacing: TS.Spacing.sm) {
-                Image(systemName: "rectangle.portrait.and.arrow.right")
-                Text("Uitloggen")
-                    .font(TS.Font.bodyMedium)
-            }
-            .foregroundStyle(Color.statusError)
-        }
-        .buttonStyle(.plain)
-    }
-
     // MARK: - Over (About)
 
     var overSection: some View {
@@ -1346,28 +1025,7 @@ struct SettingsView: View {
         await ProspectFlowService.validateKey()
         isLoadingProfiles = true
         defer { isLoadingProfiles = false }
-        if isLocalProcessing {
-            profiles = LocalProfileStore.choices()
-            return
-        }
-        let remote = (try? await APIService.shared.getProfiles()) ?? []
-        profiles = Profile.currentChoices(remote)
-    }
-
-    private func checkServerConnection() async {
-        isCheckingServer = true
-        defer { isCheckingServer = false }
-        // Skip server check entirely in local mode — no server to connect to.
-        guard !isLocalProcessing else {
-            serverConnected = nil
-            return
-        }
-        do {
-            _ = try await APIService.shared.checkMinimumVersion()
-            serverConnected = true
-        } catch {
-            serverConnected = false
-        }
+        profiles = LocalProfileStore.choices()
     }
 
     /// Fetches the available WhisperKit models for the dropdown picker.
@@ -1456,7 +1114,6 @@ struct SettingFieldRow<Content: View>: View {
 #Preview {
     NavigationStack {
         SettingsView()
-            .environment(AuthViewModel())
             .environment(SupportViewModel())
             .environment(CalendarService.shared)
     }

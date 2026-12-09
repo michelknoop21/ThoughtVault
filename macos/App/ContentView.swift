@@ -13,7 +13,6 @@ enum AppTab: String, CaseIterable, Identifiable {
     case people
     case inbox
     case settings
-    case admin
 
     var id: String { rawValue }
 
@@ -26,7 +25,6 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .people:      return "Mensen"
         case .settings:    return "Instellingen"
         case .inbox:       return "Meldingen"
-        case .admin:       return "Admin"
         }
     }
 
@@ -39,7 +37,6 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .people:      return "person.2"
         case .settings:    return "gear"
         case .inbox:       return "bubble.left.and.bubble.right"
-        case .admin:       return "person.badge.key"
         }
     }
 
@@ -52,7 +49,6 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .people:      return "person.2.fill"
         case .settings:    return "gear"
         case .inbox:       return "bubble.left.and.bubble.right.fill"
-        case .admin:       return "person.badge.key.fill"
         }
     }
 
@@ -65,7 +61,6 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .people:      return "5"
         case .settings:    return "6"
         case .inbox:       return "8"
-        case .admin:       return "7"
         }
     }
 }
@@ -76,7 +71,6 @@ struct ContentView: View {
     @Environment(SupportViewModel.self) private var supportVM
     @Environment(UpdateCheckService.self) private var updateCheck
     @AppStorage("dismissedUpdateVersion") private var dismissedUpdateVersion = ""
-    @Environment(AuthViewModel.self) private var authVM
     @Environment(RecordingViewModel.self) private var recordingVM
     @Environment(CalendarService.self) private var calendarService
 
@@ -85,7 +79,6 @@ struct ContentView: View {
     @AppStorage("pendingFirstRecording") private var pendingFirstRecording = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     @State private var sidebarCollapsed = false
-    @State private var showForceUpdateAlert = false
     @State private var transcriptsNavPath = NavigationPath()
     @State private var seedCandidates: [String] = []
     @State private var showSeedReviewSheet = false
@@ -95,16 +88,6 @@ struct ContentView: View {
 
     var body: some View {
         authenticatedView
-        .task {
-            // Local mode is fully offline: skip the backend version check and
-            // server profile reload (built-in defaults are loaded on init).
-            if !ProcessingMode.isLocalMode {
-                await checkMinimumVersion()
-                if recordingVM.availableProfiles.isEmpty {
-                    await recordingVM.reloadProfiles()
-                }
-            }
-        }
         .onChange(of: selectedTab) { _, newTab in
             AppLog.clickPath.info("Tab \(newTab.rawValue)")
             if newTab != .transcripts { homeSearch = "" }
@@ -113,27 +96,6 @@ struct ContentView: View {
                 transcriptsNavPath.append(transcript)
                 pendingTranscript = nil
             }
-        }
-        .onChange(of: authVM.isAuthenticated) { _, isAuth in
-            if isAuth {
-                Task { await recordingVM.reloadProfiles() }
-                Task { await recordingVM.checkPendingTasks() }
-                Task { await calendarService.refreshMicrosoftState() }
-                Task { await MicrosoftGraphService.shared.loadTokensFromBackend() }
-            }
-        }
-        .alert("Update vereist", isPresented: $showForceUpdateAlert) {
-            Button("Update nu") {
-                if let url = URL(string: "https://thoughtvault.yinga.ai/d-05921304471ce66e62d0a2b7f324c2354dfb1d895d23a895bba7f86110e2472e/") {
-                    #if os(macOS)
-                    NSWorkspace.shared.open(url)
-                    #else
-                    UIApplication.shared.open(url)
-                    #endif
-                }
-            }
-        } message: {
-            Text("Er is een verplichte update beschikbaar. Update de app om door te gaan.")
         }
     }
 
@@ -208,14 +170,7 @@ struct ContentView: View {
     }
 
     private func fetchCalendarIfGranted() async {
-        // Microsoft 365 calendar relies on the backend; skip it in local mode.
-        // Apple Calendar (EventKit) is local and stays available.
-        if !ProcessingMode.isLocalMode {
-            await calendarService.refreshMicrosoftState()
-            await MicrosoftGraphService.shared.loadTokensFromBackend()
-        }
-
-        if calendarService.hasCalendarAccess || calendarService.isMicrosoftConnected {
+        if calendarService.hasCalendarAccess {
             await calendarService.fetchUpcomingMeetings()
         }
     }
@@ -255,9 +210,7 @@ struct ContentView: View {
         // Seed review sheet: presented after recording stops when new attendees are found
         .onChange(of: recordingVM.pendingSeedAttendees) { _, newValue in
             guard let attendees = newValue, !attendees.isEmpty else { return }
-            let selfEmail = MicrosoftGraphService.shared.accountEmail
-                ?? CalendarService.shared.microsoftAccountEmail
-                ?? LocalTranscriptStore.shared.fetchSelfProfile()?.emails.first
+            let selfEmail = LocalTranscriptStore.shared.fetchSelfProfile()?.emails.first
             let candidates = PersonDirectoryService.shared.newSeedCandidates(from: attendees, selfEmail: selfEmail)
             recordingVM.pendingSeedAttendees = nil
             guard !candidates.isEmpty else { return }
@@ -397,14 +350,6 @@ struct ContentView: View {
 #if os(macOS)
             .toolbar(removing: .sidebarToggle)
 #endif
-
-        case .admin:
-            NavigationStack {
-                AdminView()
-            }
-#if os(macOS)
-            .toolbar(removing: .sidebarToggle)
-#endif
         }
     }
 
@@ -435,21 +380,13 @@ struct ContentView: View {
 
     // MARK: - Visible Tabs
 
-    private var visibleTabs: [AppTab] {
-        AppTab.allCases.filter { tab in
-            if tab == .admin {
-                return authVM.currentUser?.role?.lowercased() == "admin"
-            }
-            return true
-        }
-    }
+    private var visibleTabs: [AppTab] { AppTab.allCases }
 
     // MARK: - Keyboard Shortcuts Overlay
 
     private var keyboardShortcutsOverlay: some View {
         Group {
-            // Tab switching ⌘1-5 — only for tabs the user can actually see
-            // (prevents e.g. ⌘6 opening Admin in unauthenticated local mode).
+            // Tab switching ⌘1-6
             ForEach(visibleTabs) { tab in
                 Button("") { selectedTab = tab }
                     .keyboardShortcut(tab.keyboardShortcut, modifiers: .command)
@@ -469,15 +406,6 @@ struct ContentView: View {
             .keyboardShortcut("s", modifiers: [.command, .shift])
             .opacity(0)
 #endif
-        }
-    }
-
-    // MARK: - Version Check
-
-    private func checkMinimumVersion() async {
-        let isSupported = (try? await APIService.shared.checkMinimumVersion()) ?? true
-        if !isSupported {
-            showForceUpdateAlert = true
         }
     }
 }

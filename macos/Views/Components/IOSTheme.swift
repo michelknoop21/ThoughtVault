@@ -335,14 +335,6 @@ struct IOSAvatar: View {
     }
 }
 
-extension TSUserInfo {
-    /// Up to two initials from the name, else the first letter of the e-mail.
-    var initials: String {
-        let letters = (name ?? "").split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
-        return letters.isEmpty ? String(email.prefix(1)) : letters
-    }
-}
-
 // MARK: - Rows
 
 /// Settings-style row: icon tile, title, subtitle and a trailing accessory.

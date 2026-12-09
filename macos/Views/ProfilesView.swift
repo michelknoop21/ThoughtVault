@@ -226,37 +226,18 @@ struct ProfilesView: View {
         await ProspectFlowService.validateKey()
         isLoading = true
         defer { isLoading = false }
-        if ProcessingMode.isLocalMode {
-            profiles = LocalProfileStore.choices()
-        } else if let remote = try? await APIService.shared.getProfiles() {
-            profiles = Profile.currentChoices(remote)
-        } else {
-            profiles = Profile.defaults
-        }
+        profiles = LocalProfileStore.choices()
     }
 
     private func createProfile(_ profile: Profile) async throws {
-        if ProcessingMode.isLocalMode {
-            try LocalProfileStore.save(profile)
-        } else {
-            _ = try await APIService.shared.createProfile(
-                name: profile.name,
-                systemPrompt: profile.systemPrompt ?? "",
-                notulePrompt: profile.notulePrompt ?? "",
-                template: profile.template
-            )
-        }
+        try LocalProfileStore.save(profile)
         await loadProfiles()
         await recordingVM.reloadProfiles()
     }
 
     private func deleteProfile(_ profile: Profile) async {
         do {
-            if ProcessingMode.isLocalMode {
-                try LocalProfileStore.delete(id: profile.id)
-            } else {
-                try await APIService.shared.deleteProfile(id: profile.id)
-            }
+            try LocalProfileStore.delete(id: profile.id)
             await loadProfiles()
             await recordingVM.reloadProfiles()
         } catch {
@@ -265,12 +246,7 @@ struct ProfilesView: View {
     }
 
     private func replaceProfile(original: Profile, with updated: Profile) async throws {
-        if ProcessingMode.isLocalMode {
-            try LocalProfileStore.save(updated)
-        } else {
-            // The backend's update endpoint keeps the same ID, including in old documents.
-            try await APIService.shared.updateProfile(updated)
-        }
+        try LocalProfileStore.save(updated)
         await loadProfiles()
         await recordingVM.reloadProfiles()
     }

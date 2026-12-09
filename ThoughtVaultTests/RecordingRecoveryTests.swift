@@ -82,7 +82,7 @@ final class RecordingRecoveryTests: XCTestCase {
             try FileManager.default.setAttributes([.creationDate: Date().addingTimeInterval(-8 * 86_400)], ofItemAtPath: u.path)
         }
         defer { for u in [known, unknown] { try? FileManager.default.removeItem(at: u) } }
-        AudioRecorder.cleanupOldRecordings(protecting: [], knownRecordingNames: [known.lastPathComponent])
+        AudioRecorder.cleanupOldRecordings(knownRecordingNames: [known.lastPathComponent])
         XCTAssertFalse(FileManager.default.fileExists(atPath: known.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: unknown.path))
     }

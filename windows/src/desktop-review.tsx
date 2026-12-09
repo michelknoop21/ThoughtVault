@@ -10,8 +10,6 @@ import { SeedReviewSheet } from "./pages/SeedReviewSheet";
 import { usePeopleDirectoryStore } from "./stores/peopleDirectoryStore";
 import { useRecordingStore } from "./stores/recordingStore";
 import { useTaskHistory } from "./services/taskHistory";
-import { CallAlertOverlay } from "./components/calendar/CallAlertOverlay";
-import { useCalendarStore } from "./stores/calendarStore";
 // Development-only fixture, excluded from production Vite entrypoints.
 import ReactDOM from "react-dom/client";
 import { HashRouter, Routes, Route } from "react-router-dom";
@@ -85,7 +83,7 @@ Object.assign(window, { __TAURI_INTERNALS__: {
 }, __TAURI_EVENT_PLUGIN_INTERNALS__: {unregisterListener: () => {}} });
 window.fetch = async () => { throw new Error("Review fixture blocks network access"); };
 useSupportStore.setState({ installation_id: "11111111-1111-4111-8111-111111111111", name: "Review", email: "fake@example.com", unread_count: 1, queue: [] });
-useSettingsStore.setState({processing_mode:"local",has_completed_onboarding:true});
+useSettingsStore.setState({has_completed_onboarding:true});
 useLocalTranscriptsStore.setState({items:Array.from({length:8}, (_, i) => ({id:`local-review-${i}`,title:["Projectoverleg","Idee voor volgende week","Voorbereiding klantgesprek"][i%3],duration_seconds:180,tags:[],created_at:new Date().toISOString(),updated_at:new Date().toISOString(),raw_transcription:"Jengo bespreekt de planning.",notule_html:"<h2>Besproken</h2><p>Jengo bespreekt de planning.</p>"}))});
 usePeopleDirectoryStore.setState({people: [usePeopleDirectoryStore.getState().createDefaultPerson({name:"Voorbeeld persoon",role:"Projectleider",organization:"Voorbeeldteam",responsibilities:["Planning bewaken"]})]});
 // Suggestions on the first local notule: a term, a new person and a remainder for the directory person.
@@ -136,9 +134,6 @@ if (handleiding) {
  reviewMessages[1].body = "Dank voor je melding. Welke microfoon gebruik je, en gebeurt het ook bij een opname van alleen de microfoon?";
 }
 if (new URLSearchParams(location.search).get("scenario") === "cloud-stt") useSettingsStore.setState({transcription_engine:"cloud_api",cloud_stt_provider:"groq",cloud_stt_model:"whisper-large-v3-turbo"});
-// ?scenario=call-alert: a meeting that starts in three minutes, for the meeting alert.
-const callAlert = new URLSearchParams(location.search).get("scenario") === "call-alert";
-if (callAlert) useCalendarStore.setState({events:[{id:"review-meeting",title:"Weekoverleg team Schade",start:new Date(Date.now()+187_000).toISOString(),end:new Date(Date.now()+3_787_000).toISOString(),join_url:"https://teams.microsoft.com/l/meetup-join/review",platform:"teams"}]});
 if (new URLSearchParams(location.search).get("scenario") === "recording") useRecordingStore.setState({phase:"recording",recordingStartedAt:Date.now()});
 function IdentityReview() {
  const [ready, setReady] = useState(false);
@@ -148,4 +143,4 @@ function IdentityReview() {
 const pages = {"/support":<FeedbackWidget initialOpen/>,"/support-thread":<SupportThread ticket={reviewTicket} onBack={() => history.back()}/>,"/seed-review":<SeedReviewSheet candidates={["voorbeeld@example.test"]} onClose={() => history.back()}/>,"/":<HomePage/>,"/recording":<RecordingPage/>,"/tasks":<TasksPage/>,"/transcripts":<TranscriptsPage/>,"/profiles":<ProfilesPage/>,"/people":<PeoplePage/>,"/settings":<SettingsPage/>};
 if (new URLSearchParams(location.search).get("scenario") === "widget") {
  void import("./styles/widget.css").then(() => { const root = document.getElementById("root")!; root.id = "widget-root"; ReactDOM.createRoot(root).render(<RecordingWidget/>); });
-} else ReactDOM.createRoot(document.getElementById("root")!).render(<HashRouter><Routes><Route path="/identity" element={<IdentityReview/>}/><Route path="/onboarding" element={<div className="app-shell" data-theme="dark"><OnboardingWizard/></div>}/><Route path="/*" element={<div className="app-shell" data-theme="dark"><TitleBar/><div style={{flex:1,display:"flex",minHeight:0}}><Sidebar/><main className="app-main"><div className="app-main-content"><Routes>{Object.entries(pages).map(([path,element]) => <Route key={path} path={path} element={element}/>)}</Routes></div></main></div>{callAlert && <CallAlertOverlay/>}</div>}/></Routes></HashRouter>);
+} else ReactDOM.createRoot(document.getElementById("root")!).render(<HashRouter><Routes><Route path="/identity" element={<IdentityReview/>}/><Route path="/onboarding" element={<div className="app-shell" data-theme="dark"><OnboardingWizard/></div>}/><Route path="/*" element={<div className="app-shell" data-theme="dark"><TitleBar/><div style={{flex:1,display:"flex",minHeight:0}}><Sidebar/><main className="app-main"><div className="app-main-content"><Routes>{Object.entries(pages).map(([path,element]) => <Route key={path} path={path} element={element}/>)}</Routes></div></main></div></div>}/></Routes></HashRouter>);

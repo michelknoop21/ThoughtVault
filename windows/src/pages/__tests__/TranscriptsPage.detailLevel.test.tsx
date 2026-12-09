@@ -9,27 +9,25 @@ import { useLocalTranscriptsStore } from "../../stores/localTranscriptsStore";
 import { useTranscriptsStore } from "../../stores/transcriptsStore";
 import { useProfilesStore } from "../../stores/profilesStore";
 import { useRecordingStore } from "../../stores/recordingStore";
-import { api } from "../../services/api";
 import { LLMService } from "../../services/llm";
 import { UsageMeter } from "../../services/usageMeter";
 import type { Transcript } from "../../types";
 
 afterEach(() => {
   vi.restoreAllMocks();
-  useSettingsStore.getState().updateSettings({ processing_mode: "cloud", profile_detail_levels: {} });
+  useSettingsStore.getState().updateSettings({ profile_detail_levels: {} });
   useLocalTranscriptsStore.setState({ items: [] });
   useTranscriptsStore.setState({ transcripts: [], selectedId: null });
   useRecordingStore.setState({ backgroundTasks: [] });
 });
 
 async function openDialog(note: Transcript) {
-  vi.spyOn(api, "getTranscripts").mockResolvedValue(note.id.startsWith("local-") ? [] : [note]);
   useProfilesStore.setState({ profiles: [
     { id: "executive", name: "Executive" }, { id: "klantgesprek", name: "Klantgesprek" }, { id: "promptnotitie", name: "Promptnotitie" },
   ] });
   vi.spyOn(Store, "load").mockImplementation(async (file) => ({ get: vi.fn(async (key: string) => key === "library" && file === "document-branding.json" ? { schemaVersion: 1, defaultId: null, styles: [] } : []), set: vi.fn(), save: vi.fn() } as unknown as Store));
   await useLocalTranscriptsStore.getState().hydrate();
-  if (note.id.startsWith("local-")) await useLocalTranscriptsStore.getState().add(note);
+  await useLocalTranscriptsStore.getState().add(note);
   useTranscriptsStore.setState({ transcripts: [note], selectedId: note.id });
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -52,7 +50,7 @@ const note = (id: string): Transcript => ({
 });
 
 it("preselects the level per profile and regenerates with the level the user picked", async () => {
-  useSettingsStore.getState().updateSettings({ processing_mode: "local", profile_detail_levels: { klantgesprek: "volledig" } });
+  useSettingsStore.getState().updateSettings({ profile_detail_levels: { klantgesprek: "volledig" } });
   const generate = vi.spyOn(LLMService, "generateNotulen").mockResolvedValue("<h1>Planning voor komend kwartaal</h1><p>De planning is door het team goedgekeurd.</p>");
   const { root, dialog, pressed, button, choose } = await openDialog(note("local-detail"));
 
@@ -72,9 +70,3 @@ it("preselects the level per profile and regenerates with the level the user pic
   await act(async () => { root.unmount(); });
 });
 
-it("offers no level for a cloud transcript", async () => {
-  const { root, dialog } = await openDialog(note("cloud-detail"));
-  expect(dialog().querySelector("select")).not.toBeNull();
-  expect(dialog().querySelector('[aria-label="Detailniveau"]')).toBeNull();
-  await act(async () => { root.unmount(); });
-});

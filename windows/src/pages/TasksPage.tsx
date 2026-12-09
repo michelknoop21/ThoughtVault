@@ -1,18 +1,11 @@
-import { ConfirmDialog } from "../components/tasks/ConfirmDialog";
-import { useEffect, useState } from "react";
 import {
   ArrowSync24Regular,
   Delete24Regular,
-  DismissCircle24Regular,
   Clock24Regular,
   ErrorCircle24Regular,
-  ArrowClockwise24Regular,
-  Person24Regular,
   TaskListLtr24Regular,
 } from "../components/ui/StudioIcons";
-import { useTasksStore } from "../stores/tasksStore";
 import { useRecordingStore } from "../stores/recordingStore";
-import { useSettingsStore } from "../stores/settingsStore";
 import { processLocally } from "../services/localPipeline";
 import { isFinished, useTaskHistory } from "../services/taskHistory";
 import { TaskHistoryList, historyEntries } from "../components/tasks/TaskHistoryList";
@@ -32,7 +25,6 @@ type StatusColorConfig = {
 const STATUS_COLORS: Record<string, StatusColorConfig> = {
   pending: { bg: "bg-amber-500/10", text: "text-amber-600", border: "border-amber-500/30", progressBar: "bg-amber-500", pulse: false },
   queued: { bg: "bg-amber-500/10", text: "text-amber-600", border: "border-amber-500/30", progressBar: "bg-amber-500", pulse: false },
-  uploading: { bg: "bg-blue-500/10", text: "text-blue-600", border: "border-blue-500/30", progressBar: "bg-blue-500", pulse: true },
   converting: { bg: "bg-blue-500/10", text: "text-blue-600", border: "border-blue-500/30", progressBar: "bg-blue-500", pulse: true },
   transcribing: { bg: "bg-blue-500/10", text: "text-blue-600", border: "border-blue-500/30", progressBar: "bg-blue-500", pulse: true },
   generating: { bg: "bg-blue-500/10", text: "text-blue-600", border: "border-blue-500/30", progressBar: "bg-blue-500", pulse: true },
@@ -62,23 +54,19 @@ function timeAgo(dateString: string): string {
 // --- Active status check ---
 
 function isActiveStatus(status: TaskStatus): boolean {
-  return ["pending", "queued", "uploading", "converting", "transcribing", "generating", "paused"].includes(status);
+  return ["pending", "queued", "converting", "transcribing", "generating", "paused"].includes(status);
 }
 
 // --- Task card ---
 
 function TaskCard({
   task,
-  onCancel,
   onDelete,
   onRetry,
-  isLocal,
 }: {
   task: TranscriptTask;
-  onCancel: (taskId: string) => void;
   onDelete: (taskId: string) => void;
   onRetry: (task: TranscriptTask) => void;
-  isLocal: boolean;
 }) {
   const colors = getStatusColors(task.status);
   const active = isActiveStatus(task.status);
@@ -159,17 +147,6 @@ function TaskCard({
             <Clock24Regular style={{ fontSize: 12 }} />
             {timeAgo(task.created_at)}
           </span>
-          {task.username && (
-            <span className="flex-row gap-4" style={{ font: "var(--type-caption)", color: "var(--fill-accent-default)" }}>
-              <Person24Regular style={{ fontSize: 12 }} />
-              {task.username}
-            </span>
-          )}
-          {task.queue_position != null && task.queue_position > 0 && (
-            <span style={{ font: "var(--type-caption)", color: "var(--text-secondary)" }}>
-              Positie {task.queue_position} in wachtrij
-            </span>
-          )}
           {active && task.progress != null && (
             <span style={{ font: "var(--type-caption)", color: "var(--text-secondary)", fontVariantNumeric: "tabular-nums" }}>
               {task.progress}%
@@ -182,18 +159,7 @@ function TaskCard({
               <ArrowSync24Regular style={{ fontSize: 14 }} /> Opnieuw verwerken
             </button>
           )}
-          {active && !isLocal && (
-            <button
-              className="btn btn-sm"
-              onClick={() => onCancel(task.task_id)}
-              title="Annuleren"
-              style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-            >
-              <DismissCircle24Regular style={{ fontSize: 14 }} />
-              Annuleren
-            </button>
-          )}
-          {(!active || !isLocal) && <button
+          {!active && <button
             className="btn btn-sm"
             onClick={() => onDelete(task.task_id)}
             title="Verwijderen"
@@ -211,50 +177,13 @@ function TaskCard({
 // --- Page ---
 
 export function TasksPage() {
-  const { activeTasks, isLoading, error, loadActiveTasks, cancelTask, deleteTask, startAutoRefresh, stopAutoRefresh } = useTasksStore();
-  const isLocal = useSettingsStore((s) => s.processing_mode === "local");
   const localTasks = useRecordingStore((s) => s.backgroundTasks);
   const removeLocalTask = useRecordingStore((s) => s.removeBackgroundTask);
   const history = useTaskHistory((s) => s.entries);
   // A finished task with a history entry is shown once, under Geschiedenis.
-  const visibleTasks = [...localTasks, ...(isLocal ? [] : activeTasks.filter(
-    (task) => !localTasks.some((local) => local.task_id === task.task_id),
-  ))].filter((task) => !isFinished(task.status) || !history.some((entry) => entry.id === task.task_id));
+  const visibleTasks = localTasks.filter((task) => !isFinished(task.status) || !history.some((entry) => entry.id === task.task_id));
   const shownIds = new Set(visibleTasks.map((task) => task.task_id));
   const hasHistory = historyEntries(history, shownIds).length > 0;
-
-  const [confirmAction, setConfirmAction] = useState<{
-    type: "cancel" | "delete";
-    taskId: string;
-    title: string;
-  } | null>(null);
-
-  useEffect(() => {
-    startAutoRefresh();
-    return () => stopAutoRefresh();
-  }, [startAutoRefresh, stopAutoRefresh]);
-
-  function handleCancel(taskId: string) {
-    const task = activeTasks.find((t) => t.task_id === taskId);
-    setConfirmAction({
-      type: "cancel",
-      taskId,
-      title: task?.extracted_title || task?.filename || "deze taak",
-    });
-  }
-
-  function handleDelete(taskId: string) {
-    if (localTasks.some((task) => task.task_id === taskId)) {
-      removeLocalTask(taskId);
-      return;
-    }
-    const task = visibleTasks.find((t) => t.task_id === taskId);
-    setConfirmAction({
-      type: "delete",
-      taskId,
-      title: task?.extracted_title || task?.filename || "deze taak",
-    });
-  }
 
   function handleRetry(task: TranscriptTask) {
     if (!task.local_audio_path) return;
@@ -262,59 +191,14 @@ export function TasksPage() {
     void processLocally(task.local_audio_path, task.profile_id || "standaard", task.mode, [], task.duration_seconds ?? 0, task.task_id);
   }
 
-  async function executeConfirmAction() {
-    if (!confirmAction) return;
-    if (confirmAction.type === "cancel") {
-      await cancelTask(confirmAction.taskId);
-    } else {
-      await deleteTask(confirmAction.taskId);
-    }
-    setConfirmAction(null);
-  }
-
   return (
     <div className="page-scroll desktop-page desktop-tasks">
       <header className="page-header tasks-toolbar">
               <h2 className="page-title-sm">Taken</h2>
-            <button
-              className="icon-btn"
-              onClick={() => loadActiveTasks()}
-              title="Vernieuwen"
-              disabled={isLoading}
-            >
-              <ArrowSync24Regular
-                style={{
-                  fontSize: 18,
-                  animation: isLoading ? "spin 1s linear infinite" : undefined,
-                }}
-              />
-            </button>
       </header>
       <div className="page-content">
-        {/* Error banner */}
-        {error && (
-          <div className="error-banner-inline">
-            <ErrorCircle24Regular style={{ fontSize: 14, flexShrink: 0 }} />
-            <span style={{ flex: 1 }}>{error}</span>
-            <button className="btn btn-sm" onClick={() => loadActiveTasks()}>
-              Opnieuw
-            </button>
-          </div>
-        )}
-
         {/* Content */}
-        {!isLocal && isLoading && visibleTasks.length === 0 && !hasHistory ? (
-          <div className="empty-state">
-            <ArrowClockwise24Regular
-              style={{
-                fontSize: 32,
-                color: "var(--text-secondary)",
-                animation: "spin 1s linear infinite",
-              }}
-            />
-            <p className="empty-state-text" style={{ marginTop: 12 }}>Taken laden...</p>
-          </div>
-        ) : visibleTasks.length === 0 && !hasHistory ? (
+        {visibleTasks.length === 0 && !hasHistory ? (
           <div className="empty-state">
             <TaskListLtr24Regular
               style={{ width: 56, height: 56, color: "#9293b7" }}
@@ -333,10 +217,8 @@ export function TasksPage() {
                 <TaskCard
                   key={task.task_id}
                   task={task}
-                  onCancel={handleCancel}
-                  onDelete={handleDelete}
+                  onDelete={removeLocalTask}
                   onRetry={handleRetry}
-                  isLocal={localTasks.some((local) => local.task_id === task.task_id)}
                 />
               ))}
             </div>
@@ -344,22 +226,6 @@ export function TasksPage() {
         )}
         <TaskHistoryList shownIds={shownIds} />
       </div>
-
-      {/* Confirmation dialog */}
-      {confirmAction && (
-        <ConfirmDialog
-          title={confirmAction.type === "cancel" ? "Taak annuleren" : "Taak verwijderen"}
-          message={
-            confirmAction.type === "cancel"
-              ? `Weet je zeker dat je "${confirmAction.title}" wilt annuleren?`
-              : `Weet je zeker dat je "${confirmAction.title}" wilt verwijderen? Dit kan niet ongedaan worden.`
-          }
-          confirmLabel={confirmAction.type === "cancel" ? "Annuleren" : "Verwijderen"}
-          danger={confirmAction.type === "delete"}
-          onConfirm={executeConfirmAction}
-          onCancel={() => setConfirmAction(null)}
-        />
-      )}
     </div>
   );
 }

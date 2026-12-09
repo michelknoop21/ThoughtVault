@@ -117,7 +117,7 @@ describe("generateNotulen", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     drafts.length = 0;
-    useSettingsStore.setState({ processing_mode: "local", notulen_provider: "ollama", ollama_url: "http://localhost:11434", ollama_model: "fixture" });
+    useSettingsStore.setState({ notulen_provider: "ollama", ollama_url: "http://localhost:11434", ollama_model: "fixture" });
     invoke.mockImplementation(async (_command, args) => {
       const messages = JSON.parse(args.request.body).messages;
       const user = messages.at(-1).content;

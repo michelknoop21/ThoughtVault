@@ -1,4 +1,3 @@
-import type { CalendarEvent } from "../types";
 import { LLMService } from "./llm";
 
 export interface CustomerSuggestion { name: string; source: string; quote: string }
@@ -14,13 +13,6 @@ export function customerSources(title: string, notes: string, transcript: string
   // shortcut: bounded helper request; manual choice remains available for evidence outside these excerpts.
   return { title: Array.from(title).slice(0, 1000).join(""), notes: Array.from(notes).slice(0, 16000).join(""),
     transcript: Array.from(transcript).slice(0, 48000).join(""), meeting: Array.from(meeting).slice(0, 4000).join("") };
-}
-
-export function meetingContext(date: string, events: CalendarEvent[]): string {
-  const time = Date.parse(date);
-  const matches = events.filter(e => Date.parse(e.start) <= time && Date.parse(e.end) >= time);
-  // Overlapping appointments are ambiguous; do not guess which meeting belongs to the recording.
-  return matches.length === 1 ? matches[0].title : "";
 }
 
 export function parseCustomerSuggestion(raw: string, sources: Record<string, string>): CustomerSuggestion | null {

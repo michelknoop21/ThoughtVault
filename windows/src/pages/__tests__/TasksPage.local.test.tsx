@@ -2,7 +2,6 @@ import { afterEach, expect, it } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { TasksPage } from "../TasksPage";
-import { useSettingsStore } from "../../stores/settingsStore";
 import { useRecordingStore } from "../../stores/recordingStore";
 import { useTaskHistory } from "../../services/taskHistory";
 import { MemoryRouter } from "react-router-dom";
@@ -10,11 +9,9 @@ import { MemoryRouter } from "react-router-dom";
 afterEach(() => {
   useRecordingStore.setState({ backgroundTasks: [] });
   useTaskHistory.setState({ entries: [], pendingTitles: {} });
-  useSettingsStore.getState().updateSettings({ processing_mode: "cloud" });
 });
 
 it("shows a failed local processing task and its retry action on Taken", async () => {
-  useSettingsStore.getState().updateSettings({ processing_mode: "local" });
   useRecordingStore.getState().addBackgroundTask({
     task_id: "local-test",
     status: "failed",
@@ -42,7 +39,6 @@ it("shows a failed local processing task and its retry action on Taken", async (
 });
 
 it("keeps the history after the task left the active list", async () => {
-  useSettingsStore.getState().updateSettings({ processing_mode: "local" });
   const rec = useRecordingStore.getState();
   rec.addBackgroundTask({ task_id: "local-done", status: "transcribing", progress: 10, mode: "microphone",
     filename: "weekstart.wav", local_audio_path: "C:\\Recordings\\weekstart.wav", created_at: new Date().toISOString() });
@@ -57,8 +53,7 @@ it("keeps the history after the task left the active list", async () => {
   await act(async () => { root.unmount(); });
 });
 
-it("shows an app regeneration task even when cloud mode is selected", async () => {
-  useSettingsStore.getState().updateSettings({ processing_mode: "cloud" });
+it("shows an app regeneration task", async () => {
   useRecordingStore.getState().addBackgroundTask({
     task_id: "regen-old-document", status: "generating", progress: 50,
     mode: "microphone", extracted_title: "Oud document", created_at: new Date().toISOString(),

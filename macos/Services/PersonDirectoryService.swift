@@ -3,7 +3,7 @@
 // com.buildmind.ThoughtVault
 //
 // On-device directory CRUD + seed dedup (D-11). Person data stays local; no network calls.
-// Network IO lives in MicrosoftGraphService; this service only touches the ModelContainer.
+// This service only touches the ModelContainer.
 
 import Foundation
 import SwiftData
@@ -192,9 +192,7 @@ final class PersonDirectoryService {
     /// not in the self-profile emails,
     /// not equal to selfEmail.
     ///
-    /// Caller resolves selfEmail from:
-    ///   MicrosoftGraphService.shared.accountEmail ∪ CalendarService.microsoftAccountEmail ∪ self-profile emails
-    /// (Open Item 3 resolved in plan 02-04).
+    /// Caller resolves selfEmail from the self-profile emails.
     func newSeedCandidates(from attendeeEmails: [String], selfEmail: String?) -> [String] {
         // Build the known-email set from the directory
         let directoryEmails = Set(
@@ -208,7 +206,7 @@ final class PersonDirectoryService {
 
         let knownEmails = directoryEmails.union(selfProfileEmails)
 
-        // Self email from the caller (Graph account email / microsoftAccountEmail)
+        // Self email from the caller
         let selfSet: Set<String> = selfEmail.map { [($0).lowercased()] }.map(Set.init) ?? []
 
         var seen = Set<String>()

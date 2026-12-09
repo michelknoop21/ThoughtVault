@@ -151,7 +151,6 @@ describe("processing status", () => {
 
 describe("live recording", () => {
   it("hides the file being recorded and refuses to transcribe meanwhile", async () => {
-    useSettingsStore.setState({ processing_mode: "local" });
     useRecordingStore.setState({ phase: "recording", filePath: "C:\\rec\\live.wav" });
     const files = (await call("list_recordings", {})).structuredContent.recordings.map((r: { filename: string }) => r.filename);
     expect(files).toEqual(["a.wav"]);

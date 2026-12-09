@@ -18,7 +18,6 @@ import { useRecordingStore } from "../stores/recordingStore";
 import { requireMainRecordingHandler } from "../services/mainRecordingLifetime";
 import { reportFailure } from "../services/crashReporter";
 import { useSettingsStore } from "../stores/settingsStore";
-import { useTranscriptsStore } from "../stores/transcriptsStore";
 import { useProfilesStore } from "../stores/profilesStore";
 import { useAudioLevelsRef, useAudioLevel, useAudioBandsRef } from "../hooks/useAudioLevel";
 import { openWidgetWindow, closeWidgetWindow } from "../hooks/useWidgetWindow";
@@ -32,9 +31,6 @@ import {
   importAudio,
 } from "../services/tauriCommands";
 import { processLocally } from "../services/localPipeline";
-import { uploadAndTrack } from "../services/uploadAndTrack";
-import { api } from "../services/api";
-import { createSSEClient } from "../services/sse";
 import { WaveformVisualizer } from "../components/recording/WaveformVisualizer";
 import { SavedRecordings } from "../components/recording/SavedRecordings";
 import { SeedReviewSheet } from "./SeedReviewSheet";
@@ -42,7 +38,6 @@ import { ParticipantPicker } from "./ParticipantPicker";
 import { usePeopleDirectoryStore } from "../stores/peopleDirectoryStore";
 import { RecordingNotebook } from "../components/recording/RecordingNotebook";
 import { saveQuickNote } from "../services/quickNotes";
-import { useCalendarStore } from "../stores/calendarStore";
 
 import { DocumentText24Regular } from "../components/ui/StudioIcons";
 
@@ -76,27 +71,10 @@ export function RecordingPage() {
   const setFilePath = useRecordingStore((s) => s.setFilePath);
   const setAutoStart = useRecordingStore((s) => s.setAutoStart);
   const startTimer = useRecordingStore((s) => s.startTimer);
-  const addBackgroundTask = useRecordingStore((s) => s.addBackgroundTask);
-  const updateBackgroundTask = useRecordingStore((s) => s.updateBackgroundTask);
-  const removeBackgroundTask = useRecordingStore((s) => s.removeBackgroundTask);
   const setSelectedProfileId = useRecordingStore((s) => s.setSelectedProfileId);
-  const usePremium = useRecordingStore((s) => s.usePremium);
-  const setUsePremium = useRecordingStore((s) => s.setUsePremium);
 
   const settings = useSettingsStore();
-  const { addTranscript } = useTranscriptsStore();
   const profiles = useProfilesStore((s) => s.profiles);
-
-  const isYouTubeEnabled = useRecordingStore((s) => s.isYouTubeEnabled);
-  const youtubeURL = useRecordingStore((s) => s.youtubeURL);
-  const isSubmittingYouTube = useRecordingStore((s) => s.isSubmittingYouTube);
-  const youtubeError = useRecordingStore((s) => s.youtubeError);
-  const setYouTubeEnabled = useRecordingStore((s) => s.setYouTubeEnabled);
-  const setYouTubeURL = useRecordingStore((s) => s.setYouTubeURL);
-  const setSubmittingYouTube = useRecordingStore((s) => s.setSubmittingYouTube);
-  const setYouTubeError = useRecordingStore((s) => s.setYouTubeError);
-  const youtubeProfileId = useRecordingStore((s) => s.youtubeProfileId);
-  const setYouTubeProfileId = useRecordingStore((s) => s.setYouTubeProfileId);
 
   // Profile selection is stored globally so the global recording handler can access it
   const selectedProfileId = useRecordingStore((s) => s.selectedProfileId);
@@ -107,9 +85,7 @@ export function RecordingPage() {
   const identityTitle = useRecordingStore(s => s.recordingTitle);
   const identityMode = useRecordingStore(s => s.recordingTitleMode);
   const identityMeeting = useRecordingStore(s => s.activeMeeting);
-  const calendarEvents = useCalendarStore(s => s.events);
-  const currentMeeting = identityMeeting ?? calendarEvents.find(event => new Date(event.start).getTime() <= Date.now() && new Date(event.end).getTime() > Date.now());
-  const calendarAccountEmail = useCalendarStore((s) => s.accountEmail);
+  const currentMeeting = identityMeeting;
   const newSeedCandidates = usePeopleDirectoryStore((s) => s.newSeedCandidates);
 
   const audioLevelsRef = useAudioLevelsRef();
@@ -132,77 +108,10 @@ export function RecordingPage() {
     // Also when the page is already open: navigating to it then does not remount it.
   }, [autoStart, phase]);
 
-  // Check feature flags on mount
-  useEffect(() => {
-    if (settings.processing_mode === "local") {
-      setYouTubeEnabled(false);
-      return;
-    }
-    api.fetchFeatures()
-      .then((features) => setYouTubeEnabled(features.youtube_transcription ?? false))
-      .catch(() => setYouTubeEnabled(false));
-  }, [settings.processing_mode]);
-
-  // Initialize YouTube profile ID from default when profiles load
-  useEffect(() => {
-    if (profiles.length > 0 && !youtubeProfileId) {
-      setYouTubeProfileId(settings.default_profile_id || profiles[0].id);
-    }
-  }, [profiles]);
-
   // NOTE: recording-stopped and recording-error event listeners are handled globally
   // in useGlobalRecordingHandler (mounted in ProtectedRoutes) so they survive page navigation.
   // This ensures uploads trigger even when the user stops from the floating widget
   // while on a different page.
-
-  async function handleSubmitYouTube() {
-    const url = youtubeURL.trim();
-    if (!url) return;
-
-    const ytPattern = /^https?:\/\/(www\.)?(youtube\.com\/(watch\?v=|shorts\/|live\/)|youtu\.be\/)/;
-    if (!ytPattern.test(url)) {
-      setYouTubeError("Ongeldige YouTube URL");
-      return;
-    }
-
-    setSubmittingYouTube(true);
-    setYouTubeError(null);
-
-    try {
-      const task = await api.transcribeYouTube(url, youtubeProfileId || selectedProfileId);
-
-      // Add as background task and track via SSE
-      addBackgroundTask(task);
-      setYouTubeURL("");
-
-      const sseClient = createSSEClient(api.getStreamUrl(task.task_id));
-      sseClient.connect(
-        (update) => updateBackgroundTask(task.task_id, update),
-        (err) => {
-          console.error("[SSE] YouTube task error:", err);
-          updateBackgroundTask(task.task_id, { status: "failed", error_message: "Verbinding verloren" });
-        },
-        async (status) => {
-          if (status === "failed" || status === "cancelled" || status === "error") return;
-          try {
-            const transcripts = await api.getTranscripts();
-            const result = transcripts.find(item => item.task_id === task.task_id || item.id === task.task_id);
-            if (!result) throw new Error("Het resultaat is nog niet beschikbaar. Vernieuw Opnames.");
-            addTranscript(result);
-            removeBackgroundTask(task.task_id);
-          } catch (err) {
-            updateBackgroundTask(task.task_id, { status: "failed", error_message: err instanceof Error ? err.message : String(err) });
-          }
-        }
-      );
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "YouTube transcriptie mislukt";
-      setYouTubeError(msg);
-      void reportFailure("transcriberen", "YouTube transcriptie mislukt", "youtube_submit_failed");
-    } finally {
-      setSubmittingYouTube(false);
-    }
-  }
 
   async function handleStartRecording(recordingMode = mode) {
     setMode(recordingMode);
@@ -220,13 +129,6 @@ export function RecordingPage() {
       audioLevelsRef.current = [];
       startTimer();
       openWidgetWindow().catch((e) => console.error("[Recording] Widget open failed:", e));
-      // Minimize main window if recording was auto-started from calendar alert
-      if (useRecordingStore.getState().minimizeOnAutoStart) {
-        useRecordingStore.getState().setMinimizeOnAutoStart(false);
-        import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
-          getCurrentWindow().minimize();
-        }).catch((e) => console.error("[Recording] Minimize failed:", e));
-      }
     } catch (err) {
       const uiError = recordingErrorForUI(err);
       console.error("[Recording] Start failed:", err);
@@ -246,11 +148,7 @@ export function RecordingPage() {
       if (!source || typeof source !== "string") return;
       setIsImporting(true);
       const filePath = await importAudio(source);
-      if (settings.processing_mode === "local") {
-        void processLocally(filePath, selectedProfileId || settings.default_profile_id, "microphone");
-      } else {
-        void uploadAndTrack(filePath, selectedProfileId || settings.default_profile_id, "microphone");
-      }
+      void processLocally(filePath, selectedProfileId || settings.default_profile_id, "microphone");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       void reportFailure("transcriberen", "Audio importeren mislukt", "audio_import_failed");
@@ -272,8 +170,8 @@ export function RecordingPage() {
       // Use our snapshot for the directory prompt without clearing its inputs.
 
       if (pendingEmails.length > 0) {
-        // Dedup: filter emails already in directory and the calendar account email (self, D-10)
-        const candidates = newSeedCandidates(pendingEmails, calendarAccountEmail ?? undefined);
+        // Dedup: filter emails already in the directory (D-10)
+        const candidates = newSeedCandidates(pendingEmails);
         if (candidates.length > 0) {
           setSeedCandidates(candidates);
         }
@@ -318,13 +216,13 @@ export function RecordingPage() {
   const pausedDuration = useRecordingStore(s => s.pausedDuration);
   const level = useAudioLevel();
   const [elapsed, setElapsed] = useState(0);
-  const [panel, setPanel] = useState<"note" | "saved" | "youtube" | "people" | null>(null);
+  const [panel, setPanel] = useState<"note" | "saved" | "people" | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (panel && panel !== "people") dialogRef.current?.showModal();
   }, [panel]);
   const isLive = phase === "recording" || phase === "paused";
-  const isBusy = phase === "preparing" || phase === "stopping" || phase === "uploading";
+  const isBusy = phase === "preparing" || phase === "stopping";
   useEffect(() => {
     const tick = () => setElapsed(recordingStartedAt
       ? Math.max(0, Math.floor(((pausedAt ?? Date.now()) - recordingStartedAt - pausedDuration) / 1000)) : 0);
@@ -391,7 +289,7 @@ export function RecordingPage() {
         <label><WaveformIcon /><span><small>Opnameprofiel</small><select aria-label="Opnameprofiel" value={selectedProfileId} onChange={e => setSelectedProfileId(e.target.value)}>
           {profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select></span></label>
-        <div className="studio-transcription"><small>Transcriptie</small><span>{settings.processing_mode === "local" ? settings.whisper_model.startsWith("faster-whisper-") ? "Faster Whisper op deze pc" : settings.whisper_model.startsWith("parakeet-") ? "Parakeet op deze pc" : "Whisper op deze pc" : "ThoughtVault Cloud"}</span>
+        <div className="studio-transcription"><small>Transcriptie</small><span>{settings.whisper_model.startsWith("faster-whisper-") ? "Faster Whisper op deze pc" : settings.whisper_model.startsWith("parakeet-") ? "Parakeet op deze pc" : "Whisper op deze pc"}</span>
           <button className="studio-link" disabled={isLive || isBusy} onClick={() => navigate("/settings")}>Instellen</button></div>
       </div>
     </section>
@@ -424,23 +322,15 @@ export function RecordingPage() {
           <button onClick={() => setPanel("people")}><People24Regular />Deelnemers kiezen</button>
           {phase === "paused" && <button onClick={handleKeepRecording}><DocumentText24Regular />Bewaar zonder verwerken</button>}</>
           : <><button onClick={handleImportAudio} disabled={isImporting || isBusy}><ArrowUpload24Regular />{isImporting ? "Importeren…" : "Audiobestand importeren"}</button>
-            {isYouTubeEnabled && <button onClick={() => setPanel("youtube")} disabled={isBusy}><Play24Regular />YouTube-video</button>}
             <button onClick={() => setPanel("saved")}><DocumentText24Regular />Opgeslagen opnames</button></>}
       </div>
-      {settings.processing_mode === "cloud" && <label className="studio-premium"><input type="checkbox" checked={usePremium} onChange={e => setUsePremium(e.target.checked)} />Premium model</label>}
       <p className="studio-hint">{mode === "combined" ? "Microfoon en systeemgeluid worden opgenomen." : "Alleen je microfoon wordt opgenomen."} Transcriptie gebeurt na afloop.</p>
       </section>
     </aside>
     {panel === "people" && <ParticipantPicker onClose={() => setPanel(null)} />}
-    {panel && panel !== "people" && panel !== "note" && <dialog ref={dialogRef} className="studio-dialog" aria-label={panel === "saved" ? "Opgeslagen opnames" : "YouTube-video"} onCancel={() => setPanel(null)}>
-      <header><h2>{panel === "saved" ? "Opgeslagen opnames" : "YouTube-video"}</h2><button className="btn btn-secondary" onClick={() => setPanel(null)}>Sluiten</button></header>
-      {panel === "saved" && <SavedRecordings initiallyExpanded />}
-      {panel === "youtube" && <form onSubmit={e => { e.preventDefault(); void handleSubmitYouTube(); }}>
-        <label>Video-URL<input className="input" type="url" value={youtubeURL} onChange={e => setYouTubeURL(e.target.value)} required placeholder="https://www.youtube.com/watch?v=…" /></label>
-        <label>Template<select className="select" value={youtubeProfileId} onChange={e => setYouTubeProfileId(e.target.value)}>{profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        {youtubeError && <p role="alert" className="text-error">{youtubeError}</p>}
-        <button className="btn btn-accent" disabled={isSubmittingYouTube}>{isSubmittingYouTube ? "Versturen…" : "Verwerken"}</button>
-      </form>}
+    {panel === "saved" && <dialog ref={dialogRef} className="studio-dialog" aria-label="Opgeslagen opnames" onCancel={() => setPanel(null)}>
+      <header><h2>Opgeslagen opnames</h2><button className="btn btn-secondary" onClick={() => setPanel(null)}>Sluiten</button></header>
+      <SavedRecordings initiallyExpanded />
     </dialog>}
     {seedCandidates.length > 0 && <SeedReviewSheet candidates={seedCandidates} onClose={() => setSeedCandidates([])} />}
   </div>;

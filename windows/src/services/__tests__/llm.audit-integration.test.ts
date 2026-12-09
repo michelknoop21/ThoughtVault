@@ -11,7 +11,7 @@ vi.mock("../../stores/personalCorrectionsStore", () => ({ usePersonalCorrections
 const profile = { id: "standaard", name: "Standaard" };
 const answer = (content: string) => ({ status: 200, body: JSON.stringify({ choices: [{ message: { content } }], content: [{ type: "text", text: content }] }) });
 
-beforeEach(() => { vi.resetAllMocks(); useSettingsStore.setState({ processing_mode: "local", notulen_provider: "ollama", ollama_url: "http://localhost:11434", ollama_model: "fixture" }); });
+beforeEach(() => { vi.resetAllMocks(); useSettingsStore.setState({ notulen_provider: "ollama", ollama_url: "http://localhost:11434", ollama_model: "fixture" }); });
 
 it.each(["ollama", "lm-studio", "openai", "anthropic"] as const)("audits correct conditional and negative paraphrases through %s without literal-only rejection", async provider => {
   useSettingsStore.setState({ notulen_provider: provider });

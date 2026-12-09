@@ -299,7 +299,7 @@ struct BrandBar: View {
 }
 
 /// "Developed by Yinga" footer for consistent branding across the app.
-/// On macOS shown in all views; on iOS only on LoginView.
+/// Shown on onboarding, settings and notule exports.
 struct BrandFooter: View {
     var body: some View {
         HStack(spacing: TS.Spacing.xs) {

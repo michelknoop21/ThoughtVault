@@ -60,13 +60,6 @@
     "shell": {
       "open": true
     },
-    "deep-link": {
-      "desktop": {
-        "schemes": [
-          "transcript-studio"
-        ]
-      }
-    },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRGNDlGMUEwQjQxQ0YyNkEKUldScThoeTBvUEZKVDh4TDMzeUV1VEU0amh5MFVJV3pnalU2QlEwY3pSd0cxRElzcXlGWDJoUGUK",
       "endpoints": [

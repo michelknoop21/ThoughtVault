@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   MicRecord24Regular,
-  Calendar24Regular,
   Checkmark24Regular,
   Person24Regular,
   ArrowRight24Regular,
@@ -10,16 +9,15 @@ import {
 } from "../ui/StudioIcons";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { usePersonProfileStore } from "../../stores/personProfileStore";
-import { MicrosoftGraphService } from "../../services/microsoftGraph";
 import { BrandBar } from "../brand/BrandBar";
 import { BrandFooter } from "../brand/BrandFooter";
 import appLogo from "../../assets/app-logo.png";
 import { NotulenStep } from "./NotulenStep";
 
-type Step = 0 | 1 | 2 | 3 | 4 | 5;
+type Step = 0 | 1 | 2 | 3 | 4;
 
-const STEPS = ["Welkom", "Microfoon", "Agenda", "Notulen", "Profiel", "Klaar"];
-const NOTULEN_STEP = 3;
+const STEPS = ["Welkom", "Microfoon", "Notulen", "Profiel", "Klaar"];
+const NOTULEN_STEP = 2;
 
 export function OnboardingWizard() {
   const [step, setStep] = useState<Step>(0);
@@ -33,7 +31,7 @@ export function OnboardingWizard() {
   const settings = useSettingsStore();
   const navigate = useNavigate();
 
-  // Step 4 (Profiel) local state
+  // Step 3 (Profiel) local state
   const [profileName, setProfileName] = useState("");
   const [profileRole, setProfileRole] = useState("");
   const [profileOrganization, setProfileOrganization] = useState("");
@@ -42,7 +40,7 @@ export function OnboardingWizard() {
   const [profileExpertiseTags, setProfileExpertiseTags] = useState("");
 
   function handleNext() {
-    if (step < 5) setStep((s) => (s + 1) as Step);
+    if (step < 4) setStep((s) => (s + 1) as Step);
   }
 
   function handleBack() {
@@ -77,15 +75,6 @@ export function OnboardingWizard() {
     settings.setHasCompletedOnboarding(true);
     // Land on the recording screen so the first action is one tap away.
     navigate("/recording");
-  }
-
-  async function handleConnectCalendar() {
-    try {
-      await MicrosoftGraphService.initiateAuth();
-      handleNext();
-    } catch {
-      handleNext(); // Skip on error
-    }
   }
 
   return (
@@ -124,27 +113,9 @@ export function OnboardingWizard() {
                 </StepContent>
               )}
 
-              {step === 2 && (
-                <StepContent
-                  icon={<StepIcon icon={<Calendar24Regular style={{ fontSize: 28 }} />} />}
-                  title="Agenda verbinden"
-                  description={
-                    settings.ms365_client_id
-                      ? "Verbind je Microsoft 365 agenda om aankomende vergaderingen te zien. Dit is optioneel."
-                      : "Agenda-koppeling is nog niet geconfigureerd door de beheerder. Je kunt dit later instellen via Instellingen."
-                  }
-                >
-                  {settings.ms365_client_id && (
-                    <button onClick={handleConnectCalendar} className="btn btn-secondary">
-                      Verbinden met Microsoft 365
-                    </button>
-                  )}
-                </StepContent>
-              )}
-
               {step === NOTULEN_STEP && <NotulenStep onBack={handleBack} onDone={handleNext} />}
 
-              {step === 4 && (
+              {step === 3 && (
                 <StepContent
                   icon={<StepIcon icon={<Person24Regular style={{ fontSize: 28 }} />} />}
                   title="Vertel iets over jezelf"
@@ -191,7 +162,7 @@ export function OnboardingWizard() {
                 </StepContent>
               )}
 
-              {step === 5 && (
+              {step === 4 && (
                 <StepContent
                   icon={<StepIcon icon={<Checkmark24Regular />} />}
                   title="Je bent klaar!"
@@ -213,12 +184,12 @@ export function OnboardingWizard() {
               ) : null}
               <span className="onb-spacer" />
 
-              {step < 5 ? (
+              {step < 4 ? (
                 <button
                   onClick={handleNext}
                   className="btn btn-accent"
                 >
-                  {step === 2 && settings.ms365_client_id ? "Overslaan" : "Volgende"}
+                  Volgende
                   <ArrowRight24Regular style={{ fontSize: 16 }} />
                 </button>
               ) : (

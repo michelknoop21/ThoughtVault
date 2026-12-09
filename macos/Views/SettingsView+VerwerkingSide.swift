@@ -182,20 +182,15 @@ extension SettingsView {
                 StudioIconTile(systemName: "shield", size: 40, tint: HomeColor.warning)
                 Text("Privacy & gegevens").font(.system(size: 17, weight: .semibold)).foregroundStyle(HomeColor.text)
             }
-            if isLocalProcessing {
-                if localTranscriber == LocalTranscriberEngine.cloudAPI.rawValue {
-                    privacyRow(icon: "cloud", tint: HomeColor.lavender, title: "Transcriptie (cloud-API)",
-                               text: "Audio gaat naar \(cloudSTTProviderName) voor transcriptie.")
-                } else {
-                    privacyRow(icon: "mic", tint: HomeColor.ready, title: "Transcriptie (lokaal)",
-                               text: "Audio en transcript blijven op deze Mac.")
-                }
-                privacyRow(icon: notuleLeavesDevice ? "cloud" : "doc.text", tint: notuleLeavesDevice ? HomeColor.lavender : HomeColor.ready,
-                           title: "Notulen (\(activeLocalProvider.studioName))", text: notulePrivacyText)
+            if localTranscriber == LocalTranscriberEngine.cloudAPI.rawValue {
+                privacyRow(icon: "cloud", tint: HomeColor.lavender, title: "Transcriptie (cloud-API)",
+                           text: "Audio gaat naar \(cloudSTTProviderName) voor transcriptie.")
             } else {
-                privacyRow(icon: "cloud", tint: HomeColor.lavender, title: "Transcriptie en notulen (server)",
-                           text: "De audio wordt naar de ThoughtVault-server geüpload.")
+                privacyRow(icon: "mic", tint: HomeColor.ready, title: "Transcriptie (lokaal)",
+                           text: "Audio en transcript blijven op deze Mac.")
             }
+            privacyRow(icon: notuleLeavesDevice ? "cloud" : "doc.text", tint: notuleLeavesDevice ? HomeColor.lavender : HomeColor.ready,
+                       title: "Notulen (\(activeLocalProvider.studioName))", text: notulePrivacyText)
         }
         .studioCard(fill: HomeColor.side, border: HomeColor.sideBorder)
     }

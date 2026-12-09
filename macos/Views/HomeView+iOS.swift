@@ -14,7 +14,7 @@ extension HomeView {
     var iosBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                IOSBrandBar(initials: authVM.currentUser?.initials ?? "", onAccount: onOpenSettings,
+                IOSBrandBar(initials: initials, onAccount: onOpenSettings,
                             onInbox: { showingTickets = true }, unread: support.unreadCount)
                     .padding(.top, -10)
                 iosHeader

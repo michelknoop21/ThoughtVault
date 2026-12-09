@@ -1,114 +1,83 @@
-# ThoughtVault Windows — Architecture
+# ThoughtVault Windows: Architecture
 
-_Last updated: 2026-03-04_
+_Last updated: 2026-11-24_
 
-## System Architecture
+The app runs without a ThoughtVault server or account. Recording, transcription, note generation and storage happen on the PC. Network calls only go to services the user sets up (an AI provider, a cloud speech-to-text endpoint, Prospect Flow, Obsidian) plus the support relay and the update feed.
 
-Three-layer architecture: React UI in WebView2 communicating via Tauri IPC bridge to Rust backend for native Windows APIs.
+## Layers
 
 ```
 +-----------------------------+
-|     React 19 Frontend       |  WebView2 (Chromium)
+|     React 19 Frontend       |  WebView2
 |  TypeScript · Tailwind CSS  |
-|  Zustand · Fluent UI icons  |
+|  Zustand                    |
 +-----------+-----------------+
             | Tauri IPC
 +-----------+-----------------+
-|     Rust Backend (Tauri 2)  |  Native process
-|  cpal · keyring · reqwest   |
+|     Rust Backend (Tauri 2)  |
+|  cpal · whisper-rs · keyring|
+|  reqwest                    |
 +-----------------------------+
 ```
 
-## Frontend Stack
-
-| Technology | Purpose |
-|-----------|---------|
-| React 19 | UI framework |
-| TypeScript | Type safety |
-| Vite | Build tool |
-| Tailwind CSS | Styling |
-| Zustand | State management |
-| Fluent UI icons | Windows-native icon set |
-
-### Directory Structure
+## Frontend
 
 ```
 src/
-  components/
-    calendar/       CallAlertOverlay
-    layout/         AppShell, Sidebar, TitleBar
-    onboarding/     OnboardingWizard
-    recording/      RecordingWidget, WaveformVisualizer
-  hooks/            useAudioLevel, useOAuthCallback, useWidgetWindow
-  pages/            Home, Login, Recording, Transcripts, Settings, Admin
-  services/         api, llm, microsoftGraph, offlineQueue, sse, tauriCommands
-  stores/           auth, calendar, profiles, recording, settings, transcripts
-  styles/           globals.css, widget.css
-  types.ts          Shared TypeScript interfaces
+  components/   layout, onboarding, recording, settings, support, tasks, transcripts
+  hooks/        useAudioLevel, useGlobalRecordingHandler, useSupportLifecycle, useUpdateCheck, useWidgetWindow
+  pages/        Home, Recording, Transcripts, Tasks, Profiles, People, Settings
+  services/     localPipeline, llm, taskHistory, obsidian, prospectFlow, supportRelay, tauriCommands, ...
+  stores/       localTranscripts, profiles, recording, settings, support, peopleDirectory, ...
+  types.ts      shared types and default settings
 ```
 
-### State Management (Zustand)
+| Store | Holds |
+|-------|-------|
+| localTranscriptsStore | Notes and library folders, in a Tauri plugin-store file |
+| profilesStore | Note profiles (built-in and the user's own) |
+| recordingStore | Recording phase, audio level, timer, background tasks |
+| settingsStore | Engine, model and provider choices, onboarding flag (persisted, version 4) |
+| supportStore | Name and email for feedback, automatic error reports |
 
-| Store | Responsibility |
-|-------|---------------|
-| authStore | JWT token, user object, login/logout |
-| calendarStore | Microsoft 365 events, upcoming meetings |
-| profilesStore | Note-taking profiles and templates |
-| recordingStore | Recording state, audio levels, segments |
-| settingsStore | Server URL, LLM config, onboarding flag |
-| transcriptsStore | Transcript list, search, filters |
+Version 4 of `settingsStore` removed the server settings. Its migration turns a stored `"cloud"` provider into `"openrouter"`, drops `processing_mode`, `server_url` and `ms365_*`, and deletes the old login and the Microsoft 365 tokens from the credential store and localStorage.
 
-## Rust Backend (Tauri 2)
+## Processing
 
-### Command Modules
+```
+WASAPI capture (cpal) → 16 kHz mono WAV in AppData/Recordings
+    ↓
+localPipeline, transcription engine:
+    whisper    on the PC: whisper.cpp models, faster-whisper-small or an NVIDIA model
+    cloud_api  an OpenAI-compatible speech-to-text endpoint with the user's key
+    ↓
+llm.ts, note generation: ollama, lm-studio, openai, anthropic or openrouter
+    ↓
+note in localTranscriptsStore, steps in taskHistory
+```
+
+Task statuses: `pending`, `queued`, `converting`, `transcribing`, `generating`, `paused`, ending in `completed`, `failed`, `cancelled` or `error`. A history entry that was still running when the app closed shows as "Onderbroken".
+
+## Rust commands
 
 | Module | Commands |
 |--------|---------|
-| `audio` | WASAPI recording, level metering (macOS stubs for dev) |
-| `auth` | Keyring credential storage with legacy migration |
-| `filesystem` | AppData paths, file management, 7-day cleanup |
-| `http` | HTTP proxy for API calls, file upload with progress |
-| `system` | Process detection, system info utilities |
+| `audio` | Recording and level metering |
+| `auth` | Keys in the Windows credential manager (keyring) |
+| `filesystem` | AppData paths, file handling, cleanup of old recordings |
+| `http` | `proxy_request` for AI providers, support relay and Prospect Flow; Obsidian helpers |
+| `system` | Process detection and system information |
 
-OAuth PKCE flow handled in `lib.rs` with deep-link callback via Tauri event system.
+Plugins: shell, updater, store, single-instance, fs and dialog. The deep-link and notification plugins left together with the Microsoft 365 login.
 
-### Audio Pipeline
+## Data
 
-```
-WASAPI capture → 16kHz mono 16-bit PCM
-    ↓
-60 Hz level metering → frontend waveform
-    ↓
-WAV file → AppData/Recordings/
-    ↓
-Upload (XHR) or OfflineQueue
-    ↓
-SSE progress tracking → status updates
-    ↓
-Optional: local LLM generation (Ollama/LM Studio)
-```
+| What | Where |
+|------|-------|
+| Notes and library | Tauri plugin-store file |
+| Settings | localStorage (`settings-store`) |
+| API keys | Windows credential manager |
+| Recordings | `AppData/Recordings/` |
+| Logs | `AppData/logs/` |
 
-## External Integrations
-
-| Service | Purpose |
-|---------|---------|
-| ThoughtVault API (`n8n.prezent.nl`) | Upload, transcription, note generation |
-| Microsoft Graph | Calendar access, OAuth PKCE for M365 |
-| Ollama / LM Studio | Local LLM generation (configurable) |
-
-## Data Persistence
-
-| Layer | Storage |
-|-------|---------|
-| Auth & settings | localStorage |
-| Offline upload queue | Tauri plugin-store |
-| Credentials | OS keychain (keyring crate) |
-| Audio recordings | `AppData/Recordings/` (7-day cleanup) |
-
-## Configuration
-
-Zero environment variables. All configuration handled via Settings UI:
-- Server URL
-- LLM provider and endpoint
-- Microsoft 365 OAuth credentials
-- Audio input device
+The bundle identifier stays `nl.prezent.transcript-studio`, so existing installs keep their data folders.

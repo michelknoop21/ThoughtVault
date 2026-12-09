@@ -60,7 +60,6 @@ enum DateParsing {
 
 enum TaskStatus: String, Codable, Sendable {
     case pending
-    case uploading
     case downloading
     case converting
     case transcribing
@@ -70,6 +69,11 @@ enum TaskStatus: String, Codable, Sendable {
     case generatingLocal = "generating_local"
     case completed
     case error
+
+    /// Task history can still hold "uploading" from the removed server upload; that task can never finish.
+    init(from decoder: Decoder) throws {
+        self = TaskStatus(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .error
+    }
 
     /// True for all active/in-progress states, false only for terminal states.
     var isActive: Bool {
@@ -83,7 +87,6 @@ enum TaskStatus: String, Codable, Sendable {
     var progress: Double {
         switch self {
         case .pending:           return 0.0
-        case .uploading:         return 0.15
         case .downloading:       return 0.10
         case .converting:        return 0.25
         case .transcribing:      return 0.45
@@ -100,7 +103,6 @@ enum TaskStatus: String, Codable, Sendable {
     var displayName: String {
         switch self {
         case .pending:           return "Wachten"
-        case .uploading:         return "Uploaden"
         case .downloading:       return "Downloaden..."
         case .converting:        return "Converteren"
         case .transcribing:      return "Transcriberen"
@@ -111,30 +113,6 @@ enum TaskStatus: String, Codable, Sendable {
         case .completed:         return "Voltooid"
         case .error:             return "Fout"
         }
-    }
-}
-
-// MARK: - ProcessingMode
-
-/// Where transcription + notule generation happens. `local` runs fully on-device
-/// (no backend server required); `cloud` uses the FastAPI backend + n8n.
-enum ProcessingMode: String, Codable, Sendable, CaseIterable, Identifiable {
-    case local
-    case cloud
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .local: return "Lokaal (geen server)"
-        case .cloud: return "Cloud (server)"
-        }
-    }
-
-    /// App-wide source of truth for local mode, readable from any layer
-    /// (views, view models, APIService) via the shared `processingMode` default.
-    static var isLocalMode: Bool {
-        (ProcessingMode(rawValue: UserDefaults.standard.string(forKey: "processingMode") ?? local.rawValue) ?? .local) == .local
     }
 }
 
@@ -170,7 +148,6 @@ struct CloudAIConfiguration: Codable, Identifiable, Equatable {
 // MARK: - NotulenProvider
 
 enum NotulenProvider: String, Codable, Sendable, CaseIterable, Identifiable {
-    case cloud          // generated on the ThoughtVault server
     case ollama         // Local Ollama instance
     case lmStudio       // Local LM Studio instance
     case appleIntelligence  // Apple Intelligence (macOS 26+ / iOS 26+)
@@ -185,7 +162,6 @@ enum NotulenProvider: String, Codable, Sendable, CaseIterable, Identifiable {
     /// Dutch display name.
     var displayName: String {
         switch self {
-        case .cloud:             return "Cloud (ThoughtVault-server)"
         case .ollama:            return "Ollama (lokaal)"
         case .lmStudio:          return "LM Studio (lokaal)"
         case .appleIntelligence: return "Apple Intelligence"
@@ -228,7 +204,7 @@ enum NotulenProvider: String, Codable, Sendable, CaseIterable, Identifiable {
         case .openAI, .anthropic, .ollamaCloud, .openAICompatible, .openRouter: hosted = true
         case .ollama: hosted = isHostedURL(UserDefaults.standard.string(forKey: "ollamaURL") ?? "")
         case .lmStudio: hosted = isHostedURL(UserDefaults.standard.string(forKey: "lmStudioURL") ?? "")
-        case .cloud, .appleIntelligence: hosted = false
+        case .appleIntelligence: hosted = false
         }
         return hosted ? NotuleAudit.hostedAuditConcurrency : NotuleAudit.auditConcurrency
     }
@@ -325,7 +301,6 @@ enum RecordingState: Equatable, Sendable {
     case recording
     case paused
     case stopping
-    case uploading
     case error(String)
 
     /// True only for actively recording or paused states.
@@ -440,14 +415,6 @@ struct Profile: Identifiable, Codable, Hashable, Sendable {
             return name.replacingOccurrences(of: "&lt;", with: "<")
                 .replacingOccurrences(of: "&gt;", with: ">")
                 .replacingOccurrences(of: "&amp;", with: "&")
-        }
-    }
-
-    static func currentChoices(_ remote: [Profile]) -> [Profile] {
-        let legacyIds: Set<String> = ["zakelijk", "informeel", "technisch", "handleiding", "blog_samenvatting", "notitie"]
-        let currentIds = Set(defaults.map(\.id))
-        return defaults + remote.filter {
-            $0.isDefault != true && !legacyIds.contains($0.id) && !currentIds.contains($0.id) && $0.id != "prospectflow_offerte"
         }
     }
 
@@ -737,215 +704,6 @@ struct Transcript: Identifiable, Codable, Hashable, Sendable {
         self.profileName = profileName
         self.mergeSourcesJSON = mergeSourcesJSON
         self.documentBrandingJSON = documentBrandingJSON
-    }
-}
-
-// MARK: - TranscriptsResponse
-
-struct TranscriptsResponse: Codable, Sendable {
-    var items: [Transcript]
-}
-
-// MARK: - Authentication models
-
-struct LoginRequest: Codable, Sendable {
-    let email: String
-    let password: String
-}
-
-struct LoginResponse: Codable, Sendable {
-    let token: String?
-    let requiresTwoFactor: Bool?
-    let tempToken: String?
-
-    enum CodingKeys: String, CodingKey {
-        case token
-        case requiresTwoFactor = "requires_two_factor"
-        case tempToken = "temp_token"
-    }
-}
-
-struct TwoFactorRequest: Codable, Sendable {
-    let tempToken: String
-    let code: String
-
-    enum CodingKeys: String, CodingKey {
-        case tempToken = "temp_token"
-        case code
-    }
-}
-
-struct TwoFAStatus: Codable, Sendable {
-    let enabled: Bool
-    let backupCodesRemaining: Int?
-
-    enum CodingKeys: String, CodingKey {
-        case enabled
-        case backupCodesRemaining = "backup_codes_remaining"
-    }
-}
-
-struct TwoFASetupResponse: Codable, Sendable {
-    let qrCode: String
-    let secret: String
-
-    enum CodingKeys: String, CodingKey {
-        case qrCode = "qr_code"
-        case secret
-    }
-}
-
-struct TwoFAVerifyResponse: Codable, Sendable {
-    let backupCodes: [String]
-
-    enum CodingKeys: String, CodingKey {
-        case backupCodes = "backup_codes"
-    }
-}
-
-// MARK: - QueuedItem
-
-enum QueuedItem: Codable, Sendable {
-    case audio(url: URL, retryCount: Int = 0, id: String = UUID().uuidString)
-    case text(transcription: String, profileId: String, retryCount: Int = 0, id: String = UUID().uuidString)
-
-    /// Shared retry limit — aligned with Windows MAX_RETRIES = 5.
-    static let maxRetries = 5
-
-    var retryCount: Int {
-        switch self {
-        case .audio(_, let count, _): return count
-        case .text(_, _, let count, _): return count
-        }
-    }
-
-    /// Stable identity that survives encode/decode round-trips and retries.
-    var id: String {
-        switch self {
-        case .audio(_, _, let id): return id
-        case .text(_, _, _, let id): return id
-        }
-    }
-
-    // MARK: Codable
-
-    private enum ItemType: String, Codable {
-        case audio, text
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case type, url, transcription, profileId, retryCount, id
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let type = try container.decode(ItemType.self, forKey: .type)
-        let retryCount = (try? container.decodeIfPresent(Int.self, forKey: .retryCount)) ?? 0
-        // Legacy items without an id gain a stable id from this load onwards
-        let id = (try? container.decodeIfPresent(String.self, forKey: .id)) ?? UUID().uuidString
-        switch type {
-        case .audio:
-            let url = try container.decode(URL.self, forKey: .url)
-            self = .audio(url: url, retryCount: retryCount, id: id)
-        case .text:
-            let transcription = try container.decode(String.self, forKey: .transcription)
-            let profileId = try container.decode(String.self, forKey: .profileId)
-            self = .text(transcription: transcription, profileId: profileId, retryCount: retryCount, id: id)
-        }
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(retryCount, forKey: .retryCount)
-        try container.encode(id, forKey: .id)
-        switch self {
-        case .audio(let url, _, _):
-            try container.encode(ItemType.audio, forKey: .type)
-            try container.encode(url, forKey: .url)
-        case .text(let transcription, let profileId, _, _):
-            try container.encode(ItemType.text, forKey: .type)
-            try container.encode(transcription, forKey: .transcription)
-            try container.encode(profileId, forKey: .profileId)
-        }
-    }
-
-    /// Returns a copy of this item with retryCount incremented by one.
-    /// Preserves the item's id so it keeps the same identity after a retry.
-    func incrementingRetryCount() -> QueuedItem {
-        switch self {
-        case .audio(let url, let count, let id):
-            return .audio(url: url, retryCount: count + 1, id: id)
-        case .text(let transcription, let profileId, let count, let id):
-            return .text(transcription: transcription, profileId: profileId, retryCount: count + 1, id: id)
-        }
-    }
-}
-
-// MARK: - SSEEvent
-
-struct SSEEvent: Sendable {
-    let event: String
-    let data: String
-}
-
-// MARK: - UploadFailureReason
-
-enum UploadFailureReason: Sendable {
-    case authExpired
-    case serverError(Int)   // HTTP status code
-    case fileTooLarge
-    case validationError(String)
-    case networkError
-    case unknown
-
-    /// Whether the user can meaningfully retry this failure.
-    var isRetryable: Bool {
-        switch self {
-        case .fileTooLarge, .validationError: return false
-        default: return true
-        }
-    }
-
-    /// Dutch title for UI display.
-    var title: String {
-        switch self {
-        case .authExpired:        return "Sessie verlopen"
-        case .serverError:        return "Serverfout"
-        case .fileTooLarge:       return "Bestand te groot"
-        case .validationError:    return "Validatiefout"
-        case .networkError:       return "Netwerkfout"
-        case .unknown:            return "Onbekende fout"
-        }
-    }
-
-    /// Dutch description for UI display.
-    var description: String {
-        switch self {
-        case .authExpired:
-            return "Je sessie is verlopen. Log opnieuw in om te uploaden."
-        case .serverError(let code):
-            return "De server heeft een fout gemeld (HTTP \(code)). Controleer je internetverbinding en probeer het over een paar minuten opnieuw."
-        case .fileTooLarge:
-            return "Het audiobestand is te groot (maximaal 500 MB). Maak kortere opnames."
-        case .validationError(let message):
-            return message
-        case .networkError:
-            return "Kan geen verbinding maken met de server. Controleer je internetverbinding. De opname is opgeslagen en wordt automatisch opnieuw geprobeerd."
-        case .unknown:
-            return "Er is een onverwachte fout opgetreden. Controleer je internetverbinding en probeer het opnieuw. Als het probleem aanhoudt, herstart de app."
-        }
-    }
-
-    /// SF Symbol name for UI display.
-    var iconName: String {
-        switch self {
-        case .authExpired:     return "lock.fill"
-        case .serverError:     return "exclamationmark.triangle.fill"
-        case .fileTooLarge:    return "doc.fill.badge.plus"
-        case .validationError: return "xmark.circle.fill"
-        case .networkError:    return "wifi.exclamationmark"
-        case .unknown:         return "questionmark.circle.fill"
-        }
     }
 }
 

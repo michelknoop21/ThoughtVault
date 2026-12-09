@@ -139,19 +139,9 @@ extension HomeView {
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(HomeColor.fieldBorder, lineWidth: 1))
     }
 
-    private var initials: String {
-        let parts = (authVM.currentUser?.name ?? "").split(separator: " ")
-        let letters = parts.prefix(2).compactMap(\.first).map(String.init).joined()
-        return letters.isEmpty ? String(firstName.prefix(1)) : letters
-    }
-
     private var accountMenu: some View {
         Menu {
             Button("Instellingen") { onOpenSettings?() }
-            if authVM.isAuthenticated {
-                Divider()
-                Button("Uitloggen", role: .destructive) { authVM.logout() }
-            }
         } label: {
             HStack(spacing: 12) {
                 Group {

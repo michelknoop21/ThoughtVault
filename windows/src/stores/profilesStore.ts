@@ -18,13 +18,9 @@ interface ProfilesState {
   setProspectFlowEnabled: (enabled: boolean) => void;
   profiles: Profile[];
   localProfiles: Profile[];
-  setProfiles: (profiles: Profile[]) => void;
   showLocalProfiles: () => void;
   saveLocalProfile: (profile: Profile) => void;
   deleteLocalProfile: (id: string) => void;
-  addProfile: (profile: Profile) => void;
-  updateProfile: (id: string, updates: Partial<Profile>) => void;
-  deleteProfile: (id: string) => void;
   getProfile: (id: string) => Profile | undefined;
 }
 
@@ -35,7 +31,6 @@ export const useProfilesStore = create<ProfilesState>()(
       setProspectFlowEnabled: (enabled) => set(state => ({ prospectFlowEnabled: enabled, profiles: currentProfileChoices(state.profiles, enabled) })),
       profiles: currentProfileChoices([]),
       localProfiles: [],
-      setProfiles: (profiles) => set(state => ({ profiles: currentProfileChoices(profiles, state.prospectFlowEnabled) })),
       showLocalProfiles: () => set((state) => ({ profiles: currentProfileChoices(state.localProfiles, state.prospectFlowEnabled) })),
       saveLocalProfile: (profile) => set((state) => {
         const localProfiles = [...state.localProfiles.filter((p) => p.id !== profile.id), profile];
@@ -45,18 +40,6 @@ export const useProfilesStore = create<ProfilesState>()(
         const localProfiles = state.localProfiles.filter((p) => p.id !== id);
         return { localProfiles, profiles: currentProfileChoices(localProfiles, get().prospectFlowEnabled) };
       }),
-      addProfile: (profile) =>
-        set((state) => ({ profiles: [...state.profiles, profile] })),
-      updateProfile: (id, updates) =>
-        set((state) => ({
-          profiles: state.profiles.map((p) =>
-            p.id === id ? { ...p, ...updates } : p
-          ),
-        })),
-      deleteProfile: (id) =>
-        set((state) => ({
-          profiles: state.profiles.filter((p) => p.id !== id),
-        })),
       getProfile: (id) => get().profiles.find((p) => p.id === id),
     }),
     {

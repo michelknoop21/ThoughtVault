@@ -195,22 +195,20 @@ extension OnboardingView {
                     }
                 }
             }
-            if ProcessingMode.isLocalMode {
-                HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: "lock")
-                        .font(.system(size: 20))
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: "lock")
+                    .font(.system(size: 20))
+                    .foregroundStyle(IOSColor.text2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Alles blijft lokaal op dit apparaat")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(IOSColor.text)
+                    Text("Je audio wordt niet ge\u{00FC}pload naar de cloud.")
+                        .font(.system(size: 12.5))
                         .foregroundStyle(IOSColor.text2)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Alles blijft lokaal op dit apparaat")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(IOSColor.text)
-                        Text("Je audio wordt niet ge\u{00FC}pload naar de cloud.")
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(IOSColor.text2)
-                    }
                 }
-                .accessibilityElement(children: .combine)
             }
+            .accessibilityElement(children: .combine)
         }
         .padding(18)
         .iosCard(raised: true)

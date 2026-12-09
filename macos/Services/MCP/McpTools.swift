@@ -352,9 +352,6 @@ struct McpTools {
             throw McpToolError.message("Opname niet gevonden. Gebruik een filename uit list_recordings.")
         }
         let vm = try viewModel()
-        guard ProcessingMode.isLocalMode else {
-            throw McpToolError.message("Transcriberen via de AI-koppeling werkt alleen met lokale verwerking.")
-        }
         // processLocally resets the recording screen, which would orphan a running recording.
         guard vm.recordingState != .recording, vm.recordingState != .paused else {
             throw McpToolError.message("Er loopt een opname. Probeer het na het stoppen opnieuw.")

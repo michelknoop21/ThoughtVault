@@ -57,7 +57,7 @@ struct RecordingWidgetView: View {
                 .frame(minWidth: 52, alignment: .trailing)
 
             // Divider before controls
-            if isRecording || isPaused || recordingVM.recordingState == .uploading {
+            if isRecording || isPaused {
                 dividerBar
             }
 
@@ -145,11 +145,6 @@ struct RecordingWidgetView: View {
             Image(systemName: "pause.fill")
                 .font(.system(size: 9, weight: .bold))
                 .foregroundStyle(Color.statusWarning)
-        case .uploading:
-            ProgressView()
-                .tint(Color.neonBlue)
-                .controlSize(.mini)
-                .frame(width: 12, height: 12)
         case .stopping, .preparing:
             ProgressView()
                 .tint(Color.labelSecondary)
@@ -166,7 +161,6 @@ struct RecordingWidgetView: View {
         switch recordingVM.recordingState {
         case .recording: return Color.brandLink
         case .paused: return Color.statusWarning
-        case .uploading: return Color.neonBlue
         default: return Color.labelSecondary
         }
     }
@@ -175,7 +169,6 @@ struct RecordingWidgetView: View {
         switch recordingVM.recordingState {
         case .recording: return Color.brandPrimary.opacity(0.12)
         case .paused: return Color.statusWarning.opacity(0.12)
-        case .uploading: return Color.neonBlue.opacity(0.12)
         default: return Color.labelSecondary.opacity(0.08)
         }
     }
@@ -187,7 +180,6 @@ struct RecordingWidgetView: View {
         case .recording:  return "Rec"
         case .paused:     return "Pauze"
         case .stopping:   return "Stop..."
-        case .uploading:  return "Bezig..."
         case .error(let msg): return String(msg.prefix(12))
         }
     }
@@ -228,9 +220,6 @@ struct RecordingWidgetView: View {
                 }
                 stopButton
             }
-
-        case .uploading:
-            uploadIndicator
 
         default:
             EmptyView()
@@ -276,23 +265,6 @@ struct RecordingWidgetView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Stop opname en verwerk")
-    }
-
-    private var uploadIndicator: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "arrow.up")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color.neonBlue)
-
-            widgetIconButton(
-                icon: "xmark",
-                color: Color.labelSecondary,
-                accessibilityLabel: "Transcriptie annuleren"
-            ) {
-                recordingVM.cancelUpload()
-            }
-        }
-        .padding(.horizontal, 4)
     }
 
     // MARK: - Duration Formatting

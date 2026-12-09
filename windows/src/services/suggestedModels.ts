@@ -32,11 +32,11 @@ export const KNOWN_PRICES: Record<string, ModelPrice> = {
 };
 
 /** Provider as the model choice sees it: the hosted flat-rate endpoint counts as its own provider. */
-export type ModelProvider = Exclude<NotulenProvider, "cloud"> | "ollama-cloud";
+export type ModelProvider = NotulenProvider | "ollama-cloud";
 
 export function modelProvider(settings: Pick<AppSettings, "notulen_provider" | "ollama_url">): ModelProvider {
   if (settings.notulen_provider === "ollama" && isOllamaCloudURL(settings.ollama_url)) return "ollama-cloud";
-  return settings.notulen_provider === "cloud" ? "ollama" : settings.notulen_provider;
+  return settings.notulen_provider;
 }
 
 const SUGGESTED: Partial<Record<ModelProvider, string[]>> = {

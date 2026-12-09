@@ -47,7 +47,6 @@ afterEach(async () => {
 
 it("maps stored providers to the tiles", () => {
   expect(choiceFor("openrouter")).toBe("openrouter");
-  expect(choiceFor("cloud")).toBe("openrouter");
   expect(choiceFor("lm-studio")).toBe("local");
   expect(choiceFor("anthropic")).toBe("other");
 });

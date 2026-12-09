@@ -10,7 +10,7 @@ export { initCrashReporter } from "./localCrashReporter";
 export function stageForStatus(status: TaskStatus): ReportStage | null {
   switch (status) {
     case "generating": return "notule";
-    case "pending": case "queued": case "uploading": case "downloading":
+    case "pending": case "queued": case "downloading":
     case "converting": case "transcribing": case "paused": return "transcriberen";
     default: return null;
   }

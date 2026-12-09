@@ -2,7 +2,7 @@
 // ThoughtVault
 // com.buildmind.ThoughtVault
 //
-// Active backend tasks overview with auto-refresh, cancel, and delete support.
+// Active and recent processing tasks with cancel and delete support.
 
 import SwiftUI
 
@@ -12,9 +12,7 @@ struct TasksView: View {
 
     // MARK: Dependencies
 
-    @Environment(TasksViewModel.self) var tasksVM
     @Environment(RecordingViewModel.self) var recordingVM
-    @Environment(\.scenePhase) private var scenePhase
 
     // MARK: State
 
@@ -39,28 +37,14 @@ struct TasksView: View {
             // wide windows get a capped, centered column.
             let isCompact = geo.size.width < 640
             VStack(spacing: 0) {
-                // Error banner
-                if let error = tasksVM.errorMessage {
-                    errorBanner(error, isCompact: isCompact)
-                }
-
-                // In local mode, tasks come from recordingVM (no server).
-                // In cloud mode, merge both sources.
-                let fetchedIDs = Set(tasksVM.activeTasks.map(\.taskId))
-                let allTasks = ProcessingMode.isLocalMode
-                    ? recordingVM.activeTasks
-                    : (tasksVM.activeTasks + recordingVM.activeTasks.filter { !fetchedIDs.contains($0.taskId) })
+                let allTasks = recordingVM.activeTasks
 
                 // A finished task with a history entry is shown once, under Geschiedenis.
                 let historyIDs = Set(TaskHistoryStore.shared.entries.map(\.id))
                 let shownTasks = allTasks.filter { $0.status.isActive || !historyIDs.contains($0.taskId) }
                 let hasHistory = !TaskHistorySection.entries(excluding: Set(shownTasks.map(\.taskId))).isEmpty
 
-                if tasksVM.isLoading && allTasks.isEmpty && !hasHistory {
-                    // First load
-                    ProgressView("Taken laden...")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if shownTasks.isEmpty && !hasHistory {
+                if shownTasks.isEmpty && !hasHistory {
                     emptyState
                 } else {
                     taskList(tasks: shownTasks, isCompact: isCompact)
@@ -70,38 +54,6 @@ struct TasksView: View {
 #endif
         }
         .navigationTitle("Taken")
-        .toolbar {
-            ToolbarItem(placement: .automatic) {
-                Button {
-                    if ProcessingMode.isLocalMode {
-                        // No server to refresh in local mode; tasks update live.
-                    } else {
-                        Task { await tasksVM.loadActiveTasks() }
-                    }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .help("Vernieuwen")
-                .disabled(tasksVM.isLoading)
-            }
-        }
-        .task {
-            if !ProcessingMode.isLocalMode {
-                tasksVM.startAutoRefresh()
-            }
-        }
-        .onDisappear {
-            tasksVM.stopAutoRefresh()
-        }
-        // Pause the 10s network poll while the app is backgrounded; the radio
-        // wakeups drain the battery without the user seeing any update.
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                if !ProcessingMode.isLocalMode { tasksVM.startAutoRefresh() }
-            } else {
-                tasksVM.stopAutoRefresh()
-            }
-        }
         // Cancel confirmation
         .alert(
             "Taak annuleren",
@@ -112,11 +64,7 @@ struct TasksView: View {
         ) {
             Button("Annuleer taak", role: .destructive) {
                 if let task = taskToCancel {
-                    if task.taskId.hasPrefix("local-") {
-                        recordingVM.cancelLocalProcessing(task.taskId)
-                    } else {
-                        Task { await tasksVM.cancelTask(task.taskId) }
-                    }
+                    recordingVM.cancelLocalProcessing(task.taskId)
                 }
                 taskToCancel = nil
             }
@@ -138,12 +86,8 @@ struct TasksView: View {
         ) {
             Button("Verwijderen", role: .destructive) {
                 if let task = taskToDelete {
-                    if task.taskId.hasPrefix("local-") {
-                        recordingVM.removeTask(task.taskId)
-                        TaskHistoryStore.shared.remove(task.taskId)
-                    } else {
-                        Task { await tasksVM.deleteTask(task.taskId) }
-                    }
+                    recordingVM.removeTask(task.taskId)
+                    TaskHistoryStore.shared.remove(task.taskId)
                 }
                 taskToDelete = nil
             }
@@ -155,34 +99,6 @@ struct TasksView: View {
                 Text("Weet je zeker dat je \"\(task.filename)\" wilt verwijderen? Dit kan niet ongedaan worden gemaakt.")
             }
         }
-    }
-
-    // MARK: - Error Banner
-
-    private func errorBanner(_ message: String, isCompact: Bool) -> some View {
-        HStack(spacing: TS.Spacing.sm) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(Color.statusError)
-            Text(message)
-                .font(TS.Font.footnote)
-                .foregroundStyle(Color.statusError)
-                .lineLimit(2)
-            Spacer()
-            Button {
-                tasksVM.errorMessage = nil
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(Color.labelTertiary)
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(TS.Spacing.sm)
-        .background(Color.statusError.opacity(0.10))
-        .clipShape(RoundedRectangle(cornerRadius: TS.Radius.xs))
-        .padding(.horizontal, isCompact ? TS.Spacing.md : TS.Spacing.lg)
-        .padding(.top, TS.Spacing.sm)
-        .frame(maxWidth: 860)
-        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Task List
@@ -367,7 +283,6 @@ private struct TaskRow: View {
         case .completed:                    return "checkmark.circle.fill"
         case .error:                        return "exclamationmark.triangle.fill"
         case .pending, .queued:             return "clock.fill"
-        case .uploading:                    return "arrow.up.circle.fill"
         case .downloading:                  return "arrow.down.circle.fill"
         case .transcribing, .transcribed:   return "text.bubble.fill"
         case .converting:                   return "waveform"
@@ -409,6 +324,5 @@ private struct TaskRow: View {
     NavigationStack {
         TasksView()
     }
-    .environment(TasksViewModel())
     .environment(RecordingViewModel())
 }

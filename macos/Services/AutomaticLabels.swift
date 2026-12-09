@@ -35,7 +35,7 @@ final class AutomaticLabels {
             let html = record.notuleHtml, title = record.title
             do {
                 let provider = NotulenProvider.configured()
-                let service = injectedService ?? LLMServiceFactory.service(for: provider == .cloud ? .ollama : provider, serverURL: "")
+                let service = injectedService ?? LLMServiceFactory.service(for: provider)
                 let labels = eligible.map { ["id": $0.id, "name": $0.name, "description": $0.description] }
                 let input = try JSONSerialization.data(withJSONObject: ["title": title, "text": HTMLPlainText.from(html), "labels": labels])
                 let output = try await service.complete(

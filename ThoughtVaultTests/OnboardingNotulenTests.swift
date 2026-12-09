@@ -42,7 +42,6 @@ final class OnboardingNotulenTests: XCTestCase {
         XCTAssertEqual(OnboardingNotulen.provider(for: .onDevice, current: .openRouter, appleIntelligence: true), .appleIntelligence)
         XCTAssertEqual(OnboardingNotulen.provider(for: .onDevice, current: .openRouter, appleIntelligence: false), .ollama)
         XCTAssertEqual(OnboardingNotulen.provider(for: .other, current: .openRouter, appleIntelligence: true), .openAICompatible)
-        XCTAssertEqual(OnboardingNotulen.provider(for: .openRouter, current: .cloud, appleIntelligence: true), .openRouter)
     }
 
     func testRerunKeepsTheProviderOfTheSameTile() {

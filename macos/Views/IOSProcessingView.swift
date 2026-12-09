@@ -14,7 +14,6 @@ struct IOSProcessingView: View {
     let taskID: String
 
     @Environment(RecordingViewModel.self) private var recordingVM
-    @Environment(TasksViewModel.self) private var tasksVM
     @Environment(\.dismiss) private var dismiss
     @State private var confirmCancel = false
     /// Failed tasks leave the list after a few seconds; remember the last
@@ -22,9 +21,7 @@ struct IOSProcessingView: View {
     @State private var lastStatus: TaskStatus?
 
     private var allTasks: [TranscriptTask] {
-        if ProcessingMode.isLocalMode { return recordingVM.activeTasks }
-        let fetchedIDs = Set(tasksVM.activeTasks.map(\.taskId))
-        return tasksVM.activeTasks + recordingVM.activeTasks.filter { !fetchedIDs.contains($0.taskId) }
+        recordingVM.activeTasks
     }
 
     private var task: TranscriptTask? { allTasks.first { $0.taskId == taskID } }
@@ -182,24 +179,17 @@ struct IOSProcessingView: View {
         let detail: String
     }
 
-    /// Local processing has no upload; cloud processing starts with one.
     private var stepList: [Step] {
-        var steps = [Step(title: "Transcriptie", detail: "Spraak wordt omgezet naar tekst"),
-                     Step(title: "Notulen genereren", detail: "AI maakt notulen en actiepunten\u{2026}"),
-                     Step(title: "Notulen opslaan", detail: "Notulen worden opgeslagen in je vault")]
-        if !ProcessingMode.isLocalMode {
-            steps.insert(Step(title: "Uploaden", detail: "Opname wordt ge\u{00FC}pload"), at: 0)
-        }
-        return steps
+        [Step(title: "Transcriptie", detail: "Spraak wordt omgezet naar tekst"),
+         Step(title: "Notulen genereren", detail: "AI maakt notulen en actiepunten\u{2026}"),
+         Step(title: "Notulen opslaan", detail: "Notulen worden opgeslagen in je vault")]
     }
 
     /// Index of the running step for the task's status.
     private func currentStep(_ status: TaskStatus) -> Int {
-        let offset = ProcessingMode.isLocalMode ? 0 : 1
         switch status {
-        case .pending, .uploading, .downloading, .converting: return 0
-        case .transcribing: return offset
-        case .transcribed, .queued, .processingWebhook, .generatingLocal: return offset + 1
+        case .pending, .downloading, .converting, .transcribing: return 0
+        case .transcribed, .queued, .processingWebhook, .generatingLocal: return 1
         case .completed: return stepList.count
         case .error: return -1
         }
@@ -311,11 +301,7 @@ struct IOSProcessingView: View {
 
     private func cancel() {
         guard let task else { return }
-        if task.taskId.hasPrefix("local-") {
-            recordingVM.cancelLocalProcessing(task.taskId)
-        } else {
-            Task { await tasksVM.cancelTask(task.taskId) }
-        }
+        recordingVM.cancelLocalProcessing(task.taskId)
         dismiss()
     }
 }

@@ -52,11 +52,11 @@ it.each(["__proto__", "constructor", "toString", "PRIVATE_BODY", "", "OpenAI gaf
 });
 
 it("maps every status and only reports a new failed or error transition", () => {
-  const stages: Record<TaskStatus, string | null> = { pending: "transcriberen", queued: "transcriberen", uploading: "transcriberen", downloading: "transcriberen", converting: "transcriberen", transcribing: "transcriberen", paused: "transcriberen", generating: "notule", completed: null, failed: null, cancelled: null, error: null };
+  const stages: Record<TaskStatus, string | null> = { pending: "transcriberen", queued: "transcriberen", downloading: "transcriberen", converting: "transcriberen", transcribing: "transcriberen", paused: "transcriberen", generating: "notule", completed: null, failed: null, cancelled: null, error: null };
   for (const [status, stage] of Object.entries(stages)) expect(stageForStatus(status as TaskStatus)).toBe(stage);
   expect(failureFromTransition("transcribing", "failed", "x")).toEqual({ stage: "transcriberen", message: "x" });
   expect(failureFromTransition("generating", "error", "y")).toEqual({ stage: "notule", message: "y" });
-  expect(failureFromTransition("uploading", "error")).toEqual({ stage: "transcriberen", message: "Onbekende fout" });
+  expect(failureFromTransition("converting", "error")).toEqual({ stage: "transcriberen", message: "Onbekende fout" });
   expect(failureFromTransition("completed", "failed", "")).toEqual({ stage: "transcriberen", message: "Onbekende fout" });
   for (const prev of ["failed", "error"] as const) for (const next of ["failed", "error"] as const) expect(failureFromTransition(prev, next, "x")).toBeNull();
   expect(failureFromTransition("generating", "completed")).toBeNull();

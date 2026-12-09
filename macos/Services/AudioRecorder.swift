@@ -562,13 +562,12 @@ final class AudioRecorder: NSObject, @unchecked Sendable {
         return true
     }
 
-    /// Deletes processed recordings older than 7 days, protecting any URLs in the given set.
+    /// Deletes processed recordings older than 7 days.
     /// Files without a transcript record (by name, directly or via their combined file) are never deleted.
-    static func cleanupOldRecordings(protecting protectedURLs: Set<URL>, knownRecordingNames: Set<String>) {
+    static func cleanupOldRecordings(knownRecordingNames: Set<String>) {
         let cutoff = Date().addingTimeInterval(-cleanupAge)
         let fm = FileManager.default
         for url in savedRecordingURLs() {
-            guard !protectedURLs.contains(url) else { continue }
             let combinedName = UserDefaults.standard.string(forKey: "combinedAudio_\(url.lastPathComponent)")
                 .map { URL(fileURLWithPath: $0).lastPathComponent }
             guard knownRecordingNames.contains(url.lastPathComponent)

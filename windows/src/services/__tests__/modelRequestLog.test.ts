@@ -24,7 +24,7 @@ beforeEach(() => {
     const reply = replies.shift() ?? { status: 200 };
     return { ...reply, body: JSON.stringify({ choices: [{ message: { content: "klaar" } }] }) };
   });
-  useSettingsStore.setState({ processing_mode: "local", notulen_provider: "ollama", ollama_url: "http://localhost:11434", ollama_model: "test-model:7b" });
+  useSettingsStore.setState({ notulen_provider: "ollama", ollama_url: "http://localhost:11434", ollama_model: "test-model:7b" });
 });
 
 it("logs metadata per model request and never the text", async () => {

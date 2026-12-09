@@ -1,11 +1,9 @@
 import { ProfileEditForm, STIJLEN, DEFAULT_SYSTEM_PROMPT, emptyForm } from "../components/ProfileEditForm";
 import { DesktopDialog } from "../components/ui/DesktopDialog";
 import { useState, useEffect } from "react";
-import { Add24Regular, Globe24Regular } from "../components/ui/StudioIcons";
+import { Add24Regular } from "../components/ui/StudioIcons";
 import { ProfileCard } from "../components/ProfileCard";
-import { currentProfileChoices, useProfilesStore } from "../stores/profilesStore";
-import { api } from "../services/api";
-import { saveProfileForMode, deleteProfileForMode } from "../services/profileActions";
+import { useProfilesStore } from "../stores/profilesStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useRecordingStore } from "../stores/recordingStore";
 import { useToast } from "../components/ui/InfoBar";
@@ -13,9 +11,8 @@ import type { Profile } from "../types";
 import { DEFAULT_PROFILES } from "../types";
 
 export function ProfilesPage({ embedded = false }: { embedded?: boolean }) {
-  const { profiles, addProfile, updateProfile, setProfiles, showLocalProfiles } = useProfilesStore();
+  const { profiles, saveLocalProfile, deleteLocalProfile, showLocalProfiles } = useProfilesStore();
   const toast = useToast();
-  const processingMode = useSettingsStore((state) => state.processing_mode);
   const defaultProfileId = useSettingsStore((state) => state.default_profile_id);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const setSelectedProfileId = useRecordingStore((state) => state.setSelectedProfileId);
@@ -24,8 +21,6 @@ export function ProfilesPage({ embedded = false }: { embedded?: boolean }) {
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
-  const [publicProfiles, setPublicProfiles] = useState<Profile[]>([]);
-  const [showPublic, setShowPublic] = useState(false);
   const [loading, setLoading] = useState(false);
 
   // Separate default (system) profiles from user's own
@@ -33,17 +28,7 @@ export function ProfilesPage({ embedded = false }: { embedded?: boolean }) {
   const defaultProfiles = profiles.filter((p) => defaultProfileIds.has(p.id));
   const myProfiles = profiles.filter((p) => !defaultProfileIds.has(p.id));
 
-  useEffect(() => {
-    if (processingMode === "local") {
-      showLocalProfiles();
-      return;
-    }
-    let cancelled = false;
-    api.getProfiles().then((serverProfiles) => {
-      if (!cancelled) setProfiles(currentProfileChoices(serverProfiles));
-    });
-    return () => { cancelled = true; };
-  }, [processingMode, setProfiles, showLocalProfiles]);
+  useEffect(() => { showLocalProfiles(); }, [showLocalProfiles]);
 
   function openCreate() {
     setEditingProfile(null);
@@ -93,7 +78,7 @@ export function ProfilesPage({ embedded = false }: { embedded?: boolean }) {
         output_template: sectionTemplate ?? (form.notule_template.includes("[Brongebonden inhoud]") ? "" : form.notule_template.trim()),
         is_default: false,
       };
-      await saveProfileForMode(processingMode, profile, Boolean(editingProfile));
+      saveLocalProfile(profile);
       toast.show(editingProfile ? "Profiel bijgewerkt" : "Profiel aangemaakt", "success");
       setShowModal(false);
     } catch (err) {
@@ -106,7 +91,7 @@ export function ProfilesPage({ embedded = false }: { embedded?: boolean }) {
   async function handleDelete(id: string) {
     setLoading(true);
     try {
-      await deleteProfileForMode(processingMode, id);
+      deleteLocalProfile(id);
       toast.show("Profiel verwijderd", "success");
     } catch (err) {
       toast.show(err instanceof Error ? err.message : "Fout bij verwijderen", "error");
@@ -116,41 +101,10 @@ export function ProfilesPage({ embedded = false }: { embedded?: boolean }) {
     }
   }
 
-  async function handleToggleVisibility(profile: Profile) {
-    const newVisibility = !profile.isPublic;
-    try {
-      await api.setProfileVisibility(profile.id, newVisibility);
-      updateProfile(profile.id, { isPublic: newVisibility });
-      toast.show(newVisibility ? "Profiel is nu publiek" : "Profiel is nu prive", "success");
-    } catch (err) {
-      toast.show(err instanceof Error ? err.message : "Fout bij wijzigen zichtbaarheid", "error");
-    }
-  }
-
   function handleSetDefault(profile: Profile) {
     updateSettings({ default_profile_id: profile.id });
     setSelectedProfileId(profile.id);
     toast.show(`"${profile.name}" ingesteld als standaard`, "success");
-  }
-
-  async function loadPublicProfiles() {
-    setShowPublic(true);
-    try {
-      const result = await api.getPublicProfiles();
-      setPublicProfiles(result);
-    } catch (err) {
-      toast.show("Kon publieke profielen niet laden", "error");
-    }
-  }
-
-  async function handleCopyProfile(profile: Profile) {
-    try {
-      const copied = await api.copyProfile(profile.id);
-      addProfile(copied);
-      toast.show(`"${profile.name}" gekopieerd naar mijn profielen`, "success");
-    } catch (err) {
-      toast.show(err instanceof Error ? err.message : "Fout bij kopieren", "error");
-    }
   }
 
   return (
@@ -188,7 +142,7 @@ export function ProfilesPage({ embedded = false }: { embedded?: boolean }) {
             <div className="profile-list">
               {myProfiles.length === 0 ? (
                 <p className="text-caption profile-empty">
-                  Je hebt nog geen eigen profielen. Maak er een aan of kopieer een publiek profiel.
+                  Je hebt nog geen eigen profielen. Maak er een aan.
                 </p>
               ) : (
                 myProfiles.map((profile) => (
@@ -198,42 +152,12 @@ export function ProfilesPage({ embedded = false }: { embedded?: boolean }) {
                     isDefault={defaultProfileId === profile.id}
                     onEdit={() => openEdit(profile)}
                     onDelete={() => setDeleteConfirm(profile.id)}
-                    onToggleVisibility={processingMode === "cloud" ? () => handleToggleVisibility(profile) : undefined}
                     onSetDefault={() => handleSetDefault(profile)}
                   />
                 ))
               )}
             </div>
           </div>
-
-          {/* Browse publieke profielen */}
-          {processingMode === "cloud" && <div className="settings-group">
-            <p className="settings-group-label">Community</p>
-            <div className="profile-list">
-              {!showPublic ? (
-                <button onClick={loadPublicProfiles} className="btn btn-secondary btn-sm">
-                  <Globe24Regular style={{ fontSize: 14 }} />
-                  Browse publieke profielen
-                </button>
-              ) : (
-                <>
-                  {publicProfiles.length === 0 ? (
-                    <p className="text-caption">Geen publieke profielen gevonden.</p>
-                  ) : (
-                    publicProfiles.map((profile) => (
-                      <ProfileCard
-                        key={profile.id}
-                        profile={profile}
-                        readOnly
-                        showCopy
-                        onCopy={() => handleCopyProfile(profile)}
-                      />
-                    ))
-                  )}
-                </>
-              )}
-            </div>
-          </div>}
 
         </div>
       </div>

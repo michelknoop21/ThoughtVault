@@ -51,7 +51,6 @@
 .thoughtvault-recent-filters { display: flex; gap: 8px; margin: 16px 0; }
 .thoughtvault-recent-filters .btn { color: #b3aece; }
 .thoughtvault-recent-filters [aria-pressed=true] { background: #29213e; color: #c8a8ff; }
-.thoughtvault-home .session-card { background: #191b30; color: #edeaf6; border-color: #363452; border-left-width: 1px; }
 .thoughtvault-home .session-card-title { color: #edeaf6; }
 .thoughtvault-home .session-card-preview { color: #b3aece; }
 .thoughtvault-home .empty-state-title { color: #edeaf6; }
@@ -71,7 +70,6 @@
 .thoughtvault-record-idle-line { width: 100%; height: 120px; position: relative; margin: 20px 0; }
 .thoughtvault-record-idle-line::after { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: linear-gradient(90deg,transparent,#9061f5,transparent); box-shadow: 0 0 8px #9958e9; }
 .thoughtvault-record-inspector { background: #0e1728; border-left: 1px solid #303858; padding: 26px 20px; display: flex; flex-direction: column; gap: 24px; text-align: left; min-width: 0; }
-.thoughtvault-record-inspector > .text-center { text-align: left; }
 .thoughtvault-record-inspector .mode-selector-grid { grid-template-columns: 1fr; }
 .thoughtvault-record-inspector .section-label { color: #aaa9c4; }
 .thoughtvault-recording .active-state { max-width: 1000px; margin: auto; padding: 65px 35px 40px; }
@@ -105,8 +103,6 @@
 .thoughtvault-quick-capture { flex-direction: column; align-items: stretch; }
 .thoughtvault-quick-capture .btn { height: 46px; justify-content: start; font-size: 14px; gap: 20px; }
 .thoughtvault-quick-capture .btn svg { color: #ab85ff; }
-.thoughtvault-agenda-empty { color: #b8bdd6; font-size: 13.5px; line-height: 1.6; }
-.thoughtvault-agenda-empty .btn { margin-top: 14px; }
 .thoughtvault-brand-note { color: #b8bdd6; font-size: 14px; line-height: 1.8; }
 .thoughtvault-brand-note strong { color: #b88cff; font-size: 15px; }
 .thoughtvault-brand-note p { margin-top: 10px; }
@@ -365,7 +361,6 @@ dialog.desktop-dialog > [role="dialog"] > :first-child, dialog.desktop-dialog > 
 .northstar-settings .settings-tabs button { min-height: 40px; }
 .northstar-settings .provider-tiles button { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; min-height: 100px; }
 .northstar-settings .provider-tiles button strong { margin: 0 0 6px; }
-.northstar-settings .choice-cards button { display: flex; flex-direction: column; justify-content: flex-start; }
 .northstar-settings .btn-accent { box-shadow: 0 2px 5px rgba(0,0,0,.22); }
 .sidebar .brand-footer { min-height: 36px; height: auto; gap: 6px; padding: 6px 0 0; }
 .brand-footer-logo { display: block; width: 42px; height: 18px; object-fit: contain; flex-shrink: 0; }
@@ -425,7 +420,6 @@ dialog.desktop-dialog > [role="dialog"] > :first-child, dialog.desktop-dialog > 
 .thoughtvault-home-body::-webkit-scrollbar, .thoughtvault-home-main::-webkit-scrollbar, .thoughtvault-home-side::-webkit-scrollbar { display: none; }
 .thoughtvault-welcome { grid-row: 1; container: home-header / inline-size; height: 200px; min-height: 200px; margin-top: 10px; padding: 42px 17px 0; }
 .thoughtvault-welcome h1 { font-size: 41px; margin: 10px 0 5px; letter-spacing: 0; }
-.thoughtvault-greeting-name { background: linear-gradient(90deg,#bd8cff,#9154ec); background-clip: text; color: transparent; }
 .thoughtvault-landscape { opacity: 1; right: 2px; transform-origin: top right; transform: scale(clamp(.45,calc((100cqw - 430px) / 340px),1)); }
 .thoughtvault-landscape circle { filter: drop-shadow(0 0 18px #baa8f255); }
 .thoughtvault-landscape path:last-child { filter: drop-shadow(0 0 5px #9e4dff88); }

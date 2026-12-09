@@ -2,8 +2,6 @@ import { beginMainRecordingHandler } from "../services/mainRecordingLifetime";
 import { useLayoutEffect } from "react";
 import { emit, listen } from "@tauri-apps/api/event";
 import { useRecordingStore } from "../stores/recordingStore";
-import { useSettingsStore } from "../stores/settingsStore";
-import { uploadAndTrack } from "../services/uploadAndTrack";
 import { processLocally } from "../services/localPipeline";
 import { resolveParticipants } from "../services/participants";
 import { closeWidgetWindow } from "./useWidgetWindow";
@@ -127,7 +125,7 @@ async function handleUpload(
   durationSeconds: number,
 ) {
   const store = useRecordingStore.getState();
-  const { mode, selectedProfileId, usePremium } = store;
+  const { mode, selectedProfileId } = store;
   // Resolve participants (self + calendar attendees + manual picks) BEFORE
   // reset() clears the attendee/selection state (D-B).
   const participants = resolveParticipants(
@@ -140,9 +138,5 @@ async function handleUpload(
     calendar: store.recordingTitleMode === "meeting" ? store.activeMeeting ?? undefined : undefined,
   });
   store.reset();
-  if (useSettingsStore.getState().processing_mode === "local") {
-    await processLocally(filePath, selectedProfileId, mode, participants, durationSeconds);
-  } else {
-    await uploadAndTrack(filePath, selectedProfileId, mode, usePremium, participants);
-  }
+  await processLocally(filePath, selectedProfileId, mode, participants, durationSeconds);
 }

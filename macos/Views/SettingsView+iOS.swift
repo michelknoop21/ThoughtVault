@@ -34,15 +34,6 @@ extension SettingsView {
                     .padding(.top, 8)
 
                 group("Opname") {
-                    if !isLocalProcessing && OnDeviceTranscriber.shared.isAvailable() {
-                        IOSRow(icon: "mic", title: "Transcriptie op apparaat", subtitle: "Sneller, geen audiodata naar server") {
-                            Toggle("Transcriptie op apparaat", isOn: $preferOnDeviceTranscription)
-                                .labelsHidden()
-                                .tint(IOSColor.violet)
-                                .scaleEffect(0.9, anchor: .trailing)
-                        }
-                        IOSDivider()
-                    }
                     link(icon: "slider.horizontal.3", title: "Opnameprofielen", subtitle: "Kies het standaardprofiel en beheer je profielen.") {
                         ProfilesView()
                     }
@@ -54,7 +45,7 @@ extension SettingsView {
                     }
                     IOSDivider()
                     link(icon: "sparkles", title: "Verwerking",
-                         subtitle: isLocalProcessing ? "Lokaal op dit apparaat" : "Cloud (server)") {
+                         subtitle: "Lokaal op dit apparaat") {
                         verwerkingIOSPage
                     }
                     IOSDivider()
@@ -91,26 +82,15 @@ extension SettingsView {
                     link(icon: "person.2", title: "Mensen", subtitle: "Deelnemers en hun gegevens.") {
                         PeopleDirectoryView()
                     }
-                    if authVM.currentUser?.role?.lowercased() == "admin" {
-                        IOSDivider()
-                        link(icon: "person.badge.key", title: "Admin", subtitle: "Gebruikers en instellingen beheren.") {
-                            AdminView()
-                        }
-                    }
                 }
 
                 group("Account") {
-                    link(icon: "person", title: "Account", subtitle: accountSubtitle) {
-                        subpage("Account") { accountSection }
-                    }
-                    IOSDivider()
                     link(icon: "lock.shield", title: "Rechten", subtitle: "Microfoon en spraakherkenning.") {
                         subpage("Rechten") { permissiesSection }
                     }
                     IOSDivider()
-                    link(icon: "info.circle", title: "Over ThoughtVault", subtitle: "Verbinding, updates en feedback.") {
+                    link(icon: "info.circle", title: "Over ThoughtVault", subtitle: "Updates en feedback.") {
                         subpage("Over ThoughtVault") {
-                            verbindingSection
                             updatesSection
                             onboardingSection
                             feedbackSection
@@ -127,7 +107,6 @@ extension SettingsView {
         .toolbar(.hidden, for: .navigationBar)
         // Screenshot hooks (debug builds only, see IOSDebug).
         .navigationDestination(isPresented: .constant(IOSDebug.open == "profiles")) { ProfilesView() }
-        .navigationDestination(isPresented: .constant(IOSDebug.open == "account")) { AccountView() }
         .navigationDestination(isPresented: .constant(IOSDebug.open?.hasPrefix("verwerking") == true)) { verwerkingIOSPage }
     }
 
@@ -164,14 +143,8 @@ extension SettingsView {
     }
 
     private var calendarSubtitle: String {
-        if calendarService.isMicrosoftConnected { return "Microsoft 365 gekoppeld" }
         if calendarService.hasCalendarAccess { return "Apple Agenda gekoppeld" }
         return "Automatisch context uit je afspraken."
-    }
-
-    private var accountSubtitle: String {
-        guard let user = authVM.currentUser else { return "Niet ingelogd" }
-        return user.name.flatMap { $0.isEmpty ? nil : $0 } ?? user.email
     }
 }
 #endif

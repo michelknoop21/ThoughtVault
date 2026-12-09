@@ -21,7 +21,6 @@ extension NotulenProvider {
         case .ollama:            return "Ollama"
         case .lmStudio:          return "LM Studio"
         case .appleIntelligence: return "Apple Intelligence"
-        case .cloud:             return "Server"
         }
     }
 
@@ -32,7 +31,6 @@ extension NotulenProvider {
         case .ollama:             return "Lokaal of cloud"
         case .lmStudio:           return "Lokale server"
         case .appleIntelligence:  return "Op dit apparaat"
-        case .cloud:              return "Via de ThoughtVault-server"
         }
     }
 
@@ -46,7 +44,6 @@ extension NotulenProvider {
         case .ollama:            return "shippingbox"
         case .lmStudio:          return "server.rack"
         case .appleIntelligence: return "apple.intelligence"
-        case .cloud:             return "cloud"
         }
     }
 

@@ -124,12 +124,6 @@ extension TranscriptsView {
 
     @ViewBuilder
     private var banners: some View {
-        if pendingOfflineCount > 0 {
-            banner(icon: "icloud.and.arrow.up", tint: IOSColor.warning,
-                   text: pendingOfflineCount == 1 ? "1 opname wacht op upload" : "\(pendingOfflineCount) opnames wachten op upload",
-                   action: ("Upload nu", { Task { await recordingVM.processQueueOnStartupIfNeeded() } }))
-                .padding(.top, 14)
-        }
         if let error = loadErrorMessage {
             banner(icon: "exclamationmark.triangle.fill", tint: IOSColor.danger, text: error,
                    action: ("Opnieuw", { Task { await loadTranscripts() } }))

@@ -70,7 +70,7 @@ it("formats the footer per provider case", () => {
 
 beforeEach(() => {
   invoke.mockReset();
-  useSettingsStore.setState({ processing_mode: "local", notulen_provider: "lm-studio", lm_studio_url: "http://localhost:1234", lm_studio_model: "m", usage_ledger: {}, notulen_fallback_provider: "" });
+  useSettingsStore.setState({ notulen_provider: "lm-studio", lm_studio_url: "http://localhost:1234", lm_studio_model: "m", usage_ledger: {}, notulen_fallback_provider: "" });
 });
 
 it("counts a failed request as unknown usage and records the run in the ledger", async () => {

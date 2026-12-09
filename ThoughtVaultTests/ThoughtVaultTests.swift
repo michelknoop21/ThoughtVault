@@ -43,12 +43,6 @@ final class ThoughtVaultTests: XCTestCase {
         XCTAssertTrue(TaskStatus.transcribing.isActive)
     }
 
-    func testUploadFailureReasonRetryability() {
-        XCTAssertFalse(UploadFailureReason.fileTooLarge.isRetryable)
-        XCTAssertTrue(UploadFailureReason.serverError(500).isRetryable)
-        XCTAssertTrue(UploadFailureReason.unknown.isRetryable)
-    }
-
     func testCompletedLocalNotuleNeedsTranscriptAndContent() {
         XCTAssertFalse(RecordingViewModel.hasUsableTranscription("..."))
         XCTAssertFalse(RecordingViewModel.hasUsableTranscription("Geen transcriptie."))
@@ -97,10 +91,6 @@ final class ProfileChoiceTests: XCTestCase {
         try LocalProfileStore.save(custom, defaults: defaults)
         XCTAssertEqual(LocalProfileStore.load(defaults: defaults), [custom])
         XCTAssertEqual(LocalProfileStore.choices(defaults: defaults).last?.id, custom.id)
-        let choices = Profile.currentChoices([.zakelijk, custom])
-        XCTAssertEqual(choices.map(\.id).prefix(7), Profile.defaults.map(\.id).prefix(7))
-        XCTAssertEqual(choices.last?.id, custom.id)
-        XCTAssertFalse(choices.dropFirst(7).contains { $0.id == "zakelijk" })
         let structured = Profile(id: "custom-2", name: "Eigen", template: "<h1>[Titel]</h1><section><h2>Context</h2><p>[Brongebonden inhoud]</p></section>", isDefault: false)
         XCTAssertEqual(structured.sectionNames, ["Context"])
         try LocalProfileStore.delete(id: custom.id, defaults: defaults)
@@ -152,52 +142,6 @@ final class RestartTaskTests: XCTestCase {
         var task = failedTask(audioPath: url.path)
         task.status = .completed
         XCTAssertFalse(vm.canRestartTask(task))
-    }
-}
-
-final class LiveTranscriptionPolicyTests: XCTestCase {
-    func testLiveTranscriptionDisabledInLocalMode() {
-        XCTAssertFalse(LiveTranscriptionPolicy.isEnabled(preferred: true, available: true, localMode: true))
-        XCTAssertTrue(LiveTranscriptionPolicy.isEnabled(preferred: true, available: true, localMode: false))
-        XCTAssertFalse(LiveTranscriptionPolicy.isEnabled(preferred: false, available: true, localMode: false))
-    }
-
-    func testNoStatusTextInLocalMode() {
-        XCTAssertNil(LiveTranscriptionPolicy.statusText(preferred: false, available: true, localMode: true, error: nil))
-        XCTAssertNil(LiveTranscriptionPolicy.statusText(preferred: true, available: false, localMode: true, error: nil))
-    }
-
-    #if os(macOS)
-    func testEveryModeListensToItsOwnSources() {
-        XCTAssertEqual(LiveTranscriptionPolicy.sources(for: .microphone), [.microphone])
-        XCTAssertEqual(LiveTranscriptionPolicy.sources(for: .systemAudio), [.system])
-        XCTAssertEqual(LiveTranscriptionPolicy.sources(for: .combined), [.microphone, .system])
-    }
-    #endif
-
-    func testLiveTextOfRestartedRequestsIsAppended() {
-        XCTAssertEqual(OnDeviceTranscriber.joinLive("", "hallo"), "hallo")
-        XCTAssertEqual(OnDeviceTranscriber.joinLive("hallo", "wereld"), "hallo wereld")
-        XCTAssertEqual(OnDeviceTranscriber.joinLive("hallo", ""), "hallo")
-    }
-
-    func testBenignRecognitionEndsAreNotErrors() {
-        for code in [203, 216, 301, 1110] {
-            XCTAssertTrue(OnDeviceTranscriber.isBenignLiveError(NSError(domain: "kAFAssistantErrorDomain", code: code)), "code \(code)")
-        }
-        XCTAssertFalse(OnDeviceTranscriber.isBenignLiveError(NSError(domain: "kAFAssistantErrorDomain", code: 1101)))
-        XCTAssertFalse(OnDeviceTranscriber.isBenignLiveError(NSError(domain: "kAFAssistantErrorDomain", code: 1107)))
-    }
-
-    func testStatusExplainsWhyThereIsNoLiveText() {
-        func status(_ preferred: Bool = true, _ available: Bool = true, _ error: String? = nil) -> String? {
-            LiveTranscriptionPolicy.statusText(preferred: preferred, available: available, localMode: false, error: error)
-        }
-        XCTAssertEqual(status(false), "Opname loopt (live tekst staat uit)")
-        XCTAssertEqual(status(true, false), "Opname loopt (live tekst niet beschikbaar)")
-        XCTAssertEqual(status(true, true, "Toestemming geweigerd"), "Live tekst gestopt: Toestemming geweigerd")
-        // Running (or starting): no status, the screen shows "Ik luister..." and then the text.
-        XCTAssertNil(status(true, true, nil))
     }
 }
 

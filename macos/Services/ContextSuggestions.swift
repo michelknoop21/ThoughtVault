@@ -240,7 +240,7 @@ enum ContextSuggestions {
     /// only logged. Skipped for Apple Intelligence, very long transcripts and under tests;
     /// those skips are stored for the bar (a failed call is not).
     static func runInBackground(taskId: String, transcript: String, participants: [Participant], profileId: String?, profileName: String, provider: NotulenProvider) {
-        let provider: NotulenProvider = provider == .cloud ? .ollama : provider
+        let provider: NotulenProvider = provider
         guard !AppEnvironment.isRunningTests else { return }
         let early: ContextSuggestionSkip? = provider == .appleIntelligence ? .appleIntelligence
             : transcript.count > maxTranscriptCharacters ? .transcriptTooLong : nil
@@ -257,7 +257,7 @@ enum ContextSuggestions {
                             entries, PersonalCorrections.dismissed(), me?.name ?? "", me?.aliases ?? [])
                 }
                 let message = userMessage(context: context, participants: participants, selfName: selfName, transcript: transcript)
-                let service = LLMServiceFactory.service(for: provider, serverURL: "")
+                let service = LLMServiceFactory.service(for: provider)
                 guard fits(message, service: service) else {
                     logger.info("Context suggestions skipped: \(message.count) characters is too long for the local model")
                     await MainActor.run { recordSkip(.tooLongForModel, taskId: taskId) }

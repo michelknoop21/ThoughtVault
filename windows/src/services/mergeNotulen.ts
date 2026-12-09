@@ -1,11 +1,10 @@
-import { api } from "./api";
 import { LLMService } from "./llm";
 import { prepareMerge } from "./notuleMergeSource";
 import { UsageMeter } from "./usageMeter";
 import { stepLabel } from "./modelRequestLog";
 import { extractTitle } from "./titleExtractor";
 import { hasUsableNotule } from "./notuleValidation";
-import { useLocalTranscriptsStore, isLocalId, newLocalId } from "../stores/localTranscriptsStore";
+import { useLocalTranscriptsStore, newLocalId } from "../stores/localTranscriptsStore";
 import { useTranscriptsStore } from "../stores/transcriptsStore";
 import { useRecordingStore, registerAbortController, unregisterAbortController } from "../stores/recordingStore";
 import { useProfilesStore } from "../stores/profilesStore";
@@ -31,13 +30,8 @@ export async function mergeNotulen(sourceIDs: string[], profileId: string): Prom
     for (const sourceID of new Set(sourceIDs)) {
       checkCancelled();
       const local = useLocalTranscriptsStore.getState().items.find(item => item.id === sourceID || item.task_id === sourceID);
-      if (local) notes.push(local);
-      else if (isLocalId(sourceID)) throw new Error("Een bronnotule is niet meer beschikbaar.");
-      else {
-        const source = await api.getTranscript(sourceID);
-        const html = source.notule_html?.trim() ? source.notule_html : await api.getTranscriptNotes(sourceID);
-        notes.push({ ...source, notule_html: html });
-      }
+      if (!local) throw new Error("Een bronnotule is niet meer beschikbaar.");
+      notes.push(local);
     }
     const snapshot = prepareMerge(notes);
     checkCancelled();

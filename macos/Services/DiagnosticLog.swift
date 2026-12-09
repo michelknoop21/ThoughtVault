@@ -22,14 +22,11 @@ enum DiagnosticLog {
     // MARK: Settings snapshot
 
     /// One line with every setting that decides recording and processing behaviour.
-    static func logSettings(trigger: String, recordingMode: RecordingMode, liveTranscription: Bool,
-                            defaults: UserDefaults = .standard) {
-        log.info("Settings: trigger=\(trigger) " + settingsLine(recordingMode: recordingMode,
-                                                                 liveTranscription: liveTranscription, defaults: defaults))
+    static func logSettings(trigger: String, recordingMode: RecordingMode, defaults: UserDefaults = .standard) {
+        log.info("Settings: trigger=\(trigger) " + settingsLine(recordingMode: recordingMode, defaults: defaults))
     }
 
-    static func settingsLine(recordingMode: RecordingMode, liveTranscription: Bool, defaults: UserDefaults) -> String {
-        let mode = ProcessingMode.isLocalMode ? "local" : "cloud"
+    static func settingsLine(recordingMode: RecordingMode, defaults: UserDefaults) -> String {
         let engine = LocalTranscriberEngine(rawValue: defaults.string(forKey: "localTranscriber") ?? "") ?? .whisperKit
         let model: String
         let installed: Bool
@@ -51,12 +48,12 @@ enum DiagnosticLog {
         let fallback = NotuleGenerator.fallbackProvider(for: provider)
         let process = ProcessInfo.processInfo
         return [
-            "mode=\(mode)",
+            "mode=local",
             "engine=\(engine.rawValue)", "model=\(model)", "installed=\(installed)",
             "notule=\(provider.rawValue)", notuleTarget(provider, defaults: defaults), "key=\(provider.hasAPIKey)",
             "fallback=\(fallback?.rawValue ?? "none")", "fallback_key=\(fallback?.hasAPIKey ?? false)",
             "vault=\(VaultFolderStore.isConfigured)",
-            "record_mode=\(recordingMode.rawValue)", "live=\(liveTranscription)",
+            "record_mode=\(recordingMode.rawValue)",
             "app=\(DeviceInfo.appVersion.replacingOccurrences(of: " ", with: ""))",
             "os=\(DeviceInfo.os.replacingOccurrences(of: " ", with: "-"))", "device=\(DeviceInfo.device)",
             "low_power=\(process.isLowPowerModeEnabled)", "thermal=\(thermal(process.thermalState))",
@@ -68,7 +65,6 @@ enum DiagnosticLog {
     /// Model name and, for providers with a user-set URL, only the kind of host.
     static func notuleTarget(_ provider: NotulenProvider, defaults: UserDefaults = .standard) -> String {
         switch provider {
-        case .cloud: return "notule_model=server"
         case .appleIntelligence: return "notule_model=on-device"
         case .ollama:
             return "notule_model=\(defaults.string(forKey: "ollamaModel") ?? "llama3.2") notule_host=\(hostClass(defaults.string(forKey: "ollamaURL") ?? "http://localhost:11434"))"
@@ -285,27 +281,6 @@ extension LLMError: LogCoded {
         case .emptyResponse: return "emptyResponse"
         case .timedOut: return "timedOut"
         case .truncated: return "truncated"
-        }
-    }
-}
-
-extension APIError: LogCoded {
-    var logCode: String {
-        switch self {
-        case .invalidResponse: return "invalidResponse"
-        case .httpError(let status, _, _): return "httpError http=\(status)"
-        case .decodingError: return "decodingError"
-        case .fileTooLarge: return "fileTooLarge"
-        case .sessionExpired: return "sessionExpired"
-        case .networkError: return "networkError"
-        case .localModeActive: return "localModeActive"
-        }
-    }
-
-    var logUnderlying: Error? {
-        switch self {
-        case .decodingError(let error), .networkError(let error): return error
-        default: return nil
         }
     }
 }

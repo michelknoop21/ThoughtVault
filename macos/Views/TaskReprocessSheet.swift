@@ -25,11 +25,11 @@ struct TaskReprocessSheet: View {
     }
 
     private var modelChoices: [String] {
-        guard recordingVM.isLocalMode, SuggestedModels.modelKey(for: provider) != nil else { return [] }
+        guard SuggestedModels.modelKey(for: provider) != nil else { return [] }
         return SuggestedModels.choices(for: provider, current: SuggestedModels.currentModel(for: provider))
     }
 
-    private var hasTranscription: Bool { recordingVM.historyRecord(for: entry) != nil && recordingVM.isLocalMode }
+    private var hasTranscription: Bool { recordingVM.historyRecord(for: entry) != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: TS.Spacing.md) {
@@ -120,7 +120,7 @@ struct TaskReprocessSheet: View {
                     .foregroundStyle(Color.labelTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        } else if recordingVM.isLocalMode {
+        } else {
             let current = SuggestedModels.currentModel(for: provider)
             field("Model") {
                 Text(current.isEmpty ? provider.displayName : "\(provider.displayName) · \(current)")

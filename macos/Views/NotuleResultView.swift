@@ -247,18 +247,10 @@ struct NotuleResultView: View {
         Task {
             var updatedTags = task.tags
             updatedTags.append(tag)
-            if task.taskId.hasPrefix("local-") {
-                do {
-                    try LocalTranscriptStore.shared.updateTags(taskId: task.taskId, tags: updatedTags)
-                } catch {
-                    exportError = "Tag opslaan mislukt: \(error.localizedDescription)"
-                }
-            } else {
-                do {
-                    try await APIService.shared.updateTranscriptTags(taskId: task.taskId, tags: updatedTags)
-                } catch {
-                    exportError = "Tag opslaan mislukt: \(error.localizedDescription)"
-                }
+            do {
+                try LocalTranscriptStore.shared.updateTags(taskId: task.taskId, tags: updatedTags)
+            } catch {
+                exportError = "Tag opslaan mislukt: \(error.localizedDescription)"
             }
         }
     }

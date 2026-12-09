@@ -25,20 +25,8 @@ enum IOSTaskFilter: Hashable {
 
 extension TasksView {
 
-    private var iosTasks: [TranscriptTask] {
-        if ProcessingMode.isLocalMode { return recordingVM.activeTasks }
-        let fetchedIDs = Set(tasksVM.activeTasks.map(\.taskId))
-        return tasksVM.activeTasks + recordingVM.activeTasks.filter { !fetchedIDs.contains($0.taskId) }
-    }
-
     var iosBody: some View {
-        IOSTasksScreen(tasks: iosTasks,
-                       isLoading: tasksVM.isLoading,
-                       error: tasksVM.errorMessage,
-                       onDismissError: { tasksVM.errorMessage = nil },
-                       onRefresh: {
-                           if !ProcessingMode.isLocalMode { await tasksVM.loadActiveTasks() }
-                       },
+        IOSTasksScreen(tasks: recordingVM.activeTasks,
                        onCancel: { taskToCancel = $0 },
                        onDelete: { taskToDelete = $0 },
                        onOpenTranscript: onOpenTranscript)
@@ -47,10 +35,6 @@ extension TasksView {
 
 private struct IOSTasksScreen: View {
     let tasks: [TranscriptTask]
-    let isLoading: Bool
-    let error: String?
-    let onDismissError: () -> Void
-    let onRefresh: () async -> Void
     let onCancel: (TranscriptTask) -> Void
     let onDelete: (TranscriptTask) -> Void
     let onOpenTranscript: ((Transcript) -> Void)?
@@ -78,18 +62,6 @@ private struct IOSTasksScreen: View {
                                        (.done, "Geschiedenis", nil)],
                              selection: $filter, height: 42)
                     .padding(.top, 14)
-                if let error {
-                    HStack(spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(IOSColor.danger)
-                        Text(error).font(.system(size: 13)).foregroundStyle(IOSColor.text2).lineLimit(2)
-                        Spacer()
-                        Button { onDismissError() } label: { Image(systemName: "xmark").foregroundStyle(IOSColor.text2) }
-                            .accessibilityLabel("Melding sluiten")
-                    }
-                    .padding(14)
-                    .iosCard()
-                    .padding(.top, 14)
-                }
                 list
                     .padding(.top, 16)
             }
@@ -97,7 +69,6 @@ private struct IOSTasksScreen: View {
             .padding(.bottom, 28)
         }
         .scrollIndicators(.hidden)
-        .refreshable { await onRefresh() }
         .iosScreen()
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $debugTaskID) { IOSProcessingView(taskID: $0) }
@@ -114,9 +85,7 @@ private struct IOSTasksScreen: View {
         let historyIDs = Set(TaskHistoryStore.shared.entries.map(\.id))
         let shown = tasks.filter { filter.matches($0.status) && ($0.status.isActive || !historyIDs.contains($0.taskId)) }
         let history = filter == .done ? TaskHistorySection.entries(excluding: Set(shown.map(\.taskId))) : []
-        if isLoading && tasks.isEmpty && history.isEmpty {
-            ProgressView().tint(IOSColor.lavender).frame(maxWidth: .infinity).padding(40)
-        } else if shown.isEmpty && history.isEmpty {
+        if shown.isEmpty && history.isEmpty {
             VStack(spacing: 8) {
                 Image(systemName: "checklist")
                     .font(.system(size: 30))

@@ -6,7 +6,7 @@
 // live state: status and language pills, timer, the level-driven waveform,
 // pause / stop / note, source-profile-live row, live transcript and live
 // stats. The idle state uses the same components with the existing actions
-// (profile, premium, participants, import, YouTube, saved recordings).
+// (profile, premium, participants, import, saved recordings).
 // Language and source are fixed on iOS (nl-NL, microphone), so their pills
 // are read-only.
 
@@ -30,7 +30,6 @@ extension RecordingView {
                     .padding(.horizontal, IOSMetric.gutter)
                 if !isLive {
                     VStack(spacing: 10) {
-                        offlineStatusBanner
                         audioMixFallbackBanner
                         errorBanner
                     }
@@ -56,11 +55,6 @@ extension RecordingView {
                     .padding(.top, 20)
                     .padding(.horizontal, IOSMetric.gutter)
                 if isLive {
-                    if recordingVM.isLiveTranscribing {
-                        liveTranscriptCard
-                            .padding(.top, 14)
-                            .padding(.horizontal, IOSMetric.gutter)
-                    }
                     liveStatsCard
                         .padding(.top, 14)
                         .padding(.horizontal, IOSMetric.gutter)
@@ -90,14 +84,6 @@ extension RecordingView {
             // The list is a cached directory scan; read the Recordings folder again whenever it is shown.
             .onAppear { recordingVM.loadSavedRecordings() }
             .sheet(item: $selectedReprocessRecording) { reprocessSheet(for: $0) }
-        }
-        .sheet(isPresented: $showYouTubeSection) {
-            NavigationStack {
-                ScrollView { youtubeInlineSection.padding(TS.Spacing.md) }
-                    .navigationTitle("YouTube-video")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Gereed") { showYouTubeSection = false } } }
-            }
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.audio, .audiovisualContent, .movie, .mpeg4Movie], allowsMultipleSelection: false) { result in
             if case .success(let urls) = result, let url = urls.first {
@@ -147,7 +133,7 @@ extension RecordingView {
             switch recordingVM.recordingState {
             case .recording: return ("OPNAME ACTIEF", IOSColor.ready)
             case .paused: return ("GEPAUZEERD", IOSColor.warning)
-            case .preparing, .stopping, .uploading: return ("EVEN GEDULD", IOSColor.lavender)
+            case .preparing, .stopping: return ("EVEN GEDULD", IOSColor.lavender)
             case .error: return ("FOUT", IOSColor.danger)
             case .idle: return ("KLAAR", IOSColor.text3)
             }
@@ -194,7 +180,7 @@ extension RecordingView {
         case .recording: return "Ik luister\u{2026}"
         case .paused: return "Gepauzeerd"
         case .preparing: return "Voorbereiden\u{2026}"
-        case .stopping, .uploading: return "Opslaan\u{2026}"
+        case .stopping: return "Opslaan\u{2026}"
         default: return "Klaar om op te nemen"
         }
     }
@@ -322,23 +308,6 @@ extension RecordingView {
             }
             // Same setting as "Transcriptie op apparaat": it also runs the live
             // transcript, so the cell is labelled by what it really switches.
-            if !recordingVM.isLocalMode && OnDeviceTranscriber.shared.isAvailable() {
-            cellDivider
-            settingCell(icon: "doc.plaintext", label: "Op apparaat") {
-                HStack(spacing: 4) {
-                    Text(preferOnDeviceTranscription ? "Aan" : "Uit")
-                        .font(.system(size: 13))
-                        .foregroundStyle(preferOnDeviceTranscription ? IOSColor.ready : IOSColor.text2)
-                    Spacer(minLength: 0)
-                    Toggle("Transcriptie op apparaat", isOn: $preferOnDeviceTranscription)
-                        .labelsHidden()
-                        .tint(IOSColor.violet)
-                        .scaleEffect(0.7, anchor: .trailing)
-                        .frame(width: 36)
-                        .disabled(isLive)
-                }
-            }
-            }
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 6)
@@ -373,32 +342,6 @@ extension RecordingView {
     }
 
     // MARK: Live cards
-
-    private var liveTranscriptCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                IOSIconTile(systemName: "doc.text", size: 32)
-                Text("Live transcriptie")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(IOSColor.text)
-                Spacer()
-                HStack(spacing: 6) {
-                    Circle().fill(IOSColor.ready).frame(width: 7, height: 7)
-                    Text("Live").font(.system(size: 13)).foregroundStyle(IOSColor.text2)
-                }
-            }
-            let text = recordingVM.liveTranscriptText
-            Text(text.isEmpty ? "Luisteren\u{2026}" : text)
-                .font(.system(size: 16))
-                .lineSpacing(3)
-                .foregroundStyle(text.isEmpty ? IOSColor.text3 : IOSColor.text)
-                .lineLimit(5)
-                .truncationMode(.head)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(16)
-        .iosCard(raised: true)
-    }
 
     private var liveStatsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -456,10 +399,6 @@ extension RecordingView {
 
     private var idleOptions: some View {
         VStack(spacing: 0) {
-            IOSRow(icon: "sparkles", title: "Premium model", subtitle: "Betere kwaliteit, langzamer") {
-                Toggle("Premium model", isOn: Bindable(recordingVM).usePremium).labelsHidden().tint(IOSColor.violet)
-            }
-            IOSDivider()
             Button { showParticipantPicker = true } label: {
                 IOSRow(icon: "person.2", title: "Deelnemers", subtitle: participantsSummary) { IOSChevron() }
             }
@@ -469,13 +408,6 @@ extension RecordingView {
                 IOSRow(icon: "square.and.arrow.down", title: "Audiobestand importeren") { IOSChevron() }
             }
             .buttonStyle(.plain)
-            if recordingVM.isYouTubeEnabled {
-                IOSDivider()
-                Button { showYouTubeSection = true } label: {
-                    IOSRow(icon: "play.rectangle", title: "YouTube-video") { IOSChevron() }
-                }
-                .buttonStyle(.plain)
-            }
             IOSDivider()
             Button { showSavedRecordings = true } label: {
                 IOSRow(icon: "tray.full", title: "Opgeslagen opnames", subtitle: savedSummary) { IOSChevron() }

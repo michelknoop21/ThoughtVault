@@ -49,13 +49,4 @@ final class AudioExtractorTests: XCTestCase {
         } catch {}
         XCTAssertFalse(FileManager.default.fileExists(atPath: out.path))
     }
-
-    func testUploadContentTypeForMP4IsVideoMP4() {
-        XCTAssertEqual(APIService.uploadContentType(for: URL(fileURLWithPath: "/x/a.mp4")), "video/mp4")
-    }
-
-    func testUploadContentTypeForWav() {
-        // Asserts the actual system value (see report for what it is).
-        XCTAssertEqual(APIService.uploadContentType(for: URL(fileURLWithPath: "/x/a.wav")), "audio/vnd.wave")
-    }
 }

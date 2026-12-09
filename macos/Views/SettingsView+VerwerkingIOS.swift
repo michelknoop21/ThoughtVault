@@ -58,7 +58,7 @@ extension SettingsView {
             iosSetupChoice(icon: "mic", label: String(localized: "Transcriptie"), value: String(localized: "Lokaal op dit toestel"),
                            detail: ProcessingAdvisor.displayName(advice.variant))
             iosSetupChoice(icon: "doc.text", label: String(localized: "Notulen"), value: setupNotuleValue, detail: setupNotuleDetail,
-                           keyAction: openRouterNeedsKey && isLocalProcessing ? { scrollToProviderPanel(proxy) } : nil)
+                           keyAction: openRouterNeedsKey ? { scrollToProviderPanel(proxy) } : nil)
             if showSetupDetails {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(advice.reason)
@@ -166,38 +166,11 @@ extension SettingsView {
         VStack(alignment: .leading, spacing: 16) {
             iosCardHeader(icon: "mic", title: String(localized: "Transcriptie"), subtitle: String(localized: "Zet audio om naar tekst."),
                           helpShown: $showTranscriptionHelp,
-                          help: String(localized: "Lokaal zet WhisperKit, Parakeet of Apple Spraakherkenning de opname op dit toestel om naar tekst en verlaat de audio je apparaat niet. Bij Cloud wordt de opname naar de ThoughtVault-server geüpload, die ook de notulen maakt."))
-
-            iosLabel(String(localized: "Locatie"))
-            VStack(spacing: 10) {
-                StudioChoiceTile(selected: isLocalProcessing, icon: "iphone", title: String(localized: "Lokaal (aanbevolen)"),
-                                 subtitle: String(localized: "Audio verlaat je apparaat niet.")) {
-                    withAnimation(.easeOut(duration: 0.2)) { processingMode = ProcessingMode.local.rawValue }
-                }
-                StudioChoiceTile(selected: !isLocalProcessing, icon: "cloud", title: String(localized: "Cloud"),
-                                 subtitle: String(localized: "Via de ThoughtVault-server")) {
-                    withAnimation(.easeOut(duration: 0.2)) { processingMode = ProcessingMode.cloud.rawValue }
-                }
-            }
+                          help: String(localized: "Lokaal zet WhisperKit, Parakeet of Apple Spraakherkenning de opname op dit toestel om naar tekst en verlaat de audio je apparaat niet."))
 
             Divider().overlay(HomeColor.divider)
 
-            if isLocalProcessing {
-                iosLocalModelRows(advice).transition(.opacity)
-            } else {
-                Text("Audio wordt naar de server geüpload voor transcriptie en notulen.")
-                    .font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if OnDeviceTranscriber.shared.isAvailable() {
-                    Toggle(isOn: $preferOnDeviceTranscription) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Transcriptie op apparaat").font(.system(size: 14, weight: .medium)).foregroundStyle(HomeColor.text)
-                            Text("Sneller, geen audiodata naar server").font(.system(size: 12.5)).foregroundStyle(HomeColor.text3)
-                        }
-                    }
-                    .tint(HomeColor.violet)
-                }
-            }
+            iosLocalModelRows(advice).transition(.opacity)
         }
         .studioCard(padding: 16)
     }
@@ -280,16 +253,11 @@ extension SettingsView {
                           helpShown: $showNotuleHelp,
                           help: String(localized: "Het transcript gaat naar de aanbieder die je kiest en die schrijft de notulen. Ollama, LM Studio en Apple Intelligence draaien lokaal. OpenRouter, ChatGPT, Claude, Ollama Cloud en een OpenAI-compatibele aanbieder gebruiken je eigen API-sleutel en account."))
 
-            if isLocalProcessing {
-                providerTiles(minimum: 118, reduceMotion: reduceMotion)
-                providerPanel
-                NotuleFallbackPicker()
-                Text(localNotuleDescription).font(.system(size: 12.5)).foregroundStyle(HomeColor.text3)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text("Notulen worden op de ThoughtVault-server gegenereerd.")
-                    .font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
-            }
+            providerTiles(minimum: 118, reduceMotion: reduceMotion)
+            providerPanel
+            NotuleFallbackPicker()
+            Text(localNotuleDescription).font(.system(size: 12.5)).foregroundStyle(HomeColor.text3)
+                .fixedSize(horizontal: false, vertical: true)
 
             Divider().overlay(HomeColor.divider)
             NavigationLink { ProfilesView() } label: {

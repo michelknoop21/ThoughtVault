@@ -6,7 +6,6 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   MicRecord24Regular,
   VideoChat24Regular,
-  CalendarLtr24Regular,
   MoreHorizontal24Regular,
   Delete24Regular,
   Settings24Regular,
@@ -17,14 +16,9 @@ import {
 } from "../components/ui/StudioIcons";
 import { useRecordingStore } from "../stores/recordingStore";
 import { useTranscriptsStore } from "../stores/transcriptsStore";
-import { useLocalTranscriptsStore, isLocalId } from "../stores/localTranscriptsStore";
-import { useCalendarStore } from "../stores/calendarStore";
-import { useAuthStore } from "../stores/authStore";
+import { useLocalTranscriptsStore } from "../stores/localTranscriptsStore";
+import type { Transcript } from "../types";
 import { useSupportStore } from "../stores/supportStore";
-import { useSettingsStore } from "../stores/settingsStore";
-import { api } from "../services/api";
-import { MicrosoftGraphService } from "../services/microsoftGraph";
-import type { CalendarEvent, Transcript } from "../types";
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -35,12 +29,9 @@ function getGreeting(): string {
 export function HomePage() {
   const navigate = useNavigate();
   const unread = useSupportStore(state => state.unread_count);
-  const { setMode, setAutoStart, phase } = useRecordingStore();
+  const { setMode, phase } = useRecordingStore();
   const sessionActive = phase !== "idle";
-  const { transcripts, setTranscripts, deleteTranscript, setSelectedId, isLoading, setIsLoading } = useTranscriptsStore();
-  const calendar = useCalendarStore();
-  const user = useAuthStore((s) => s.user);
-  const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([]);
+  const { transcripts, setTranscripts, deleteTranscript, setSelectedId, isLoading } = useTranscriptsStore();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [micAvailable, setMicAvailable] = useState<boolean | null>(null);
   const [micError, setMicError] = useState("");
@@ -50,62 +41,20 @@ export function HomePage() {
   const visibleTranscripts = transcripts.filter(t => filter === "all" || (filter === "notes" ? !!(t.notule_html || t.has_notes) : !(t.notule_html || t.has_notes)));
   const [deleteConfirm, setDeleteConfirm] = useState<Transcript | null>(null);
 
-  useEffect(() => {
-    loadRecentTranscripts();
-    if (calendar.isConnected) {
-      loadCalendarEvents();
-      const interval = setInterval(loadCalendarEvents, 5 * 60 * 1000);
-      return () => clearInterval(interval);
-    }
-  }, []);
-
-  async function loadRecentTranscripts() {
-    setIsLoading(true);
+  function loadRecentTranscripts() {
     setLoadError(null);
-    // Locally generated transcripts always show, even with no server/login.
-    const local = useLocalTranscriptsStore.getState().items;
-    try {
-      if (useSettingsStore.getState().processing_mode === "local") {
-        setTranscripts(local);
-        return;
-      }
-      const data = await api.getTranscripts();
-      setTranscripts([...local, ...data]);
-    } catch (err) {
-      setTranscripts(local);
-      // In local mode there is no backend, so a failed fetch is expected.
-      if (useSettingsStore.getState().processing_mode !== "local") {
-        setLoadError(err instanceof Error ? err.message : "Laden mislukt");
-      }
-    } finally {
-      setIsLoading(false);
-    }
+    setTranscripts(useLocalTranscriptsStore.getState().items);
   }
-
-  async function loadCalendarEvents() {
-    const events = await MicrosoftGraphService.getUpcomingEvents();
-    const now = Date.now();
-    const future = events.filter((e) => new Date(e.end).getTime() > now);
-    setUpcomingEvents(future.slice(0, 3));
-  }
+  useEffect(loadRecentTranscripts, []);
 
   function handleQuickStart(mode: "microphone" | "combined") {
     if (!sessionActive) setMode(mode);
     navigate("/recording");
   }
 
-  function handleRecordMeeting(_event: CalendarEvent) {
-    if (!sessionActive) { setMode("combined"); setAutoStart(true); }
-    navigate("/recording");
-  }
-
   async function handleDeleteTranscript(transcript: Transcript) {
     try {
-      if (isLocalId(transcript.id)) {
-        await useLocalTranscriptsStore.getState().remove(transcript.id);
-      } else {
-        await api.deleteTranscript(transcript.id);
-      }
+      await useLocalTranscriptsStore.getState().remove(transcript.id);
       deleteTranscript(transcript.id);
     } catch (err) {
       console.error("Delete failed:", err);
@@ -126,7 +75,7 @@ export function HomePage() {
           <Search24Regular />
           <input aria-label="Zoek in je notulen" placeholder="Zoek in je notulen…" value={search} onChange={e => setSearch(e.target.value)} />
         </form>
-        <button className="thoughtvault-account" aria-label={user ? "Account" : "Instellingen"} onClick={() => navigate(user ? "/account" : "/settings")}><Person24Regular /></button>
+        <button className="thoughtvault-account" aria-label="Instellingen" onClick={() => navigate("/settings")}><Person24Regular /></button>
       </div>
       {unreadNotice && <div className="support-home-compact">{unreadNotice}</div>}
       <div className="thoughtvault-home-body"><div className="thoughtvault-home-main">
@@ -145,7 +94,7 @@ export function HomePage() {
         </svg>
         <div className="thoughtvault-welcome-copy">
           <p className="section-label">{new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}</p>
-          <h1>{getGreeting()}{(user?.name || user?.email) && <>, <span className="thoughtvault-greeting-name">{user?.name?.split(" ")[0] || user?.email?.split("@")[0]}</span></>}.</h1>
+          <h1>{getGreeting()}.</h1>
           <p>“Goede ideeën beginnen vaak met een gesprek.”</p>
         </div>
         <div className="thoughtvault-tagline"><strong>Spreek. Denk. Bewaar.</strong><p>ThoughtVault zet je gesprekken om in heldere notities, taken en inzichten.</p></div>
@@ -219,35 +168,6 @@ export function HomePage() {
 
       </div>
       <aside className="thoughtvault-home-side">
-      {/* Upcoming meetings */}
-        <section className="thoughtvault-agenda" aria-label="Vandaag">
-          <h2>Vandaag</h2>
-          {upcomingEvents.length === 0 && <div className="thoughtvault-agenda-empty"><p>{calendar.isConnected ? "Geen aankomende vergaderingen." : "Koppel je agenda om je meetings hier te zien."}</p>{!calendar.isConnected && <button className="btn btn-secondary" onClick={() => navigate("/settings")}>Agenda koppelen</button>}</div>}
-          <div className="flex-col gap-8">
-            {upcomingEvents.map((event) => (
-              <div key={event.id} className="card session-card flex-row gap-12">
-                <CalendarLtr24Regular style={{ fontSize: 18, color: "var(--fill-accent-default)", flexShrink: 0 }} />
-                <div className="flex-1" style={{ minWidth: 0 }}>
-                  <p className="truncate" style={{ fontSize: 13, fontWeight: 500, color: "var(--text-primary)" }}>{event.title}</p>
-                  <p className="text-caption" style={{ marginTop: 1 }}>
-                    {formatEventTime(event.start, event.end)}
-                  </p>
-                </div>
-                {event.join_url && (
-                  <button
-                    onClick={() => handleRecordMeeting(event)}
-                    className="btn btn-accent flex-shrink-0"
-                    style={{ padding: "4px 10px", fontSize: 12 }}
-                  >
-                    <MicRecord24Regular style={{ fontSize: 13 }} />
-                    Direct opnemen
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-
       <section className="thoughtvault-quick-capture" aria-label="Snel vastleggen">
         <h2>Snel vastleggen</h2>
         <button className="btn btn-secondary" onClick={() => handleQuickStart("microphone")}><MicRecord24Regular />Alleen audio opnemen</button>
@@ -343,25 +263,6 @@ function getPreviewText(transcript: Transcript): string {
     return stripHtml(transcript.preview).slice(0, 200);
   }
   return "";
-}
-
-function formatEventTime(start: string, end: string): string {
-  const s = new Date(start);
-  const e = new Date(end);
-  const fmt = (d: Date) =>
-    d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
-
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const eventDay = new Date(s.getFullYear(), s.getMonth(), s.getDate());
-  const diffDays = Math.round((eventDay.getTime() - today.getTime()) / 86400000);
-
-  let dayLabel = "";
-  if (diffDays === 0) dayLabel = "Vandaag";
-  else if (diffDays === 1) dayLabel = "Morgen";
-  else dayLabel = s.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "short" });
-
-  return `${dayLabel}, ${fmt(s)} – ${fmt(e)}`;
 }
 
 function formatDate(dateStr: string): string {

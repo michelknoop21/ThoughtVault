@@ -175,11 +175,6 @@ final class SystemAudioCapture {
         return outputURL
     }
 
-    /// Receives every converted 16 kHz mono buffer (for live recognition); nil stops delivery.
-    func setLiveHandler(_ handler: (@Sendable (AVAudioPCMBuffer) -> Void)?) {
-        writer?.setLiveHandler(handler)
-    }
-
     /// Returns this session's file once; nil when nothing was capturing, so a caller
     /// (cancel deletes the result) can never get an earlier session's file.
     func stopCapture() async -> CaptureResult {
@@ -304,22 +299,6 @@ final class SystemAudioCapture {
     }
 }
 
-final class SystemAudioLiveHandler: Sendable {
-    // Returning an inout closure directly accumulates Swift reabstraction thunks on each read.
-    private struct Handler: Sendable { let append: @Sendable (AVAudioPCMBuffer) -> Void }
-    private let slot = OSAllocatedUnfairLock<Handler?>(initialState: nil)
-
-    func set(_ handler: (@Sendable (AVAudioPCMBuffer) -> Void)?) {
-        let value = handler.map { Handler(append: $0) }
-        slot.withLock { $0 = value }
-    }
-
-    func append(_ buffer: AVAudioPCMBuffer) {
-        let handler = slot.withLock { $0 }
-        handler?.append(buffer)
-    }
-}
-
 /// Not thread-safe: every call must come from the capture's serial ioQueue.
 final class TapAudioWriter: @unchecked Sendable {
     let startedAt: Date
@@ -330,7 +309,6 @@ final class TapAudioWriter: @unchecked Sendable {
     private var spectrum = AudioSpectrumProcessor()
     private var spectralSamples: [Float] = []
     private var timeline: AudioCaptureTimeline
-    private let liveHandler = SystemAudioLiveHandler()
     private var lastLevel = Date.distantPast
     private(set) var framesReceived: UInt64 = 0
     private(set) var framesWritten: UInt64 = 0
@@ -353,10 +331,6 @@ final class TapAudioWriter: @unchecked Sendable {
         startedAt = Date()
         timeline = AudioCaptureTimeline(sampleRate: file.processingFormat.sampleRate,
                                         start: AVAudioTime.seconds(forHostTime: mach_absolute_time()))
-    }
-
-    func setLiveHandler(_ handler: (@Sendable (AVAudioPCMBuffer) -> Void)?) {
-        liveHandler.set(handler)
     }
 
     func updateFormat(_ format: AVAudioFormat) {
@@ -466,7 +440,6 @@ final class TapAudioWriter: @unchecked Sendable {
                     levelHandler(db, bands)
                 }
             }
-            liveHandler.append(converted)
         }
     }
 

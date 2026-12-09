@@ -39,7 +39,7 @@ enum CloudSTTProvider: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .openai: return ["gpt-4o-transcribe", "gpt-4o-mini-transcribe", "whisper-1"]
         case .groq:   return ["whisper-large-v3", "whisper-large-v3-turbo"]
-        case .openrouter: return ["openai/gpt-4o-transcribe", "openai/whisper-large-v3"]
+        case .openrouter: return Self.recommendedOpenRouterModels + ["openai/gpt-4o-transcribe", "openai/whisper-large-v3"]
         case .custom: return []
         }
     }
@@ -74,16 +74,53 @@ extension CloudSTTProvider {
         }
     }
 
-    /// The transcription models the OpenRouter key may use; empty without a key or an answer.
-    static func openRouterTranscriptionModels(apiKey: String) async -> [String] {
+    /// Display names ("Vendor: Model") in a model list, by id.
+    static func transcriptionModelNames(_ data: Data) -> [String: String] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let items = root["data"] as? [[String: Any]] else { return [:] }
+        var names: [String: String] = [:]
+        for item in items {
+            if let id = item["id"] as? String, let name = item["name"] as? String, !name.isEmpty { names[id] = name }
+        }
+        return names
+    }
+
+    /// The transcription models the OpenRouter key may use, with their names; empty without a key or an answer.
+    static func openRouterTranscriptionModels(apiKey: String) async -> (ids: [String], names: [String: String]) {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return [] }
+        guard !key.isEmpty else { return ([], [:]) }
         var request = URLRequest(url: openRouterTranscriptionModelsURL)
         request.timeoutInterval = 15
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200 else { return [] }
-        return transcriptionModelIds(data)
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return ([], [:]) }
+        return (transcriptionModelIds(data), transcriptionModelNames(data))
+    }
+
+    /// Shown as recommended on OpenRouter: the best Dutch transcription and speaker labels in the measurement of
+    /// 24 November 2026 (docs/qa/sprekers-2026-11-24), plus the strongest unmeasured one.
+    static let recommendedOpenRouterModels = ["microsoft/mai-transcribe-2", "elevenlabs/scribe-v2", "mistralai/voxtral-small-transcribe-3-0"]
+    private static let recommendedLabels = [
+        "microsoft/mai-transcribe-2": "MAI-Transcribe 2 (Microsoft)",
+        "elevenlabs/scribe-v2": "Scribe v2 (ElevenLabs)",
+        "mistralai/voxtral-small-transcribe-3-0": "Voxtral Small Transcribe 3 (Mistral)",
+    ]
+
+    /// Readable model name: the recommended label, else "Vendor: Model" as "Model (Vendor)", else the id.
+    static func label(_ id: String, names: [String: String] = [:]) -> String {
+        guard let name = recommendedLabels[id] ?? names[id] else { return id }
+        guard let colon = name.range(of: ": ") else { return name }
+        return "\(name[colon.upperBound...]) (\(name[..<colon.lowerBound]))"
+    }
+
+    /// Picker choices split: on OpenRouter the recommended ones apart, the rest sorted by label.
+    func groups(listed: [String], names: [String: String] = [:]) -> (recommended: [String], other: [String]) {
+        let all = choices(listed: listed)
+        guard self == .openrouter else { return ([], all) }
+        let recommended = Self.recommendedOpenRouterModels.filter(all.contains)
+        let other = all.filter { !recommended.contains($0) }
+            .sorted { Self.label($0, names: names).localizedStandardCompare(Self.label($1, names: names)) == .orderedAscending }
+        return (recommended, other)
     }
 
     /// Picker choices: on OpenRouter the key's list once loaded (presets it contains first), otherwise the presets.

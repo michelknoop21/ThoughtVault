@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { CLOUD_STT_PRESETS, cloudSttChoices, cloudSttKeeps, type CloudSttProvider } from "../../types";
+import { CLOUD_STT_PRESETS, cloudSttChoices, cloudSttGroups, cloudSttKeeps, cloudSttLabel, type CloudSttProvider } from "../../types";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useCredentialRevision } from "../../services/credentialEvents";
-import { openRouterKeyModels } from "../../services/openRouterModels";
+import { openRouterKeyModels, openRouterModelNames } from "../../services/openRouterModels";
 import { SettingsField, CredentialField } from "./SettingsFields";
 
 /** Provider, model, base URL and key for the opt-in cloud transcription engine (DEC-074). */
@@ -13,6 +13,8 @@ export function CloudSttSettings() {
   // OpenRouter limits transcription models per key; without its list only the presets would show.
   const [listed, setListed] = useState<string[]>([]);
   const choices = cloudSttChoices(provider, listed);
+  const groups = cloudSttGroups(provider, listed, openRouterModelNames);
+  const option = (m: string) => <option key={m} value={m}>{cloudSttLabel(m, openRouterModelNames)}</option>;
   const revision = useCredentialRevision("openrouter_api_key");
   useEffect(() => {
     setListed([]);
@@ -49,8 +51,13 @@ export function CloudSttSettings() {
       {choices.length
         ? <select className="select" aria-label="Transcriptiemodel cloud" style={{ width: "100%" }} value={settings.cloud_stt_model}
             onChange={e => settings.updateSettings({ cloud_stt_model: e.target.value })}>
-            {!choices.includes(settings.cloud_stt_model) && <option value={settings.cloud_stt_model}>{settings.cloud_stt_model}</option>}
-            {choices.map(m => <option key={m} value={m}>{m}</option>)}
+            {!choices.includes(settings.cloud_stt_model) && <option value={settings.cloud_stt_model}>{cloudSttLabel(settings.cloud_stt_model, openRouterModelNames)}</option>}
+            {groups.recommended.length
+              ? <>
+                  <optgroup label="Aanbevolen">{groups.recommended.map(option)}</optgroup>
+                  {groups.other.length > 0 && <optgroup label="Overige modellen">{groups.other.map(option)}</optgroup>}
+                </>
+              : groups.other.map(option)}
           </select>
         : <input className="input" type="text" aria-label="Transcriptiemodel cloud" placeholder="whisper-1" value={settings.cloud_stt_model}
             onChange={e => settings.updateSettings({ cloud_stt_model: e.target.value })} />}

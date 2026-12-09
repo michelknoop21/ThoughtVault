@@ -73,6 +73,9 @@ export function resetOpenRouterModels(): void {
   catalog = null;
 }
 
+/** Display names ("Vendor: Model") the key lists reported, by id. */
+export const openRouterModelNames: Record<string, string> = {};
+
 /**
  * Ids of the models the stored key, or `typedKey`, may use; [] without a key or answer. Text models by default,
  * with their prices remembered for the cap; `"transcription"` asks for the transcription models instead (DEC-080).
@@ -90,8 +93,9 @@ export async function openRouterKeyModels(output?: "transcription", typedKey = "
     if (!Array.isArray(rows)) return [];
     if (!output) rememberReportedPrices(OPENROUTER_API_URL, rows);
     const outputs = (row: unknown) => (row as { architecture?: { output_modalities?: unknown } })?.architecture?.output_modalities;
-    return rows.filter(row => { const kinds = outputs(row); return !output || !Array.isArray(kinds) || kinds.includes(output); })
-      .map(row => (row as { id?: unknown })?.id).filter((id): id is string => typeof id === "string" && id.length > 0);
+    const kept = rows.filter(row => { const kinds = outputs(row); return !output || !Array.isArray(kinds) || kinds.includes(output); }) as { id?: unknown; name?: unknown }[];
+    for (const row of kept) if (typeof row.id === "string" && typeof row.name === "string" && row.name) openRouterModelNames[row.id] = row.name;
+    return kept.map(row => row.id).filter((id): id is string => typeof id === "string" && id.length > 0);
   } catch {
     return [];
   }

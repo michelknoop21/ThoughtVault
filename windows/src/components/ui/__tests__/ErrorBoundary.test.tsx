@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { reportFailure } from "../../../services/crashReporter";
+import { useRecordingStore } from "../../../stores/recordingStore";
 vi.mock("../../../services/crashReporter", () => ({ reportFailure: vi.fn(async () => {}) }));
 it("reports a render failure without uploading the error or component stack", async () => {
   const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -18,7 +19,6 @@ it("reports a render failure without uploading the error or component stack", as
 
 it("retries in the existing realm while capture and a local continuation retain their context", async () => {
   const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-  const { useRecordingStore } = await import("../../../stores/recordingStore");
   const previous = useRecordingStore.getState();
   const task = { task_id: "local", status: "transcribing" as const, created_at: "2026-11-10" };
   useRecordingStore.setState({ phase: "recording", selectedProfileId: "profile", selectedParticipantIds: ["person"], recordingStartedAt: 42, backgroundTasks: [task] });

@@ -48,6 +48,8 @@ struct ThoughtVaultApp: App {
     let debugLogger = DebugLogger.shared
 
     init() {
+        // First, so a crash anywhere after this point is told apart from a force quit at the next start.
+        AppLog.recordCrashSignals()
         let recordingVM = RecordingViewModel()
         _recordingVM = State(initialValue: recordingVM)
         #if os(macOS)

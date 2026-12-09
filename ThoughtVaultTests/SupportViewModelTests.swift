@@ -34,6 +34,7 @@ final class SupportViewModelTests: XCTestCase {
         defer { cleanup(defaults, session, directory, suite) }
         _ = AppLog.beginSession(in: directory)
         AppLog.setSessionStage("transcriberen", in: directory)
+        try Data().write(to: directory.appending(path: "session.crashed"))   // a crash signal, not a force quit
         XCTAssertFalse(vm.hasBegunSession)
         XCTAssertEqual(vm.beginSessionIfNeeded(in: directory), .crashed(stage: "transcriberen"))
         XCTAssertTrue(vm.hasBegunSession)
@@ -54,6 +55,7 @@ final class SupportViewModelTests: XCTestCase {
         defer { cleanup(defaults, session, directory, suite) }
         _ = AppLog.beginSession(in: directory)
         AppLog.setSessionStage("transcriberen", in: directory)
+        try? Data().write(to: directory.appending(path: "session.crashed"))
         vm.reconcileSession(isBackground: true, in: directory)
         let previous = vm.beginSessionIfNeeded(in: directory)
         // Startup reconciles the current background phase even without another scene event.
@@ -79,6 +81,7 @@ final class SupportViewModelTests: XCTestCase {
         defer { cleanup(defaults, session, directory, suite) }
         _ = AppLog.beginSession(in: directory)
         AppLog.setSessionStage("notule", in: directory)
+        try? Data().write(to: directory.appending(path: "session.crashed"))
         vm.reconcileSession(isBackground: false, in: directory)
         let previous = vm.beginSessionIfNeeded(in: directory)
         vm.reconcileSession(isBackground: false, in: directory)

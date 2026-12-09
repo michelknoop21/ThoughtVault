@@ -69,13 +69,38 @@ final class AppLogTests: XCTestCase {
         XCTAssertTrue(tail.contains("line-2999 "))
     }
 
-    func testSessionMarker() {
+    private func crashFlag() throws { try Data().write(to: dir.appending(path: "session.crashed")) }
+
+    func testSessionMarker() throws {
         XCTAssertEqual(AppLog.beginSession(in: dir), .clean)
+        XCTAssertEqual(AppLog.beginSession(in: dir), .clean)   // marker left, no crash signal: force quit
+        try crashFlag()
         XCTAssertEqual(AppLog.beginSession(in: dir), .crashed(stage: nil))
         AppLog.setSessionStage("transcriberen", in: dir)
+        try crashFlag()
         XCTAssertEqual(AppLog.beginSession(in: dir), .crashed(stage: "transcriberen"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appending(path: "session.crashed").path))   // consumed
         AppLog.endSession(in: dir)
         AppLog.setSessionStage("notule", in: dir)   // no marker: must not create one
+        XCTAssertEqual(AppLog.beginSession(in: dir), .clean)
+    }
+
+    /// TV-000036, TV-000037: a force quit (SIGKILL) leaves the marker but never the crash flag, also mid-stage.
+    func testForceQuitIsNotACrash() {
+        _ = AppLog.beginSession(in: dir, build: "1.0.370 (370)")
+        XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.370 (370)"), .clean)
+        AppLog.setSessionStage("opnemen", in: dir, build: "1.0.370 (370)")
+        XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.370 (370)"), .clean)
+    }
+
+    /// The signal handler body writes the flag; the next start reports the crash once.
+    func testCrashSignalWritesTheFlag() {
+        AppLog.recordCrashSignals(in: dir)
+        defer { AppLog.recordCrashSignals() }
+        _ = AppLog.beginSession(in: dir)
+        AppLog.setSessionStage("notule", in: dir)
+        AppLog.writeCrashFlag(SIGSEGV)
+        XCTAssertEqual(AppLog.beginSession(in: dir), .crashed(stage: "notule"))
         XCTAssertEqual(AppLog.beginSession(in: dir), .clean)
     }
 
@@ -85,29 +110,24 @@ final class AppLogTests: XCTestCase {
         XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.340 (340)"), .clean)
         AppLog.setSessionStage("transcriberen", in: dir, build: "1.0.340 (340)")
         XCTAssertEqual(String(decoding: try Data(contentsOf: url), as: UTF8.self), "build=1.0.340 (340)\ntranscriberen")
-        AppLog.setSessionStage(nil, in: dir, build: "1.0.340 (340)")   // idle when the installer stopped it
-        XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341)"), .clean)
-        AppLog.setSessionStage("notule", in: dir, build: "1.0.341 (341)")
-        XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341)"), .crashed(stage: "notule"))
+        XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341)"), .clean)   // installer stopped it mid-stage
         try Data("".utf8).write(to: url)   // idle marker from a build before this format
         XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341)"), .clean)
-        XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341) debug"), .clean)   // debugger stop
     }
 
-    /// An installer does not run in the middle of a stage: a stop there stays a crash after a version change.
-    func testStopDuringStageIsReportedAcrossBuilds() throws {
+    /// A real crash stays a crash after a version change, with only a known stage passed on.
+    func testCrashIsReportedAcrossBuilds() throws {
         let url = dir.appending(path: "session.open")
         _ = AppLog.beginSession(in: dir, build: "1.0.340 (340)")
         AppLog.setSessionStage("transcriberen", in: dir, build: "1.0.340 (340)")
+        try crashFlag()
         XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341)"), .crashed(stage: "transcriberen"))
-        try Data("opnemen".utf8).write(to: url)   // marker from a build before this format
+        try Data("opnemen".utf8).write(to: url); try crashFlag()   // marker from a build before this format
         XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341)"), .crashed(stage: "opnemen"))
-        try Data("build=1.0.341 (341) debug\nopnemen".utf8).write(to: url)   // debugger stopped mid-recording
+        try Data("build=1.0.341 (341) debug\nopnemen".utf8).write(to: url); try crashFlag()   // debugger
         XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341)"), .clean)
-        try Data("build=1.0.340 (340)\ncrash".utf8).write(to: url)
-        XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341)"), .clean)
-        try Data("build=1.0.340 (340)\nprivate meeting body".utf8).write(to: url)
-        XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341)"), .clean)
+        try Data("build=1.0.340 (340)\nprivate meeting body".utf8).write(to: url); try crashFlag()
+        XCTAssertEqual(AppLog.beginSession(in: dir, build: "1.0.341 (341)"), .crashed(stage: nil))
     }
 
     /// Progress callbacks set the same stage many times a second: only a change replaces the file.

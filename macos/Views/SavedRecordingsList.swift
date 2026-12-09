@@ -161,9 +161,9 @@ struct SavedRecordingsList: View {
                         .foregroundStyle(Color.brandPrimary)
                         .frame(width: 32, height: 32)
                         .background(Circle().fill(Color.accentBgPrimary))
-                        // Touch target of at least 44x44 pt around the visible circle.
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                        // 44x44 pt touch target that reaches into the free space on the left
+                        // (row spacing, same action), so the text column keeps its width.
+                        .touchTarget(leading: 12, trailing: 0, vertical: 6)
                 } else {
                     pill("Opnieuw verwerken", icon: "arrow.clockwise", tint: Color.brandPrimary, fill: Color.accentBgPrimary)
                 }
@@ -190,9 +190,9 @@ struct SavedRecordingsList: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Color.labelSecondary)
                     .frame(width: 26, height: 26)
-                    // Narrow screens (touch): at least 44x44 pt to tap.
-                    .frame(width: sizeClass == .compact ? 44 : nil, height: sizeClass == .compact ? 44 : nil)
-                    .contentShape(Rectangle())
+                    // Narrow screens (touch): 44x44 pt touch target that reaches into the gap
+                    // before it and the row padding after it, without taking layout width.
+                    .touchTarget(leading: 8, trailing: 10, vertical: 9, enabled: sizeClass == .compact)
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
@@ -346,5 +346,16 @@ struct SavedRecordingsList: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, TS.Spacing.xl)
+    }
+}
+
+private extension View {
+    /// Widens the tappable area by the given insets without changing the layout size.
+    func touchTarget(leading: CGFloat, trailing: CGFloat, vertical: CGFloat, enabled: Bool = true) -> some View {
+        let l = enabled ? leading : 0, t = enabled ? trailing : 0, v = enabled ? vertical : 0
+        return self
+            .padding(EdgeInsets(top: v, leading: l, bottom: v, trailing: t))
+            .contentShape(Rectangle())
+            .padding(EdgeInsets(top: -v, leading: -l, bottom: -v, trailing: -t))
     }
 }

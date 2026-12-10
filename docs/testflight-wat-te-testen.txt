@@ -1,2 +1,2 @@
-versie: 1.0.372
-Opnieuw starten in Taken: laat een notule mislukken, bijvoorbeeld door tijdens het maken van de notule de internetverbinding te verbreken. Open daarna Taken. Naast de ronde pijl bij de mislukte taak staat nu de tekst Opnieuw starten. Controleer of die tekst ook in een smal venster helemaal te lezen is. Klik erop: ThoughtVault maakt de notule opnieuw met de tekst die al is opgeslagen, zonder de opname opnieuw uit te schrijven.
+versie: 1.0.373
+Je ziet nu in Instellingen bij Uitschrijven en notulen waar je opname wordt uitgeschreven en waar je notulen worden gemaakt. Open Instelling wijzigen en kijk of je bij OpenRouter vooraf ziet welke gegevens worden verstuurd. Kies daarna Annuleren en controleer of beide instellingen hetzelfde zijn gebleven. Wil je alleen de manier van notulen maken aanpassen? Dat kan via Zelf modellen kiezen.

@@ -15,12 +15,13 @@ extension SettingsView {
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    IOSScreenTitle(title: String(localized: "Verwerking"),
-                                   subtitle: String(localized: "Stel in hoe ThoughtVault gesprekken transcribeert en notulen genereert."))
-                    iosQuickSetupCard(advice, proxy)
-                    iosTranscriptionCard(advice)
-                    iosNotuleCard.id("notuleCard")
-                    iosUsageCard
+                    IOSScreenTitle(title: String(localized: "Uitschrijven en notulen"))
+                    processingOverview
+                    if showProcessingModels || IOSDebug.open == "verwerking-transcriptie" || IOSDebug.open == "verwerking-notulen" {
+                        iosTranscriptionCard(advice)
+                        iosNotuleCard.id("notuleCard")
+                        iosUsageCard
+                    }
                 }
                 .padding(.horizontal, IOSMetric.gutter)
                 .padding(.bottom, 28)
@@ -37,93 +38,6 @@ extension SettingsView {
         }
         .iosScreen()
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    // MARK: Snelle setup
-
-    private func iosQuickSetupCard(_ advice: ProcessingAdvisor.TranscriptionAdvice, _ proxy: ScrollViewProxy) -> some View {
-        let applied = setupApplied(advice)
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 14) {
-                StudioIconTile(systemName: "sparkles", size: 40, tint: HomeColor.lavender)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Snelle setup").font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
-                    Text("Aanbevolen instellingen voor dit toestel")
-                        .font(.system(size: 18, weight: .bold)).foregroundStyle(HomeColor.text)
-                    Text("Op basis van je systeem en je huidige configuratie stellen we dit voor. Je kunt alles daarna nog aanpassen.")
-                        .font(.system(size: 13.5)).foregroundStyle(HomeColor.text2).padding(.top, 2)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            iosSetupChoice(icon: "mic", label: String(localized: "Transcriptie"), value: String(localized: "Lokaal op dit toestel"),
-                           detail: ProcessingAdvisor.displayName(advice.variant))
-            iosSetupChoice(icon: "doc.text", label: String(localized: "Notulen"), value: setupNotuleValue, detail: setupNotuleDetail,
-                           keyAction: openRouterNeedsKey ? { scrollToProviderPanel(proxy) } : nil)
-            if showSetupDetails {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(advice.reason)
-                    Text(providerReason())
-                    if !WhisperModelStore.isInstalled(advice.variant) {
-                        Text("Het model is nog niet gedownload. Toepassen start de download.")
-                    }
-                }
-                .font(.system(size: 13)).foregroundStyle(HomeColor.text2)
-                .fixedSize(horizontal: false, vertical: true)
-                .transition(.opacity)
-            }
-            HStack(spacing: 12) {
-                Button { applySetup(advice) } label: {
-                    Text(applied ? "Toegepast" : "Toepassen")
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(applied ? HomeColor.violet.opacity(0.35) : HomeColor.violet))
-                        .contentTransition(.opacity)
-                }
-                .buttonStyle(StudioScalePressStyle(scale: 0.97))
-                .disabled(applied)
-                Button {
-                    withAnimation(.easeOut(duration: 0.25)) { showSetupDetails.toggle() }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(showSetupDetails ? "Verberg details" : "Bekijk details").lineLimit(1)
-                        Image(systemName: showSetupDetails ? "chevron.up" : "chevron.down").font(.system(size: 12))
-                    }
-                    .font(.system(size: 14)).foregroundStyle(HomeColor.lavender)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(StudioScalePressStyle(scale: 0.97))
-            }
-            .animation(.easeOut(duration: 0.2), value: applied)
-        }
-        .studioCard(fill: HomeColor.violet.opacity(0.10), border: HomeColor.violet.opacity(0.45), padding: 16)
-    }
-
-    private func iosSetupChoice(icon: String, label: String, value: String, detail: String,
-                                keyAction: (() -> Void)? = nil) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            StudioIconTile(systemName: icon, size: 40, tint: keyAction == nil ? HomeColor.ready : HomeColor.warning)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(label).font(.system(size: 13)).foregroundStyle(HomeColor.text2)
-                Text(value).font(.system(size: 16, weight: .semibold)).foregroundStyle(HomeColor.text)
-                Text(detail).font(.system(size: 13)).foregroundStyle(HomeColor.text3)
-                if let keyAction {
-                    Button("Sleutel invullen", action: keyAction)
-                        .buttonStyle(StudioQuietButtonStyle(height: 44))
-                        .padding(.top, 6)
-                } else {
-                    StudioBadge(text: String(localized: "Aanbevolen")).padding(.top, 4)
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(HomeColor.card.opacity(0.7)))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(HomeColor.cardBorder, lineWidth: 1))
     }
 
     // MARK: Card header
@@ -216,7 +130,7 @@ extension SettingsView {
                 Text("Apple Spraakherkenning werkt direct, zonder download.")
                     .font(.system(size: 13)).foregroundStyle(HomeColor.text3)
             case .cloudAPI:
-                CloudSTTConfig()
+                CloudSTTConfig { hostedKeyRevision += 1 }
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: localTranscriber)

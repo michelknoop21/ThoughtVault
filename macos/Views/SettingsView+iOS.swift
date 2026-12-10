@@ -19,34 +19,32 @@ extension SettingsView {
             VStack(alignment: .leading, spacing: 0) {
                 IOSBrandBar()
                     .padding(.top, -10)
-                IOSScreenTitle(title: "Instellingen", subtitle: "Maak ThoughtVault helemaal van jou.")
+                IOSScreenTitle(title: "Instellingen")
                     .padding(.top, -4)
 
-                group("Support") {
-                    link(icon: "bubble.left.and.bubble.right", title: "Mijn meldingen",
-                         subtitle: String(format: String(localized: "support.unread.summary"), supportVM.unreadCount)) {
-                        SupportSettingsTicketsView()
+                group(String(localized: "Opnemen")) {
+                    link(icon: "mic", title: String(localized: "Microfoon en spraakherkenning"), subtitle: nil) {
+                        subpage("Rechten") { permissiesSection }
+                    }
+                    IOSDivider()
+                    link(icon: "calendar", title: "Agenda koppelen", subtitle: calendarSubtitle) {
+                        subpage("Agenda") { agendaSection }
                     }
                 }
-                Text(String(localized: "support.badge.explanation"))
-                    .font(.caption)
-                    .foregroundStyle(IOSColor.text2)
-                    .padding(.top, 8)
 
-                group("Opname") {
+                group(String(localized: "Uitschrijven en notulen")) {
+                    link(icon: "waveform", title: String(localized: "Uitschrijven en notulen"), subtitle: nil) {
+                        verwerkingIOSPage
+                    }
+                }
+
+                group(String(localized: "Profielen en opmaak")) {
                     link(icon: "slider.horizontal.3", title: "Opnameprofielen", subtitle: "Kies het standaardprofiel en beheer je profielen.") {
                         ProfilesView()
                     }
-                }
-
-                group("Notulen generatie") {
+                    IOSDivider()
                     link(icon: "paintpalette", title: "Huisstijlen", subtitle: "Logo, opmaak en documentexports.") {
                         DocumentBrandingView()
-                    }
-                    IOSDivider()
-                    link(icon: "sparkles", title: "Verwerking",
-                         subtitle: "Lokaal op dit apparaat") {
-                        verwerkingIOSPage
                     }
                     IOSDivider()
                     link(icon: "character.book.closed", title: "Woordenlijst", subtitle: "Namen en termen voor betere notulen.") {
@@ -56,15 +54,13 @@ extension SettingsView {
                     link(icon: "person.text.rectangle", title: "Over jou", subtitle: "Context voor betere notulen.") {
                         subpage("Over jou") { ProfileSettingsView() }
                     }
-                }
-
-                group("Agenda") {
-                    link(icon: "calendar", title: "Agenda koppelen", subtitle: calendarSubtitle) {
-                        subpage("Agenda") { agendaSection }
+                    IOSDivider()
+                    link(icon: "person.2", title: "Mensen", subtitle: "Deelnemers en hun gegevens.") {
+                        PeopleDirectoryView()
                     }
                 }
 
-                group("Integraties") {
+                group(String(localized: "Opslag en koppelingen")) {
                     link(icon: "icloud", title: "iCloud", subtitle: "Je notulen op Mac en iPhone.") {
                         subpage("iCloud") { Section { NotuleSyncSettingsView() } }
                     }
@@ -78,15 +74,10 @@ extension SettingsView {
                     }
                 }
 
-                group("Organisatie") {
-                    link(icon: "person.2", title: "Mensen", subtitle: "Deelnemers en hun gegevens.") {
-                        PeopleDirectoryView()
-                    }
-                }
-
-                group("Account") {
-                    link(icon: "lock.shield", title: "Rechten", subtitle: "Microfoon en spraakherkenning.") {
-                        subpage("Rechten") { permissiesSection }
+                group(String(localized: "App en ondersteuning")) {
+                    link(icon: "bubble.left.and.bubble.right", title: "Mijn meldingen",
+                         subtitle: String(format: String(localized: "support.unread.summary"), supportVM.unreadCount)) {
+                        SupportSettingsTicketsView()
                     }
                     IOSDivider()
                     link(icon: "info.circle", title: "Over ThoughtVault", subtitle: "Updates en feedback.") {

@@ -21,16 +21,12 @@ struct OnboardingView: View {
     @AppStorage("pendingFirstRecording") var pendingFirstRecording: Bool = false
     @Environment(CalendarService.self) private var calendarService
 
-    @State var currentStep: OnboardingStep = .welcome
+    @State var currentStep: OnboardingStep = .notulen
     @State var micPermission: PermissionState = .unknown
     @State var speechPermission: PermissionState = .unknown
     @State var calendarPermission: PermissionState = .unknown
     @State private var systemAudioPermission: PermissionState = .unknown
     @State private var isAnimatingIn: Bool = false
-    @State var notulenChoice = OnboardingNotulen.choice(for: .configured())
-    @State var notulenSkipAsk = false
-    @State var notulenDrafts: [String: String] = [:]
-    @State var notulenTesting = false
 
     // Self-profile step fields
     @State private var profielNaam: String = ""
@@ -41,12 +37,12 @@ struct OnboardingView: View {
     @State private var profielExpertise: String = ""
 
     enum OnboardingStep: Int, CaseIterable {
-        case welcome        = 0
-        case microphoon     = 1
-        case spraak         = 2
-        case agenda         = 3
-        case systeemaudio   = 4
-        case notulen        = 5
+        case notulen        = 0
+        case welcome        = 1
+        case microphoon     = 2
+        case spraak         = 3
+        case agenda         = 4
+        case systeemaudio   = 5
         case profiel        = 6
         case klaar          = 7
 
@@ -57,7 +53,7 @@ struct OnboardingView: View {
             case .spraak:        return "Spraakherkenning"
             case .agenda:        return "Agenda"
             case .systeemaudio:  return "Systeemaudio"
-            case .notulen:       return "Wie schrijft je notulen?"
+            case .notulen:       return "Uitschrijven en notulen"
             case .profiel:       return "Vertel iets over jezelf"
             case .klaar:         return "Alles klaar!"
             }
@@ -122,7 +118,6 @@ struct OnboardingView: View {
             .onAppear {
                 if IOSDebug.open == "onboarding-mic" { currentStep = .microphoon }
                 if IOSDebug.open?.hasPrefix("onboarding-notulen") == true { currentStep = .notulen }
-                if IOSDebug.open == "onboarding-notulen-skip" { notulenSkipAsk = true }
                 Task { await checkExistingPermissions() }
             }
 #else
@@ -164,7 +159,7 @@ struct OnboardingView: View {
 #endif
 
                 // Navigation buttons
-                if currentStep == .notulen { notulenFooter } else { navigationFooter }
+                if currentStep != .notulen { navigationFooter }
             }
 #if os(macOS)
             .toolbar(.hidden)
@@ -175,7 +170,6 @@ struct OnboardingView: View {
                 isAnimatingIn = true
             }
             if IOSDebug.open?.hasPrefix("onboarding-notulen") == true { currentStep = .notulen }
-            if IOSDebug.open == "onboarding-notulen-skip" { notulenSkipAsk = true }
             #if DEBUG
             Task { for _ in 0..<5 { try? await Task.sleep(for: .seconds(1)); DebugScreenshotSeed.sizeWindow() } }
             #endif
@@ -209,10 +203,14 @@ struct OnboardingView: View {
         case .spraak:        spraakStep
         case .agenda:        agendaStep
         case .systeemaudio:  systeemaudioStep
-        case .notulen:       notulenStep
+        case .notulen:       processingChoice
         case .profiel:       profielStep
         case .klaar:         klaarStep
         }
+    }
+
+    var processingChoice: some View {
+        ProcessingSetupView(firstRun: true, onDone: advanceStep, onClose: { hasCompletedOnboarding = true })
     }
 
     // MARK: Welcome Step

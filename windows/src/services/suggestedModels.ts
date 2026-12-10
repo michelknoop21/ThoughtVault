@@ -100,7 +100,7 @@ export function capNotice(model: string, provider: ModelProvider): string | unde
 export function modelRefusal(model: string, baseURL?: string): string | undefined {
   const prices = [priceOf(model), baseURL ? rememberedPrice(model, baseURL) : undefined];
   return prices.some(price => price && !isWithinCap(price))
-    ? `${model} valt boven de prijsgrens en is niet gebruikt. Kies een goedkoper model bij Instellingen > Verwerking.` : undefined;
+    ? `${model} valt boven de prijsgrens en is niet gebruikt. Kies een goedkoper model bij Instellingen › Uitschrijven en notulen › Zelf modellen kiezen.` : undefined;
 }
 
 /**

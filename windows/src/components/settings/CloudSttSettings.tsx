@@ -23,8 +23,6 @@ export function CloudSttSettings() {
     void openRouterKeyModels("transcription").then(models => {
       if (!current) return;
       setListed(models);
-      const model = useSettingsStore.getState().cloud_stt_model;
-      if (models.length && !models.includes(model)) settings.updateSettings({ cloud_stt_model: cloudSttChoices("openrouter", models)[0] });
     });
     return () => { current = false; };
   }, [provider, revision]);

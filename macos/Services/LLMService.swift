@@ -322,7 +322,7 @@ private struct UnavailableLLMService: LLMService {
 
     /// A hosted provider is selected (or synced from another device) but no key is stored on this device yet.
     static func missingKey(_ providerName: String) -> UnavailableLLMService {
-        UnavailableLLMService(message: "Geen API-sleutel voor \(providerName) op dit apparaat. Vul die in bij Instellingen > Verwerking.")
+        UnavailableLLMService(message: "Geen API-sleutel voor \(providerName) op dit apparaat. Vul die in bij Instellingen › Uitschrijven en notulen › Zelf modellen kiezen.")
     }
 
     func generateNotulen(
@@ -349,8 +349,8 @@ private struct UnavailableLLMService: LLMService {
 /// Streams responses via Server-Sent Events and handles long transcriptions by chunking.
 final class OpenAICompatibleLLMService: LLMService, @unchecked Sendable {
 
-    private let baseURL: String
-    private let model: String
+    let baseURL: String
+    let model: String
     /// Optional bearer token. Set for hosted endpoints such as Ollama Cloud.
     private let apiKey: String?
 
@@ -497,17 +497,41 @@ final class OpenAICompatibleLLMService: LLMService, @unchecked Sendable {
         return (items.compactMap { $0["id"] as? String }.sorted(), status)
     }
 
-    private func fetchModelsOllamaTags() async -> [String]? {
+    static func isOllamaCloudModel(_ model: String) -> Bool {
+        guard let tag = model.split(separator: ":", maxSplits: 1).dropFirst().first else { return false }
+        return tag == "cloud" || tag.hasSuffix("-cloud")
+    }
+
+    func isOllamaCompletionModel() async -> Bool {
+        guard let url = URL(string: endpoint("/api/show")) else { return false }
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["model": model])
+        applyAuth(to: &request)
+        guard let (data, response) = try? await session.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let capabilities = json["capabilities"] as? [String] else { return false }
+        return capabilities.contains("completion")
+    }
+
+    func fetchModelsOllamaTags(localOnly: Bool = false) async -> [String]? {
         guard let url = URL(string: endpoint("/api/tags")) else { return nil }
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
         applyAuth(to: &request)
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
+        guard let (data, response) = try? await session.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let items = json["models"] as? [[String: Any]]
         else { return nil }
-        return items.compactMap { $0["name"] as? String }.sorted()
+        return items.compactMap { item in
+            guard let name = item["name"] as? String else { return nil }
+            if localOnly, (item["remote_host"] as? String)?.isEmpty == false
+                || (item["remote_model"] as? String)?.isEmpty == false || Self.isOllamaCloudModel(name) { return nil }
+            return name
+        }.sorted()
     }
 
     // MARK: - Generate Notulen
@@ -613,7 +637,7 @@ final class OpenAICompatibleLLMService: LLMService, @unchecked Sendable {
     ) async throws -> String {
 
         guard !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw LLMError.generationFailed("Kies een model bij Instellingen > Verwerking.")
+            throw LLMError.generationFailed("Kies een model bij Instellingen › Uitschrijven en notulen › Zelf modellen kiezen.")
         }
         guard let url = URL(string: endpoint("/v1/chat/completions")) else {
             throw LLMError.generationFailed("Ongeldige server URL: \(baseURL)")

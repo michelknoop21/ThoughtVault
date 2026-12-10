@@ -119,7 +119,7 @@ enum SuggestedModels {
     /// Why `model` is not sent at all: the provider does not allow it and has no suggestion to fall back to.
     static func refusal(for model: String, provider: NotulenProvider) -> String? {
         guard !isAllowed(model, provider: provider), suggested(for: provider).isEmpty else { return nil }
-        return "\(model) valt boven de prijsgrens en is niet gebruikt. Kies een goedkoper model bij Instellingen > Verwerking."
+        return "\(model) valt boven de prijsgrens en is niet gebruikt. Kies een goedkoper model bij Instellingen › Uitschrijven en notulen › Zelf modellen kiezen."
     }
 
     static func requestRefusal(for model: String, baseURL: String) -> String? {
@@ -128,7 +128,7 @@ enum SuggestedModels {
         let priceBaseURL = provider == .openRouter ? OpenAICompatibleLLMService.openRouterBaseURL : baseURL
         let prices = [price(of: model), rememberedPrice(of: model, provider: provider, baseURL: priceBaseURL)].compactMap { $0 }
         guard prices.contains(where: { !isWithinCap($0) }) else { return nil }
-        return "\(model) valt boven de prijsgrens en is niet gebruikt. Kies een goedkoper model bij Instellingen > Verwerking."
+        return "\(model) valt boven de prijsgrens en is niet gebruikt. Kies een goedkoper model bij Instellingen › Uitschrijven en notulen › Zelf modellen kiezen."
     }
 
     // MARK: - Reported prices

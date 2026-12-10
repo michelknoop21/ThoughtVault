@@ -6,7 +6,7 @@ import { CardHead } from "./SettingsFields";
 export function AdvancedTab() {
   const [settingsError, setSettingsError] = useState<string | null>(null);
   return <div className="settings-other">
-    <header className="settings-section-header"><div><h2>Geavanceerd</h2><p>Opnametoegang op deze pc.</p></div></header>
+    <header className="settings-section-header"><div><h2>Opnemen</h2><p>Opnametoegang op deze pc.</p></div></header>
     <div className="settings-group">
       <CardHead icon={<Globe24Regular />} title="Permissies" subtitle="Windows beheert de toegang tot je microfoon." />
       <div className="settings-row"><div><p className="settings-label">Microfoon en systeemaudio</p><p className="settings-desc">ThoughtVault controleert de microfoon bij het starten. Gecombineerd neemt ook het geluid van je videocall op.</p></div></div>

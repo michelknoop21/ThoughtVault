@@ -234,3 +234,21 @@
   :is(.onb-panel, .onb-dialog) button:active:not(:disabled) { transform: none; }
   .onb-spinner { animation: none; }
 }
+
+.processing-options { display: grid; gap: 4px; padding: 0; border: 0; }
+.processing-options label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+dialog.desktop-dialog.processing-setup-dialog > .processing-setup {
+  width: min(580px, 100%);
+  padding: clamp(16px, 4vw, 28px);
+  overflow: auto;
+  border: 1px solid var(--stroke-divider);
+  border-radius: 14px;
+  background: var(--surface-primary);
+}
+.processing-destinations { margin: 0; }
+.processing-destinations div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0; }
+.processing-destinations div + div { border-top: 1px solid var(--stroke-divider); }
+.processing-destinations dt { font-weight: 600; }
+.processing-destinations dd { margin: 0; }
+.processing-overview { padding: 16px 20px; margin-bottom: 16px; }
+.processing-overview .action-row { margin-top: 12px; }

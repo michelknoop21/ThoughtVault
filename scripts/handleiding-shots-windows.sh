@@ -39,21 +39,20 @@ PW_HOME="$(dirname "$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv
 NODE_PATH="$PW_HOME/node_modules" node - "http://127.0.0.1:$PORT/desktop-review.html" "$MEDIA/manifest.windows.json" "$WORK" "${2:-}" <<'JS'
 const { chromium } = require("playwright");
 const [base, manifest, out, only] = process.argv.slice(2);
-const tab = name => page => page.click(`.settings-tabs button:has-text("${name}")`);
-// The feedback window opens from Instellingen > Account, as in the app.
-const feedback = async page => { await tab("Account")(page); await page.click(".feedback-trigger"); };
+const tab = name => page => page.locator(".settings-tabs").getByRole("button", { name, exact: true }).click();
+const feedback = async page => { await tab("App en ondersteuning")(page); await page.click(".feedback-trigger"); };
 const STEPS = {
   "win-notule-open": page => page.click("text=Schadebezoek Keizersgracht"),
   "win-persoon-bewerken": page => page.click("text=Jan de Vries"),
-  "win-instellingen-algemeen": tab("Algemeen"), "win-instellingen-verwerking": tab("Verwerking"),
-  "win-instellingen-notulen": tab("Notulen"), "win-instellingen-agenda": tab("Agenda"),
-  "win-instellingen-obsidian": tab("Obsidian"), "win-instellingen-account": tab("Account"),
-  "win-instellingen-geavanceerd": tab("Geavanceerd"),
+  "win-instellingen-algemeen": tab("App en ondersteuning"), "win-instellingen-verwerking": tab("Uitschrijven en notulen"),
+  "win-instellingen-notulen": tab("Profielen en opmaak"), "win-instellingen-agenda": tab("Opnemen"),
+  "win-instellingen-obsidian": tab("Opslag en koppelingen"), "win-instellingen-account": tab("App en ondersteuning"),
+  "win-instellingen-geavanceerd": tab("Opnemen"),
   "win-support-melding": feedback,
   "win-support-gesprek": async page => { await feedback(page); await page.click("text=Mijn meldingen"); await page.click("text=TV-2"); },
-  // Three wizard steps forward, then test the fixture key.
-  "win-onboarding-notulen": async page => { for (let i = 0; i < 3; i++) await page.locator("button.btn-accent").last().click(); await page.click("text=Testen"); },
+  "win-onboarding-notulen": page => page.getByRole("radio", { name: "Online via OpenRouter" }).check(),
 };
+
 (async () => {
   const browser = await chromium.launch();
   for (const { file, url } of require(manifest)) {

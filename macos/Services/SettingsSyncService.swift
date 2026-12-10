@@ -20,6 +20,14 @@ final class SettingsSyncService: NSObject, @unchecked Sendable {
 
     private static let keys = ["notulenProvider", "ollamaURL", "ollamaModel", "openAIModel", "anthropicModel", "ollamaCloudModel", "openRouterModel"]
 
+    // A confirmed pair belongs to this device; a partial iCloud update must not change its destination.
+    private static let deviceSpecificKeys: Set<String> = ["notulenProvider", "ollamaURL", "ollamaModel", "openRouterModel"]
+
+    private var synchronizedKeys: [String] {
+        defaults.bool(forKey: ProcessingSetup.deviceSpecificKey)
+            ? Self.keys.filter { !Self.deviceSpecificKeys.contains($0) } : Self.keys
+    }
+
     private let store = NSUbiquitousKeyValueStore.default
     private let defaults = UserDefaults.standard
 
@@ -29,7 +37,7 @@ final class SettingsSyncService: NSObject, @unchecked Sendable {
         // Pull first so freshly-installed devices adopt the iCloud values
         // before any local write could push defaults back up.
         store.synchronize()
-        pull(keys: Self.keys)
+        pull(keys: synchronizedKeys)
 
         NotificationCenter.default.addObserver(
             self,
@@ -49,7 +57,7 @@ final class SettingsSyncService: NSObject, @unchecked Sendable {
 
     @objc private func storeChangedExternally(_ notification: Notification) {
         let changed = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String] ?? Self.keys
-        pull(keys: changed.filter { Self.keys.contains($0) })
+        pull(keys: changed.filter { synchronizedKeys.contains($0) })
     }
 
     private func pull(keys: [String]) {
@@ -64,7 +72,7 @@ final class SettingsSyncService: NSObject, @unchecked Sendable {
     // MARK: - Push (UserDefaults -> iCloud)
 
     @objc private func defaultsChanged() {
-        for key in Self.keys {
+        for key in synchronizedKeys {
             guard let localValue = defaults.string(forKey: key) else { continue }
             if store.string(forKey: key) != localValue {
                 store.set(localValue, forKey: key)

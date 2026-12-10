@@ -1,3 +1,4 @@
+import { MISSING_TRANSCRIPTION_MODEL } from "./automaticFailure";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useRecordingStore, registerAbortController, unregisterAbortController } from "../stores/recordingStore";
@@ -99,7 +100,7 @@ export async function processLocally(
         modelId: model,
       });
       if (!status.exists) {
-        throw new Error("Transcriptiemodel ontbreekt. Download het gekozen model bij Instellingen → Verwerking en verwerk daarna deze opname opnieuw. De opname wordt niet gewijzigd.");
+        throw new Error(MISSING_TRANSCRIPTION_MODEL);
       }
 
       // 2. Transcribe on-device. Map whisper progress (0-100) → 10..50.

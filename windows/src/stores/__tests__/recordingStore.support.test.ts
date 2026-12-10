@@ -24,7 +24,7 @@ it("captures the previous stage, reports once across terminal repeats, and retai
 });
 it.each(["Geannuleerd door gebruiker.", "Vul je OpenAI API-sleutel in bij Instellingen.",
   "Vul je Ollama Cloud API-sleutel in bij Instellingen.", "Vul je Anthropic API-sleutel in bij Instellingen.",
-  "Transcriptiemodel ontbreekt. Download het gekozen model bij Instellingen → Verwerking en verwerk daarna deze opname opnieuw. De opname wordt niet gewijzigd.",
+  "Transcriptiemodel ontbreekt. Download het gekozen model bij Instellingen › Uitschrijven en notulen › Zelf modellen kiezen en verwerk daarna deze opname opnieuw. De opname wordt niet gewijzigd.",
   "Geen bruikbare spraak herkend. Controleer de opname en probeer opnieuw."])("excludes expected notice before replacing the UI message: %s", message => {
   const state = add();
   state.updateBackgroundTask("t", { status: "failed", error_message: message });

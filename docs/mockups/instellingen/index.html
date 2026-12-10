@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThoughtVault · Instellingenprototype</title>
+<style>
+:root { color-scheme: dark; font: 16px/1.5 system-ui,sans-serif; color: #f3f0fa; background: #171322; }
+body { margin: 0; }
+header { border-bottom: 1px solid #423950; padding: 14px clamp(16px,5vw,60px); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font-weight: 720; letter-spacing: -.025em; }
+.prototype { color: #d3c8e3; font-size: .85rem; }
+main { max-width: 1080px; margin: auto; padding: clamp(16px,5vw,52px); }
+.layout { display: grid; grid-template-columns: minmax(210px, 250px) minmax(0, 1fr); gap: 32px; }
+nav { display: grid; align-content: start; gap: 6px; }
+h1, h2, p { margin: 0 0 12px; }
+h1 { font-size: clamp(1.6rem,4vw,2.25rem); letter-spacing: -.035em; line-height: 1.15; }
+h2, legend { font-size: 1.1rem; font-weight: 650; }
+p, dd { color: #d3c8e3; }
+button, select { font: inherit; color: inherit; border: 1px solid #56496b; border-radius: 9px; background: #262033; padding: 9px 14px; min-height: 44px; }
+button { cursor: pointer; }
+button:hover { background: #38294f; }
+button[aria-current] { background: #3a2a57; border-color: #9c76e0; }
+:focus-visible { outline: 3px solid #cfb7ff; outline-offset: 3px; }
+nav button { text-align: left; }
+.primary { background: #7136c5; border-color: #aa7de8; font-weight: 650; }
+.panel { background: #211a2d; border: 1px solid #423950; border-radius: 14px; padding: clamp(14px,4vw,25px); margin-block: 16px; }
+.flow { max-width: 600px; margin: auto; }
+footer { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.choice { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+dl { margin: 0; }
+dl div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 12px 0; }
+dl div + div { border-top: 1px solid #423950; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+label.setting { display: grid; gap: 6px; margin-bottom: 14px; }
+.list { display: grid; gap: 8px; }
+.list button { text-align: left; }
+@media (max-width: 650px) {
+  .layout { grid-template-columns: 1fr; gap: 20px; }
+  nav { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<header><span class="brand">ThoughtVault</span><span class="prototype">Prototype · oefengegevens</span></header>
+<main id="app"></main>
+<script>
+const app = document.querySelector('#app');
+const categories = ['Opnemen', 'Uitschrijven en notulen', 'Profielen en opmaak', 'Opslag en koppelingen', 'App en ondersteuning'];
+const destinations = ['Nog instellen', 'Via OpenRouter', 'Op dit apparaat'];
+const options = ['Op dit apparaat', 'Online via OpenRouter'];
+let active = [0, 0];
+let page = 1;
+let view = 'choice';
+let choice = null;
+let firstRun = true;
+let detail = '';
+
+function heading(title) { return '<h1 tabindex="-1">' + title + '</h1>'; }
+function button(text, action, primary = false) {
+  return `<button data-action="${action}"${primary ? ' class="primary"' : ''}>${text}</button>`;
+}
+function rows(values) {
+  return `<dl><div><dt>Opname uitschrijven</dt><dd>${destinations[values[0]]}</dd></div><div><dt>Notulen maken</dt><dd>${destinations[values[1]]}</dd></div></dl>`;
+}
+function render(focus = true) {
+  if (view === 'settings' || view === 'advanced') {
+    const nav = categories.map((name, index) => `<button data-action="tab-${index}"${page === index ? ' aria-current="page"' : ''}>${name}</button>`).join('');
+    let body;
+    if (view === 'advanced') {
+      body = heading('Zelf modellen kiezen') + '<div class="panel">' +
+        ['Opname uitschrijven', 'Notulen maken'].map((name, index) =>
+          `<label class="setting">${name}<select id="task-${index}">${destinations.map((label, value) =>
+          `<option value="${value}" ${active[index] === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`
+        ).join('') + '</div><footer>' + button('Terug', 'settings') + button('Opslaan', 'save-advanced', true) + '</footer>';
+    } else if (page === 1) {
+      body = heading(categories[page]) + '<section class="panel">' + rows(active) + '</section><footer>' +
+        button('Instelling wijzigen', 'start', true) + button('Zelf modellen kiezen', 'advanced') + '</footer>';
+    } else {
+      const entries = {
+        0: ['Microfoon', 'Systeemgeluid', 'Agenda', 'Opnamemeldingen'],
+        2: ['Vergaderprofielen', 'Over jou', 'Huisstijlen', 'Woordenlijst'],
+        3: ['Bewaren en synchroniseren', 'Exporteren', 'Obsidian', 'Prospect Flow'],
+        4: ['Updates', 'Mijn meldingen', 'Diagnostiek', 'Over ThoughtVault']
+      };
+      body = detail ? heading(detail) + '<section class="panel">' +
+        (detail === 'Microfoon' ? '<label class="setting">Invoerapparaat<select><option>Standaardmicrofoon</option><option>Headset</option></select></label>' :
+          detail === 'Obsidian' ? '<label class="choice"><input type="checkbox"> Notulen exporteren naar Obsidian</label>' : '<p>Deze instelling is als bestemming opgenomen in het prototype.</p>') +
+        '</section>' + button('Terug', 'settings') :
+        heading(categories[page]) + '<div class="panel list">' + entries[page].map((name, i) => button(name, 'detail-' + i)).join('') + '</div>';
+      app.dataset.entries = JSON.stringify(entries[page]);
+    }
+    app.innerHTML = `<div class="layout"><nav aria-label="Instellingen">${nav}</nav><section>${body}</section></div>`;
+  } else {
+    let body;
+    if (view === 'choice') {
+      body = heading('Waar wil je de opname en notulen verwerken?') +
+        '<div class="panel"><h2>Advies voor deze laptop</h2><p>Online via OpenRouter. Je laptop hoeft de opname en de notulen dan niet zelf te verwerken.</p></div>' +
+        '<fieldset><legend>Kies waar het werk gebeurt</legend>' + options.map((name, i) =>
+          `<label class="choice"><input name="destination" type="radio" value="${i}" ${choice === i ? 'checked' : ''}> ${name}</label>`).join('') +
+        '</fieldset><p role="status" id="choice-message">' + (choice === 1 ?
+          'Je audio en de uitgeschreven tekst gaan naar OpenRouter. Gebruik kan geld kosten.' : '') + '</p><footer>' +
+        button(firstRun ? 'Later instellen' : 'Annuleren', 'settings') + button('Volgende', 'prepare', true) + '</footer>';
+    } else if (view === 'prepare') {
+      body = heading('Maak je keuze gebruiksklaar') + (choice === 1 ?
+        '<div class="panel"><p>Voor het uitschrijven gaat je audio naar OpenRouter. Voor het maken van de notulen gaat de uitgeschreven tekst naar OpenRouter. Gebruik kan geld kosten.</p><p>Voor dit prototype is een oefensleutel beschikbaar.</p></div>' :
+        '<div class="panel"><p>De modellen voor uitschrijven en notulen maken staan klaar op dit apparaat.</p></div>') +
+        '<footer>' + button('Terug', 'choice') + button(choice === 1 ? 'Sleutel controleren' : 'Volgende', 'confirm', true) + '</footer>';
+    } else {
+      body = heading('Controleer je keuze') + '<section class="panel">' + rows([choice === 1 ? 1 : 2, choice === 1 ? 1 : 2]) +
+        '</section><footer>' + button('Terug', 'prepare') + button('Instelling opslaan', 'save', true) + '</footer>';
+    }
+    app.innerHTML = '<section class="flow">' + body + '</section>';
+  }
+  if (focus) app.querySelector('h1').focus();
+}
+
+app.addEventListener('change', event => {
+  if (event.target.name === 'destination') {
+    choice = Number(event.target.value);
+    document.querySelector('#choice-message').textContent = choice === 1 ?
+      'Je audio en de uitgeschreven tekst gaan naar OpenRouter. Gebruik kan geld kosten.' : '';
+  }
+});
+app.addEventListener('click', event => {
+  const action = event.target.closest('button')?.dataset.action;
+  if (!action) return;
+  if (action.startsWith('tab-')) {
+    page = Number(action.slice(4));
+    detail = '';
+    view = 'settings';
+  } else if (action.startsWith('detail-')) {
+    detail = JSON.parse(app.dataset.entries)[Number(action.slice(7))];
+  } else if (action === 'save' || action === 'save-advanced') {
+    active = action === 'save' ? Array(2).fill(choice === 1 ? 1 : 2) :
+      [0, 1].map(index => Number(document.querySelector('#task-' + index).value));
+    firstRun = false;
+    view = 'settings';
+  } else if (action === 'start') {
+    view = 'choice';
+    choice = null;
+  } else if (action === 'settings') {
+    detail = '';
+    firstRun = false;
+    view = 'settings';
+  } else if (action === 'prepare' && choice === null) {
+    document.querySelector('#choice-message').textContent = 'Kies waar het werk gebeurt.';
+    app.querySelector('input').focus();
+    return;
+  } else {
+    view = action;
+  }
+  render();
+});
+render(false);
+</script>
+</body>
+</html>

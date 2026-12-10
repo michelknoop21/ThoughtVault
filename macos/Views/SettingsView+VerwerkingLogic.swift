@@ -10,64 +10,43 @@ import SwiftUI
 
 extension SettingsView {
 
-    // MARK: Snelle setup
-
-    /// OpenRouter is the install default (NotulenProvider.installDefault) but
-    /// starts without a key.
-    var openRouterNeedsKey: Bool {
-        _ = hostedKeyRevision
-        return activeLocalProvider == .openRouter && !NotulenProvider.openRouter.hasAPIKey
-    }
-
-    /// What "Toepassen" would set. Hosted providers are never picked for the
-    /// user: the current choice stays when it can run, else Apple Intelligence
-    /// or Ollama. OpenRouter without a key stays too: it needs a key, not a
-    /// different provider.
-    var recommendedProvider: NotulenProvider {
-        openRouterNeedsKey ? .openRouter : ProcessingAdvisor.notuleProvider(current: activeLocalProvider)
-    }
-
-    func setupApplied(_ advice: ProcessingAdvisor.TranscriptionAdvice) -> Bool {
-        localTranscriber == LocalTranscriberEngine.whisperKit.rawValue
-            && whisperModel == advice.variant
-            && activeLocalProvider == recommendedProvider
-    }
-
-    func applySetup(_ advice: ProcessingAdvisor.TranscriptionAdvice) {
-        localTranscriber = LocalTranscriberEngine.whisperKit.rawValue
-        whisperModel = advice.variant
-        notulenProvider = recommendedProvider.rawValue
-        if !WhisperModelStore.isInstalled(advice.variant) {
-            WhisperModelStore.shared.download(advice.variant)
+    var processingOverview: some View {
+        let _ = hostedKeyRevision
+        let _ = WhisperModelStore.shared.revision
+        let _ = ParakeetModelStore.shared.states
+        let engine = LocalTranscriberEngine(rawValue: localTranscriber) ?? .whisperKit
+        return VStack(alignment: .leading, spacing: TS.Spacing.md) {
+            ProcessingDestinations(
+                speech: ProcessingSetup.speechDestination(engine: engine, whisperModel: whisperModel,
+                                                          cloudProvider: speechProvider, cloudURL: speechURL, cloudModel: speechModel),
+                minutes: ProcessingSetup.minutesDestination(activeLocalProvider, ollamaURL: ollamaURL, lmStudioURL: lmStudioURL)
+            )
+            if let fallback = NotulenProvider(rawValue: minutesFallback), fallback != activeLocalProvider {
+                let destination = ProcessingSetup.minutesDestination(fallback, ollamaURL: ollamaURL,
+                                                                      lmStudioURL: lmStudioURL, requireConfiguration: false)
+                Text("Bij een fout bij het maken van notulen: \(destination).")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack { processingSetupButton; processingModelsButton }
+                VStack(alignment: .leading) { processingSetupButton; processingModelsButton }
+            }
         }
+        .studioCard(fill: HomeColor.side, border: HomeColor.sideBorder)
     }
 
-    func providerReason() -> String {
-        if openRouterNeedsKey {
-            return String(localized: "OpenRouter heeft nog geen sleutel. Vul die in bij Notulen om notulen te maken.")
+    private var processingSetupButton: some View {
+        Button("Instelling wijzigen") {
+            showProcessingModels = false
+            showProcessingSetup = true
         }
-        let current = activeLocalProvider
-        if recommendedProvider == current {
-            return "Notulen blijven bij \(current.studioName), jouw huidige keuze."
-        }
-        let why = current.apiKeyKeychainKey != nil ? "heeft nog geen sleutel" : "is niet beschikbaar"
-        return "\(current.studioName) \(why), daarom \(recommendedProvider.studioName)."
+            .buttonStyle(.borderedProminent)
     }
 
-    /// Summary of the notule provider in Snelle setup.
-    var setupNotuleValue: String {
-        openRouterNeedsKey ? String(localized: "OpenRouter: sleutel nodig") : recommendedProvider.studioName
-    }
-
-    var setupNotuleDetail: String {
-        openRouterNeedsKey ? String(localized: "Vul je sleutel in om notulen te maken.") : recommendedProvider.studioSubtitle
-    }
-
-    /// Scroll target of "Sleutel invullen" in Snelle setup.
-    static let providerPanelID = "providerPanel"
-
-    func scrollToProviderPanel(_ proxy: ScrollViewProxy) {
-        withAnimation(TS.Animation.smooth) { proxy.scrollTo(Self.providerPanelID, anchor: .top) }
+    private var processingModelsButton: some View {
+        Button("Zelf modellen kiezen") { showProcessingModels.toggle() }
+            .buttonStyle(.bordered)
+            .accessibilityValue(showProcessingModels ? Text("Geopend") : Text("Gesloten"))
     }
 
     // MARK: Whisper model
@@ -202,6 +181,6 @@ extension SettingsView {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(HomeColor.field.opacity(0.45)))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(HomeColor.controlBorder, lineWidth: 1))
-        .id(Self.providerPanelID)
+        .id("providerPanel")
     }
 }

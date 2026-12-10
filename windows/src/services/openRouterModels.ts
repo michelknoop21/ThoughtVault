@@ -84,19 +84,36 @@ export async function openRouterKeyModels(output?: "transcription", typedKey = "
   try {
     const key = typedKey || await loadCredential("openrouter_api_key");
     if (!key) return [];
-    const url = output ? `${OPENROUTER_KEY_MODELS_URL}?output_modalities=${output}` : OPENROUTER_KEY_MODELS_URL;
-    const response = await invoke<{ status: number; body: string }>("proxy_request", {
-      request: { url, method: "GET", headers: { Authorization: `Bearer ${key}` }, body: null, timeout_seconds: 30 },
-    });
-    if (response.status !== 200) return [];
-    const rows: unknown = JSON.parse(response.body).data;
-    if (!Array.isArray(rows)) return [];
+    const rows = await openRouterKeyCatalog(key, output);
     if (!output) rememberReportedPrices(OPENROUTER_API_URL, rows);
-    const outputs = (row: unknown) => (row as { architecture?: { output_modalities?: unknown } })?.architecture?.output_modalities;
-    const kept = rows.filter(row => { const kinds = outputs(row); return !output || !Array.isArray(kinds) || kinds.includes(output); }) as { id?: unknown; name?: unknown }[];
-    for (const row of kept) if (typeof row.id === "string" && typeof row.name === "string" && row.name) openRouterModelNames[row.id] = row.name;
-    return kept.map(row => row.id).filter((id): id is string => typeof id === "string" && id.length > 0);
-  } catch {
-    return [];
+    for (const row of rows) if (row.name) openRouterModelNames[row.id] = row.name;
+    return rows.map(row => row.id);
+  } catch { return []; }
+}
+
+type KeyModel = { id: string; name?: string; pricing?: { prompt?: string; completion?: string } };
+
+/** Unlike the settings picker, the setup flow must distinguish an empty catalog from a failed check. */
+export async function openRouterKeyCatalog(key: string, output?: "transcription"): Promise<KeyModel[]> {
+  const url = output ? `${OPENROUTER_KEY_MODELS_URL}?output_modalities=${output}` : OPENROUTER_KEY_MODELS_URL;
+  const unreachable = "OpenRouter is niet bereikbaar. Controleer je verbinding en probeer opnieuw.";
+  const response = await invoke<{ status: number; body: string }>("proxy_request", {
+    request: { url, method: "GET", headers: { Authorization: `Bearer ${key}` }, body: null, timeout_seconds: 30 },
+  }).catch(() => { throw new Error(unreachable); });
+  if (response.status === 401 || response.status === 403) {
+    throw new Error("OpenRouter weigert deze sleutel. Controleer de sleutel of gebruik een andere.");
   }
+  if (response.status !== 200) throw new Error(unreachable);
+  let rows: unknown;
+  try { rows = JSON.parse(response.body).data; } catch { throw new Error(unreachable); }
+  if (!Array.isArray(rows)) throw new Error(unreachable);
+  const modality = output ?? "text";
+  return rows.filter((row): row is KeyModel => {
+    const item = row as { id?: unknown; architecture?: { output_modalities?: unknown; input_modalities?: unknown } } | null;
+    const outputs = item?.architecture?.output_modalities;
+    const inputs = item?.architecture?.input_modalities;
+    return typeof item?.id === "string" && item.id.length > 0
+      && (!Array.isArray(outputs) || outputs.includes(modality))
+      && (!Array.isArray(inputs) || inputs.includes(output ? "audio" : "text"));
+  });
 }

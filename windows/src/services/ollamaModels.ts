@@ -20,12 +20,29 @@ export function isHostedURL(baseURL: string): boolean {
   } catch { return false; }
 }
 
-export async function fetchOllamaModels(baseURL: string): Promise<string[]> {
+export function isOllamaCloudModel(model: string): boolean {
+  const tag = model.split(":")[1];
+  return tag === "cloud" || Boolean(tag?.endsWith("-cloud"));
+}
+
+export async function isOllamaCompletionModel(baseURL: string, model: string): Promise<boolean> {
+  const base = baseURL.trim().replace(/\/+$/, "").replace(/\/v1$/, "");
+  try {
+    const response = await invoke<{ status: number; body: string }>("proxy_request", {
+      request: { url: `${base}/api/show`, method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model }), timeout_seconds: 10 },
+    });
+    const capabilities = response.status === 200 ? JSON.parse(response.body).capabilities : null;
+    return Array.isArray(capabilities) && capabilities.includes("completion");
+  } catch { return false; }
+}
+
+export async function fetchOllamaModels(baseURL: string, mode: "all" | "lm-studio" | "ollama-local" = "all"): Promise<string[]> {
   const url = new URL(baseURL);
   if (!["http:", "https:"].includes(url.protocol)) throw new Error("Vul een HTTP- of HTTPS-adres in.");
   const base = baseURL.trim().replace(/\/+$/, "").replace(/\/v1$/, "");
   const key = isOllamaCloudURL(baseURL) ? await loadCredential("ollama_api_key") : null;
-  for (const path of ["/v1/models", "/api/tags"]) {
+  for (const path of mode === "lm-studio" ? ["/v1/models"] : mode === "ollama-local" ? ["/api/tags"] : ["/v1/models", "/api/tags"]) {
     try {
       const response = await invoke<{ status: number; body: string }>("proxy_request", {
         request: { url: `${base}${path}`, method: "GET", headers: key ? { Authorization: `Bearer ${key}` } : {}, body: null, timeout_seconds: 10 },
@@ -35,8 +52,14 @@ export async function fetchOllamaModels(baseURL: string): Promise<string[]> {
       const rows: unknown[] = path === "/v1/models" ? body.data : body.models;
       if (!Array.isArray(rows)) continue;
       if (path === "/v1/models") rememberReportedPrices(baseURL, rows);
-      const names = rows.map(row => typeof row === "object" && row !== null ? (row as Record<string, unknown>)[path === "/v1/models" ? "id" : "name"] : null)
-        .filter((name): name is string => typeof name === "string" && name.trim().length > 0);
+      const names = rows.flatMap(row => {
+        if (typeof row !== "object" || row === null) return [];
+        const item = row as Record<string, unknown>;
+        const name = path === "/v1/models" ? item.id : item.name;
+        if (typeof name !== "string" || !name.trim()) return [];
+        if (mode === "ollama-local" && (item.remote_host || item.remote_model || isOllamaCloudModel(name))) return [];
+        return [name];
+      });
       if (names.length) return [...new Set(names)].sort();
     } catch { /* The native Ollama list is the fallback for older servers. */ }
   }

@@ -14,34 +14,32 @@ extension SettingsView {
     func verwerkingPage(_ layout: SettingsLayout) -> some View {
         let specs = SystemSpecs.cached
         let advice = ProcessingAdvisor.cachedTranscription
-        return ScrollViewReader { proxy in ScrollView(.vertical) {
-            HStack(alignment: .top, spacing: layout.gap) {
-                VStack(alignment: .leading, spacing: 18) {
-                    verwerkingHeader
-                    quickSetupCard(advice, proxy)
-                    transcriptionCard(advice)
-                    notuleCard
-                    SettingsCard(icon: "eurosign.circle", title: "Gebruik deze maand") { UsageMonthRows() }
-                    if !layout.twoColumn {
-                        verwerkingSide(specs, advice)
+        return ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 18) {
+                verwerkingHeader
+                processingOverview
+                if showProcessingModels || Self.debugScrollBottom {
+                    HStack(alignment: .top, spacing: layout.gap) {
+                        VStack(alignment: .leading, spacing: 18) {
+                            transcriptionCard(advice)
+                            notuleCard
+                            SettingsCard(icon: "eurosign.circle", title: "Gebruik deze maand") { UsageMonthRows() }
+                            if !layout.twoColumn { verwerkingSide(specs, advice) }
+                        }
+                        .frame(maxWidth: 960, alignment: .leading)
+                        if layout.twoColumn {
+                            verwerkingSide(specs, advice).frame(width: layout.rightWidth)
+                        }
                     }
-                }
-                .frame(maxWidth: 960, alignment: .leading)
-                if layout.twoColumn {
-                    verwerkingSide(specs, advice)
-                        .frame(width: layout.rightWidth)
-                        .padding(.top, 8)
                 }
             }
             .padding(.leading, layout.leading)
             .padding(.trailing, layout.trailing)
-            .padding(.top, 24)
-            .padding(.bottom, 24)
+            .padding(.vertical, 24)
         }
         .scrollIndicators(.never)
         .scrollBounceBehavior(.basedOnSize)
         .defaultScrollAnchor(Self.debugScrollBottom ? .bottom : .top)
-        }
     }
 
     /// Screenshot hook (debug builds only): `-TVDebugBottom YES`.
@@ -55,7 +53,7 @@ extension SettingsView {
 
     private var verwerkingHeader: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Verwerking")
+            Text("Uitschrijven en notulen")
                 .font(.system(size: 30, weight: .bold))
                 .foregroundStyle(HomeColor.text)
                 .accessibilityAddTraits(.isHeader)
@@ -64,89 +62,6 @@ extension SettingsView {
                 .foregroundStyle(HomeColor.text2)
         }
         .padding(.bottom, 10)
-    }
-
-    // MARK: Snelle setup
-
-    private func quickSetupCard(_ advice: ProcessingAdvisor.TranscriptionAdvice, _ proxy: ScrollViewProxy) -> some View {
-        let applied = setupApplied(advice)
-        return VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .top, spacing: 18) {
-                StudioIconTile(systemName: "sparkles", size: 46, tint: HomeColor.lavender)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Snelle setup").font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
-                    Text("Aanbevolen instellingen voor jouw Mac")
-                        .font(.system(size: 20, weight: .bold)).foregroundStyle(HomeColor.text)
-                    Text("Op basis van je systeem en je huidige configuratie stellen we dit voor. Je kunt alles daarna nog aanpassen.")
-                        .font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
-                        .fixedSize(horizontal: false, vertical: true).padding(.top, 2)
-                }
-                Spacer(minLength: 12)
-                VStack(alignment: .trailing, spacing: 14) {
-                    Button { applySetup(advice) } label: {
-                        Text(applied ? "Toegepast" : "Toepassen")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 113, height: 37)
-                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(applied ? HomeColor.violet.opacity(0.35) : HomeColor.violet))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(applied)
-                    Button {
-                        withAnimation(TS.Animation.smooth) { showSetupDetails.toggle() }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text("Bekijk details")
-                            Image(systemName: showSetupDetails ? "chevron.up" : "arrow.right").font(.system(size: 12))
-                        }
-                        .font(.system(size: 13.5)).foregroundStyle(HomeColor.lavender)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            HStack(spacing: 18) {
-                setupChoice(icon: "mic", label: "Transcriptie", value: "Lokaal op deze Mac",
-                            detail: ProcessingAdvisor.displayName(advice.variant))
-                setupChoice(icon: "doc.text", label: "Notulen", value: setupNotuleValue,
-                            detail: setupNotuleDetail,
-                            keyAction: openRouterNeedsKey ? { scrollToProviderPanel(proxy) } : nil)
-            }
-            if showSetupDetails {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(advice.reason)
-                    Text(providerReason())
-                    if !WhisperModelStore.isInstalled(advice.variant) {
-                        Text("Het model is nog niet gedownload. Toepassen start de download.")
-                    }
-                }
-                .font(.system(size: 13)).foregroundStyle(HomeColor.text2)
-            }
-        }
-        .studioCard(fill: HomeColor.violet.opacity(0.10), border: HomeColor.violet.opacity(0.45), padding: 20)
-    }
-
-    private func setupChoice(icon: String, label: String, value: String, detail: String,
-                             keyAction: (() -> Void)? = nil) -> some View {
-        HStack(alignment: .top, spacing: 16) {
-            StudioIconTile(systemName: icon, size: 46, tint: keyAction == nil ? HomeColor.ready : HomeColor.warning)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(label).font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
-                Text(value).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(HomeColor.text)
-                Text(detail).font(.system(size: 13.5)).foregroundStyle(HomeColor.text3)
-            }
-            Spacer(minLength: 6)
-            if let keyAction {
-                Button("Sleutel invullen", action: keyAction)
-                    .buttonStyle(StudioQuietButtonStyle(height: 30))
-            } else {
-                StudioBadge(text: "Aanbevolen")
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(HomeColor.card.opacity(0.7)))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(HomeColor.cardBorder, lineWidth: 1))
     }
 
     // MARK: Card header
@@ -230,7 +145,7 @@ extension SettingsView {
                 ParakeetModelRows().frame(maxWidth: 560, alignment: .leading)
             }
         } else if localTranscriber == LocalTranscriberEngine.cloudAPI.rawValue {
-            CloudSTTConfig()
+            CloudSTTConfig { hostedKeyRevision += 1 }
         } else {
             Text("Apple Spraakherkenning werkt direct, zonder download.")
                 .font(.system(size: 13)).foregroundStyle(HomeColor.text3)

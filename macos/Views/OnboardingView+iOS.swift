@@ -15,7 +15,7 @@ import SwiftUI
 extension OnboardingView {
 
     /// Counted steps on iOS; `.spraak` is part of the microphone step.
-    private var iosSteps: [OnboardingStep] { [.welcome, .microphoon, .agenda, .notulen, .profiel] }
+    private var iosSteps: [OnboardingStep] { [.notulen, .welcome, .microphoon, .agenda, .profiel] }
 
     private var iosIndex: Int? { iosSteps.firstIndex(of: currentStep == .spraak ? .microphoon : currentStep) }
 
@@ -29,7 +29,7 @@ extension OnboardingView {
                 case .welcome: welcomeHero
                 case .microphoon, .spraak: permissionStep
                 case .agenda: reused(agendaStep)
-                case .notulen: notulenStep
+                case .notulen: processingChoice
                 case .profiel: reused(profielStep)
                 default: reused(klaarStep)
                 }
@@ -278,7 +278,7 @@ extension OnboardingView {
                     .buttonStyle(.plain)
                 }
             case .notulen:
-                notulenIOSFooter
+                EmptyView()
             case .klaar:
                 primaryButton("Maak je eerste opname") {
                     pendingFirstRecording = true

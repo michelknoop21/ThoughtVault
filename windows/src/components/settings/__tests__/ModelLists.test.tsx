@@ -6,7 +6,6 @@ type Request = { url: string; headers?: Record<string, string> };
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
-import { NotulenStep } from "../../onboarding/NotulenStep";
 import { CappedModelSelect } from "../CappedModelSelect";
 import { CloudSttSettings } from "../CloudSttSettings";
 import { deleteCredential, storeCredential } from "../../../services/tauriCommands";
@@ -30,12 +29,6 @@ let host: HTMLDivElement;
 let root: Root;
 const options = () => [...host.querySelectorAll("option")].map(option => option.value);
 const flush = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
-const type = (value: string) => act(async () => {
-  const input = host.querySelector<HTMLInputElement>("#onb-key-input")!;
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-});
-
 beforeEach(() => {
   vi.useFakeTimers();
   keys.clear();
@@ -103,23 +96,4 @@ it.each([
   if (provider === "anthropic") expect(requests[0].headers).toMatchObject({ "x-api-key": "sk-test", "anthropic-version": "2023-06-01" });
   for (const model of shown) expect(options()).toContain(model);
   for (const model of hidden) expect(options()).not.toContain(model);
-});
-
-it("shows the models of a pasted wizard key without saving it, and never sends it to another provider", async () => {
-  await act(async () => root.render(<NotulenStep onBack={vi.fn()} onDone={vi.fn()} />));
-  await flush();
-  await type("sk-or-pasted");
-  expect(requests).toEqual([]); // waits for a pause in typing
-  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
-  expect(requests.map(request => request.headers?.Authorization)).toEqual(["Bearer sk-or-pasted"]);
-  expect(options()).toContain("vendor/new-model");
-  expect(keys.size).toBe(0);
-
-  requests = [];
-  await type("sk-or-second");
-  const other = [...host.querySelectorAll("button")].find(button => button.textContent?.startsWith("Andere aanbieder"))!;
-  await act(async () => other.click());
-  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
-  expect(requests).toEqual([]);
-  expect(options()).not.toContain("vendor/new-model");
 });

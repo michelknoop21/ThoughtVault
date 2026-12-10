@@ -12,35 +12,44 @@
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case algemeen, verwerking, woordenlijst, notulen, huisstijlen, agenda, obsidian, account, geavanceerd
+    case opnemen, verwerking, profielen, opslag, app
+    // Older shortcut values still open their specific content.
+    case algemeen, woordenlijst, notulen, huisstijlen, agenda, obsidian, account, geavanceerd
 
+    static let categories: [Self] = [.opnemen, .verwerking, .profielen, .opslag, .app]
     var id: String { rawValue }
 
-    var title: String {
+    var category: Self {
         switch self {
-        case .algemeen:    return "Algemeen"
-        case .verwerking:  return "Verwerking"
-        case .woordenlijst: return "Woordenlijst"
-        case .notulen:     return "Notulen"
-        case .huisstijlen: return "Huisstijlen"
-        case .agenda:      return "Agenda"
-        case .obsidian:    return "Apps & export"
-        case .account:     return "Account"
-        case .geavanceerd: return "Geavanceerd"
+        case .agenda, .geavanceerd: .opnemen
+        case .notulen, .woordenlijst, .huisstijlen: .profielen
+        case .obsidian: .opslag
+        case .algemeen, .account: .app
+        default: self
+        }
+    }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .opnemen: "Opnemen"
+        case .verwerking: "Uitschrijven en notulen"
+        case .profielen: "Profielen en opmaak"
+        case .opslag: "Opslag en koppelingen"
+        case .app: "App en ondersteuning"
+        case .woordenlijst: "Woordenlijst"
+        case .notulen: "Profielen en voorkeuren"
+        case .huisstijlen: "Huisstijlen"
+        default: category.title
         }
     }
 
     var icon: String {
-        switch self {
-        case .algemeen:    return "gear"
-        case .verwerking:  return "waveform"
-        case .woordenlijst: return "character.book.closed"
-        case .notulen:     return "doc.text"
-        case .huisstijlen: return "paintpalette"
-        case .agenda:      return "calendar"
-        case .obsidian:    return "tray.and.arrow.down"
-        case .account:     return "person"
-        case .geavanceerd: return "slider.horizontal.3"
+        switch category {
+        case .opnemen: "mic"
+        case .verwerking: "waveform"
+        case .profielen: "doc.text"
+        case .opslag: "tray.and.arrow.down"
+        default: "gear"
         }
     }
 }
@@ -91,30 +100,43 @@ extension SettingsView {
 
     @ViewBuilder
     private func tabContent(_ layout: SettingsLayout) -> some View {
-        switch settingsTab {
-        case .verwerking:  verwerkingPage(layout)
-        case .woordenlijst:
-            PersonalCorrectionsView(profiles: profiles)
-                .padding(.leading, layout.leading).padding(.trailing, layout.trailing)
-                .padding(.vertical, 24)
-        case .algemeen:    algemeenCards(layout)
-        case .notulen:     notulenCards(layout)
-        case .huisstijlen: DocumentBrandingView()
-        case .agenda:      agendaCards(layout)
-        case .obsidian:    obsidianCards(layout)
-        case .account:     accountCards(layout)
-        case .geavanceerd: geavanceerdCards(layout)
+        switch settingsTab.category {
+        case .verwerking: verwerkingPage(layout)
+        case .opnemen: agendaCards(layout)
+        case .opslag: obsidianCards(layout)
+        case .app: accountCards(layout)
+        case .profielen:
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    ForEach([SettingsTab.notulen, .woordenlijst, .huisstijlen]) { tab in
+                        Button(tab.title) { settingsTab = tab }
+                            .buttonStyle(.bordered)
+                            .accessibilityAddTraits((settingsTab == tab || settingsTab == .profielen && tab == .notulen) ? .isSelected : [])
+                    }
+                }
+                .padding(.horizontal, layout.leading)
+                .padding(.top, 16)
+                switch settingsTab {
+                case .woordenlijst:
+                    PersonalCorrectionsView(profiles: profiles)
+                        .padding(.leading, layout.leading).padding(.trailing, layout.trailing)
+                        .padding(.vertical, 24)
+                case .huisstijlen: DocumentBrandingView()
+                default: notulenCards(layout)
+                }
+            }
+        default: EmptyView()
         }
     }
 
     private var studioTabBar: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 2) {
-                ForEach(SettingsTab.allCases) { studioTabButton($0) }
+                ForEach(SettingsTab.categories) { studioTabButton($0) }
             }
             .fixedSize(horizontal: true, vertical: false)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 2)], spacing: 2) {
-                ForEach(SettingsTab.allCases) { studioTabButton($0).frame(maxWidth: .infinity) }
+                ForEach(SettingsTab.categories) { studioTabButton($0).frame(maxWidth: .infinity) }
             }
         }
         .padding(3)
@@ -124,7 +146,7 @@ extension SettingsView {
     }
 
     private func studioTabButton(_ tab: SettingsTab) -> some View {
-        let selected = settingsTab == tab
+        let selected = settingsTab.category == tab
         return Button { settingsTab = tab } label: {
             HStack(spacing: 8) {
                 Image(systemName: tab.icon).font(.system(size: 14)).frame(width: 16)

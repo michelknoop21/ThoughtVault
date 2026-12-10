@@ -78,7 +78,12 @@ struct SettingsView: View {
     #endif
     // Verwerking page (SettingsView+Verwerking / +VerwerkingIOS).
     @State var showManualModel: Bool = false
-    @State var showSetupDetails: Bool = false
+    @State var showProcessingSetup = false
+    @State var showProcessingModels = false
+    @AppStorage(CloudSTTProvider.providerDefaultsKey) var speechProvider = CloudSTTProvider.openai
+    @AppStorage(CloudSTTProvider.baseURLDefaultsKey) var speechURL = ""
+    @AppStorage(CloudSTTProvider.modelDefaultsKey) var speechModel = ""
+    @AppStorage(NotuleGenerator.fallbackProviderKey) var minutesFallback = ""
     @State var showTranscriptionHelp: Bool = false
     @State var showNotuleHelp: Bool = false
     /// Bumped when a hosted provider key changes; the Keychain is not observable.
@@ -100,17 +105,19 @@ struct SettingsView: View {
                 isCompact = width < 640
             }
         }
+        .sheet(isPresented: $showProcessingSetup) {
+            ProcessingSetupView(onDone: {
+                hostedKeyRevision += 1
+                showProcessingSetup = false
+            }, onClose: { showProcessingSetup = false })
+            #if os(macOS)
+            .frame(width: 580, height: 470)
+            #endif
+        }
         .navigationTitle("Instellingen")
         .onAppear {
             guard !IOSDebug.supportSettingsSnapshot else { return }
             loadApiKey()
-            #if os(macOS)
-            let ollamaEndpoint = URL(string: ollamaURL.trimmingCharacters(in: .whitespacesAndNewlines))
-            if activeLocalProvider == .ollama, ollamaEndpoint?.scheme?.lowercased() == "https", ollamaEndpoint?.host?.lowercased() == "ollama.com" {
-                UserDefaults.standard.set(ollamaModel, forKey: "ollamaCloudModel")
-                notulenProvider = NotulenProvider.ollamaCloud.rawValue
-            }
-            #endif
             obsidianApiKey = KeychainService.shared.load(for: ObsidianService.apiKeyKeychainKey) ?? ""
             Task {
                 await loadProfiles()

@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct CloudSTTConfig: View {
+    var onKeyChange: () -> Void = {}
     @AppStorage(CloudSTTProvider.providerDefaultsKey) private var providerRaw = CloudSTTProvider.openai.rawValue
     @AppStorage(CloudSTTProvider.modelDefaultsKey) private var model = ""
     @AppStorage(CloudSTTProvider.baseURLDefaultsKey) private var baseURL = ""
@@ -83,7 +84,10 @@ struct CloudSTTConfig: View {
                 .foregroundStyle(Color.labelTertiary)
         }
         .onAppear(perform: syncProvider)
-        .onChange(of: providerRaw) { _, _ in syncProvider() }
+        .onChange(of: providerRaw) { _, _ in
+            syncProvider()
+            if !provider.keeps(model), let first = provider.models.first { model = first }
+        }
         .task(id: providerRaw) { await loadList() }
     }
 
@@ -93,7 +97,6 @@ struct CloudSTTConfig: View {
         listed = []
         names = [:]
         apiKey = KeychainService.shared.load(for: provider.keychainKey) ?? ""
-        if !provider.keeps(model), let first = provider.models.first { model = first }
     }
 
     /// OpenRouter limits transcription models per key; once its list is known the model must be on it.
@@ -103,7 +106,6 @@ struct CloudSTTConfig: View {
         guard provider == .openrouter else { return }
         listed = list
         names = listNames
-        if !list.isEmpty, !list.contains(model), let first = choices.first { model = first }
     }
 
     /// Waits for a pause in typing so partial keys never reach the Keychain.
@@ -122,6 +124,7 @@ struct CloudSTTConfig: View {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed != (KeychainService.shared.load(for: key) ?? "") else { return }
         if trimmed.isEmpty { KeychainService.shared.delete(for: key) } else { try? KeychainService.shared.save(trimmed, for: key) }
+        onKeyChange()
         Task { await loadList() }
     }
 }

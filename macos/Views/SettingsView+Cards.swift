@@ -56,28 +56,12 @@ extension SettingsView {
         .scrollBounceBehavior(.basedOnSize)
     }
 
-    // MARK: Algemeen
-
-    func algemeenCards(_ layout: SettingsLayout) -> some View {
-        cardsPage(layout) {
-            SettingsCard(icon: "icloud", title: "iCloud") { NotuleSyncSettingsView() }
-            #if !APP_STORE
-            SettingsCard(icon: "arrow.triangle.2.circlepath", title: "Updates") { updatesRows }
-            #endif
-            // No server to connect to in local mode.
-        } right: {
-            SettingsCard(icon: "info.circle", title: "Over") { overRows }
-        }
-    }
-
     // MARK: Notulen
 
     func notulenCards(_ layout: SettingsLayout) -> some View {
         cardsPage(layout) {
             SettingsCard(icon: "doc.text", title: "Profielen",
                          subtitle: "Het standaard profiel wordt automatisch geselecteerd bij een nieuwe opname.") { profielenRows }
-            SettingsCard(icon: "arrow.counterclockwise", title: "Onboarding",
-                         subtitle: "Doorloop de welkomststappen en toestemmingen opnieuw, bijvoorbeeld om je profiel of permissies opnieuw in te stellen.") { onboardingRows }
         } right: {
             SettingsCard(icon: "person.crop.circle", title: "Profiel", subtitle: "Over jou") {
                 ProfileSettingsView(embedded: true)
@@ -89,6 +73,7 @@ extension SettingsView {
 
     func agendaCards(_ layout: SettingsLayout) -> some View {
         cardsColumn(layout) {
+            SettingsCard(icon: "lock.shield", title: "Microfoon en systeemaudio") { permissiesRows }
             SettingsCard(icon: "calendar", title: "Agenda",
                          subtitle: "ThoughtVault detecteert Teams-, Zoom- en Meet-vergaderingen en biedt een snelkoppeling om opnames te starten.") { agendaRows }
         }
@@ -98,6 +83,7 @@ extension SettingsView {
 
     func obsidianCards(_ layout: SettingsLayout) -> some View {
         vaultFolderImporter(cardsPage(layout) {
+            SettingsCard(icon: "icloud", title: "iCloud") { NotuleSyncSettingsView() }
             SettingsCard(icon: "tray.and.arrow.down", title: "Obsidian-koppeling", subtitle: LocalizedStringKey(obsidianFooterText)) { obsidianRows }
             #if os(macOS)
             SettingsCard(icon: "cpu", title: "AI-koppeling (MCP)",
@@ -120,11 +106,17 @@ extension SettingsView {
         cardsPage(layout) {
             SettingsCard(icon: "person", title: "Lokale app",
                          subtitle: "Deze app werkt lokaal zonder ThoughtVault-login.") {
-                Text("Je profiel stel je in bij Notulen.")
+                Text("Je profiel stel je in bij Profielen en opmaak.")
                     .font(.system(size: 13.5)).foregroundStyle(HomeColor.text2)
             }
             supportContactCard
         } right: {
+            #if !APP_STORE
+            SettingsCard(icon: "arrow.triangle.2.circlepath", title: "Updates") { updatesRows }
+            #endif
+            SettingsCard(icon: "arrow.counterclockwise", title: "Onboarding",
+                         subtitle: "Doorloop de welkomststappen en toestemmingen opnieuw, bijvoorbeeld om je profiel of permissies opnieuw in te stellen.") { onboardingRows }
+            SettingsCard(icon: "info.circle", title: "Over") { overRows }
             supportCard
         }
         .onAppear {
@@ -214,11 +206,5 @@ extension SettingsView {
 
     // MARK: Geavanceerd
 
-    func geavanceerdCards(_ layout: SettingsLayout) -> some View {
-        cardsColumn(layout) {
-            SettingsCard(icon: "lock.shield", title: "Permissies") { permissiesRows }
-            BrandFooter()
-        }
-    }
 }
 #endif

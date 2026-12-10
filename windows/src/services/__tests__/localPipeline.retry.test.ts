@@ -174,7 +174,7 @@ it("keeps the recording retryable instead of downloading a missing model without
   await processLocally("C:/eigen opnamen/één overleg.wav", "standaard", "microphone", [], 12, "local-needs-model");
   expect(useRecordingStore.getState().backgroundTasks[0]).toMatchObject({
     task_id: "local-needs-model", status: "failed", local_audio_path: "C:/eigen opnamen/één overleg.wav",
-    error_message: expect.stringContaining("Instellingen → Verwerking"),
+    error_message: expect.stringContaining("Instellingen › Uitschrijven en notulen › Zelf modellen kiezen"),
   });
   expect(invoke).not.toHaveBeenCalledWith("download_whisper_model", expect.anything());
   expect(invoke).not.toHaveBeenCalledWith("transcribe_local", expect.anything());

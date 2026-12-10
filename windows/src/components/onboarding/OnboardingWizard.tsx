@@ -12,12 +12,11 @@ import { usePersonProfileStore } from "../../stores/personProfileStore";
 import { BrandBar } from "../brand/BrandBar";
 import { BrandFooter } from "../brand/BrandFooter";
 import appLogo from "../../assets/app-logo.png";
-import { NotulenStep } from "./NotulenStep";
+import { ProcessingSetup } from "./ProcessingSetup";
 
 type Step = 0 | 1 | 2 | 3 | 4;
 
-const STEPS = ["Welkom", "Microfoon", "Notulen", "Profiel", "Klaar"];
-const NOTULEN_STEP = 2;
+const STEPS = ["Uitschrijven en notulen", "Welkom", "Microfoon", "Profiel", "Klaar"];
 
 export function OnboardingWizard() {
   const [step, setStep] = useState<Step>(0);
@@ -94,14 +93,16 @@ export function OnboardingWizard() {
           </div>
           <div className="onb-panel" ref={panel}>
             <div key={step} className="onb-content">
-              {step === 0 && (
+              {step === 0 && <ProcessingSetup firstRun onDone={handleNext} onClose={handleComplete} />}
+
+              {step === 1 && (
                 <StepContent
                   title="Welkom bij ThoughtVault"
                   description="Neem vergaderingen op, genereer automatisch notulen en sla alles overzichtelijk op."
                 />
               )}
 
-              {step === 1 && (
+              {step === 2 && (
                 <StepContent
                   icon={<StepIcon icon={<MicRecord24Regular style={{ fontSize: 28 }} />} />}
                   title="Microfoon instellen"
@@ -112,8 +113,6 @@ export function OnboardingWizard() {
                   </p>
                 </StepContent>
               )}
-
-              {step === NOTULEN_STEP && <NotulenStep onBack={handleBack} onDone={handleNext} />}
 
               {step === 3 && (
                 <StepContent
@@ -171,8 +170,7 @@ export function OnboardingWizard() {
               )}
             </div>
 
-            {/* Navigation; the notulen step has its own footer */}
-            {step !== NOTULEN_STEP && <div className="onb-footer">
+            {step !== 0 && <div className="onb-footer">
               {step > 0 ? (
                 <button
                   onClick={handleBack}

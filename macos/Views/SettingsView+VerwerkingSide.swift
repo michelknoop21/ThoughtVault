@@ -13,7 +13,6 @@ extension SettingsView {
         VStack(spacing: 18) {
             macCard(specs)
             if localTranscriber != LocalTranscriberEngine.cloudAPI.rawValue { modelCard(advice) }
-            privacyCard
         }
     }
 
@@ -172,66 +171,6 @@ extension SettingsView {
             return variant[range].replacingOccurrences(of: "MB", with: " MB")
         }
         return nil
-    }
-
-    // MARK: Privacy & gegevens
-
-    private var privacyCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 14) {
-                StudioIconTile(systemName: "shield", size: 40, tint: HomeColor.warning)
-                Text("Privacy & gegevens").font(.system(size: 17, weight: .semibold)).foregroundStyle(HomeColor.text)
-            }
-            if localTranscriber == LocalTranscriberEngine.cloudAPI.rawValue {
-                privacyRow(icon: "cloud", tint: HomeColor.lavender, title: "Transcriptie (cloud-API)",
-                           text: "Audio gaat naar \(cloudSTTProviderName) voor transcriptie.")
-            } else {
-                privacyRow(icon: "mic", tint: HomeColor.ready, title: "Transcriptie (lokaal)",
-                           text: "Audio en transcript blijven op deze Mac.")
-            }
-            privacyRow(icon: notuleLeavesDevice ? "cloud" : "doc.text", tint: notuleLeavesDevice ? HomeColor.lavender : HomeColor.ready,
-                       title: "Notulen (\(activeLocalProvider.studioName))", text: notulePrivacyText)
-        }
-        .studioCard(fill: HomeColor.side, border: HomeColor.sideBorder)
-    }
-
-    private func privacyRow(icon: String, tint: Color, title: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            StudioIconTile(systemName: icon, size: 40, tint: tint)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(HomeColor.text)
-                Text(text).font(.system(size: 12.5)).foregroundStyle(HomeColor.text2).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var cloudSTTProviderName: String {
-        let provider = CloudSTTProvider(rawValue: UserDefaults.standard.string(forKey: CloudSTTProvider.providerDefaultsKey) ?? "") ?? .openai
-        return provider == .custom ? "het opgegeven adres" : provider.displayName
-    }
-
-    /// Ollama on an https endpoint is Ollama Cloud; hosted providers always leave the Mac.
-    private var notuleLeavesDevice: Bool {
-        switch activeLocalProvider {
-        case .openAI, .anthropic, .ollamaCloud, .openAICompatible, .openRouter: return true
-        case .ollama:             return ollamaURL.lowercased().hasPrefix("https://")
-        default:                  return false
-        }
-    }
-
-    private var notulePrivacyText: String {
-        switch activeLocalProvider {
-        case .openAI:    return "Het transcript wordt naar OpenAI gestuurd om de notulen te maken."
-        case .anthropic: return "Het transcript wordt naar Anthropic gestuurd om de notulen te maken."
-        case .ollamaCloud: return "Het transcript wordt naar Ollama Cloud gestuurd om de notulen te maken."
-        case .openAICompatible: return "Het transcript wordt naar het adres van je eigen aanbieder gestuurd om de notulen te maken."
-        case .openRouter: return "Het transcript wordt naar OpenRouter gestuurd. De kosten lopen via je eigen account."
-        case .ollama:    return notuleLeavesDevice ? "Het transcript wordt naar Ollama Cloud gestuurd om de notulen te maken."
-                                                   : "Het transcript blijft op je eigen Ollama-server."
-        case .lmStudio:  return "Het transcript blijft op je eigen LM Studio-server."
-        default:         return "Het transcript blijft op dit apparaat."
-        }
     }
 }
 #endif

@@ -71,7 +71,7 @@ final class AnthropicLLMService: LLMService, @unchecked Sendable {
         onProgress: @Sendable (String) -> Void
     ) async throws -> String {
         guard var request = request("/v1/messages") else {
-            throw LLMError.generationFailed("Vul je API-sleutel in bij Instellingen > Verwerking.")
+            throw LLMError.generationFailed("Vul je API-sleutel in bij Instellingen › Uitschrijven en notulen › Zelf modellen kiezen.")
         }
         let transcription = try await summarizeUntilFits(
             transcription,
@@ -147,7 +147,7 @@ final class AnthropicLLMService: LLMService, @unchecked Sendable {
 
     func complete(system: String, user: String) async throws -> String {
         guard var request = request("/v1/messages") else {
-            throw LLMError.generationFailed("Vul je API-sleutel in bij Instellingen > Verwerking.")
+            throw LLMError.generationFailed("Vul je API-sleutel in bij Instellingen › Uitschrijven en notulen › Zelf modellen kiezen.")
         }
         let body: [String: Any] = [
             "model": model,

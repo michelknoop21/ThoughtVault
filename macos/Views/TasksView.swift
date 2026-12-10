@@ -250,9 +250,13 @@ private struct TaskRow: View {
                 Button {
                     onRestart()
                 } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 14))
+                    // Visible title so the recovery action is found without hovering (TV-000038).
+                    Label("Opnieuw starten", systemImage: "arrow.clockwise")
+                        .labelStyle(.titleAndIcon)
+                        .font(TS.Font.caption)
                         .foregroundStyle(Color.brandPrimary)
+                        .lineLimit(1)
+                        .fixedSize()
                 }
                 .buttonStyle(.plain)
                 .help("Opnieuw starten")

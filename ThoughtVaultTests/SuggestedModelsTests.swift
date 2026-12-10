@@ -110,7 +110,7 @@ final class SuggestedModelsTests: XCTestCase {
         XCTAssertFalse(SuggestedModels.isAllowed("gpt-5.6-sol", provider: .openAICompatible))
         XCTAssertNil(SuggestedModels.refusal(for: "eigen-llama-70b", provider: .openAICompatible))
         let refusal = SuggestedModels.refusal(for: "gpt-5.6-sol", provider: .openAICompatible)
-        XCTAssertEqual(refusal, "gpt-5.6-sol valt boven de prijsgrens en is niet gebruikt. Kies een goedkoper model bij Instellingen > Verwerking.")
+        XCTAssertEqual(refusal, "gpt-5.6-sol valt boven de prijsgrens en is niet gebruikt. Kies een goedkoper model bij Instellingen › Uitschrijven en notulen › Zelf modellen kiezen.")
         // Providers with suggestions fall back instead of refusing.
         XCTAssertNil(SuggestedModels.refusal(for: "anthropic/claude-opus-5", provider: .openRouter))
         XCTAssertFalse(SuggestedModels.isAllowed("vendor/unknown", provider: .openRouter))
@@ -143,7 +143,7 @@ final class SuggestedModelsTests: XCTestCase {
             XCTFail("an over-cap model was sent")
         } catch {
             XCTAssertEqual(error.localizedDescription,
-                           "Generatie mislukt: gpt-5.6-sol valt boven de prijsgrens en is niet gebruikt. Kies een goedkoper model bij Instellingen > Verwerking.")
+                           "Generatie mislukt: gpt-5.6-sol valt boven de prijsgrens en is niet gebruikt. Kies een goedkoper model bij Instellingen › Uitschrijven en notulen › Zelf modellen kiezen.")
         }
     }
 

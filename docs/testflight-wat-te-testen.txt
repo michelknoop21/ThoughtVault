@@ -1,2 +1,2 @@
-versie: 1.0.373
-Je ziet nu in Instellingen bij Uitschrijven en notulen waar je opname wordt uitgeschreven en waar je notulen worden gemaakt. Open Instelling wijzigen en kijk of je bij OpenRouter vooraf ziet welke gegevens worden verstuurd. Kies daarna Annuleren en controleer of beide instellingen hetzelfde zijn gebleven. Wil je alleen de manier van notulen maken aanpassen? Dat kan via Zelf modellen kiezen.
+versie: 1.0.374
+Een mislukte of onderbroken taak staat onder Taken bij Geschiedenis. In die rij zie je nu de knop Opnieuw starten. Klik erop en controleer of het venster Opnieuw verwerken opent met de titel en het profiel van de taak. Kies Annuleer als je niets wilt verwerken. Bij een voltooide of geannuleerde taak hoort de knop niet te staan.

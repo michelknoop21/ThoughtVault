@@ -47,52 +47,63 @@ struct TaskHistorySection: View {
 
     private func row(_ entry: TaskHistoryEntry) -> some View {
         let running = recordingVM.isHistoryTaskRunning(entry)
-        return HStack(alignment: .top, spacing: TS.Spacing.sm) {
-            Button { detailId = entry.id } label: {
-                HStack(alignment: .top, spacing: TS.Spacing.sm) {
-                    Image(systemName: icon(entry, running: running))
-                        .font(.system(size: 16))
-                        .foregroundStyle(tint(entry, running: running))
-                        .frame(width: 24, height: 24)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(entry.title)
-                            .font(TS.Font.footnoteSemibold)
-                            .foregroundStyle(Color.labelPrimary)
-                            .lineLimit(isCompact ? 2 : 1)
-                        Text(meta(entry))
-                            .font(TS.Font.caption)
-                            .foregroundStyle(Color.labelTertiary)
-                            .lineLimit(2)
-                        if entry.status == .error, !entry.isCancelled, let error = entry.errorMessage {
-                            Text(error)
+        let restartable = Self.offersRestart(entry, running: running) && recordingVM.canReprocess(entry)
+        return VStack(alignment: .leading, spacing: TS.Spacing.xs) {
+            HStack(alignment: .top, spacing: TS.Spacing.sm) {
+                Button { detailId = entry.id } label: {
+                    HStack(alignment: .top, spacing: TS.Spacing.sm) {
+                        Image(systemName: icon(entry, running: running))
+                            .font(.system(size: 16))
+                            .foregroundStyle(tint(entry, running: running))
+                            .frame(width: 24, height: 24)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(entry.title)
+                                .font(TS.Font.footnoteSemibold)
+                                .foregroundStyle(Color.labelPrimary)
+                                .lineLimit(isCompact ? 2 : 1)
+                            Text(meta(entry))
                                 .font(TS.Font.caption)
-                                .foregroundStyle(Color.statusError)
+                                .foregroundStyle(Color.labelTertiary)
                                 .lineLimit(2)
+                            if entry.status == .error, !entry.isCancelled, let error = entry.errorMessage {
+                                Text(error)
+                                    .font(TS.Font.caption)
+                                    .foregroundStyle(Color.statusError)
+                                    .lineLimit(2)
+                            }
                         }
+                        Spacer(minLength: TS.Spacing.xs)
+                        StatusBadge(status: entry.status, label: TaskHistoryFormat.outcome(entry, isRunning: running))
                     }
-                    Spacer(minLength: TS.Spacing.xs)
-                    StatusBadge(status: entry.status, label: TaskHistoryFormat.outcome(entry, isRunning: running))
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Toont de details van deze taak")
+                .buttonStyle(.plain)
+                .accessibilityHint("Toont de details van deze taak")
 
-            Menu {
-                TaskHistoryMenuItems(entry: entry, action: $action,
-                                     onDetails: { detailId = entry.id }, onOpenTranscript: onOpenTranscript)
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.system(size: 16))
-                    .foregroundStyle(Color.labelSecondary)
-                    .frame(width: 28, height: 28)
-            }
+                // A failed or interrupted task lands here right away, so the recovery
+                // action needs a visible title in the row itself (TV-000038).
+                if !isCompact, restartable { restartButton(entry) }
+
+                Menu {
+                    TaskHistoryMenuItems(entry: entry, action: $action,
+                                         onDetails: { detailId = entry.id }, onOpenTranscript: onOpenTranscript)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Color.labelSecondary)
+                        .frame(width: 28, height: 28)
+                }
 #if os(macOS)
-            .menuStyle(.borderlessButton)
+                .menuStyle(.borderlessButton)
 #endif
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .accessibilityLabel("Acties voor \(entry.title)")
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel("Acties voor \(entry.title)")
+            }
+            // Narrow windows: below the text, aligned with the title, so status and title keep their room.
+            if isCompact, restartable {
+                restartButton(entry).padding(.leading, 24 + TS.Spacing.sm)
+            }
         }
         .padding(TS.Spacing.md)
 #if os(iOS)
@@ -104,6 +115,25 @@ struct TaskHistorySection: View {
             TaskHistoryMenuItems(entry: entry, action: $action,
                                  onDetails: { detailId = entry.id }, onOpenTranscript: onOpenTranscript)
         }
+    }
+
+    private func restartButton(_ entry: TaskHistoryEntry) -> some View {
+        Button { action = .reprocess(entry) } label: {
+            Label("Opnieuw starten", systemImage: "arrow.clockwise")
+                .labelStyle(.titleAndIcon)
+                .font(TS.Font.caption)
+                .foregroundStyle(Color.brandPrimary)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .buttonStyle(.plain)
+        .frame(minHeight: 28)
+        .help("Opnieuw starten")
+    }
+
+    /// Failed or interrupted entries get a visible restart button; finished and cancelled ones do not.
+    static func offersRestart(_ entry: TaskHistoryEntry, running: Bool) -> Bool {
+        !running && !entry.isCancelled && entry.status != .completed
     }
 
     private func meta(_ entry: TaskHistoryEntry) -> String {

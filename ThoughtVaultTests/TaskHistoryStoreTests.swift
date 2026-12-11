@@ -44,6 +44,24 @@ final class TaskHistoryStoreTests: XCTestCase {
         XCTAssertEqual(entry.outcomeLabel, "Voltooid")
     }
 
+    func testRestartButtonOnlyForFailedOrInterruptedEntries() throws {
+        let store = TaskHistoryStore(url: url)
+        store.track(task("failed", status: .transcribing), context: context)
+        store.track(task("failed", status: .error, error: "Time-out"), context: context)
+        store.track(task("done", status: .transcribing), context: context)
+        store.track(task("done", status: .completed), context: context)
+        store.track(task("cancelled", status: .transcribing), context: context)
+        store.track(task("cancelled", status: .error, error: TaskHistoryEntry.cancelledMessage), context: context)
+        store.track(task("interrupted", status: .generatingLocal), context: context)
+
+        let failed = try XCTUnwrap(store.entry("failed"))
+        XCTAssertTrue(TaskHistorySection.offersRestart(failed, running: false))
+        XCTAssertFalse(TaskHistorySection.offersRestart(failed, running: true))
+        XCTAssertTrue(TaskHistorySection.offersRestart(try XCTUnwrap(store.entry("interrupted")), running: false))
+        XCTAssertFalse(TaskHistorySection.offersRestart(try XCTUnwrap(store.entry("done")), running: false))
+        XCTAssertFalse(TaskHistorySection.offersRestart(try XCTUnwrap(store.entry("cancelled")), running: false))
+    }
+
     func testUpdateRemoveAndCancelledOutcome() {
         let store = TaskHistoryStore(url: url)
         store.track(task(status: .transcribing), context: context)

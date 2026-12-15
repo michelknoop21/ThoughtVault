@@ -21,6 +21,7 @@ fn command_failure(app: &AppHandle, code: RecordingDiagnosticCode, message: impl
 /// Shared recording state stored in Tauri's managed state.
 /// Uses channels to avoid storing non-Send cpal Streams in state.
 pub struct RecordingState {
+    voys_id: Option<String>,
     pub terminal: Option<Arc<TerminalDiagnostic>>,
     pub cmd_tx: Option<mpsc::Sender<RecordingCommand>>,
     pub is_recording: bool,
@@ -32,6 +33,7 @@ pub struct RecordingState {
 impl Default for RecordingState {
     fn default() -> Self {
         Self {
+            voys_id: None,
             terminal: None,
             cmd_tx: None,
             is_recording: false,
@@ -59,6 +61,7 @@ pub async fn get_audio_devices() -> Result<Vec<AudioDevice>, String> {
 pub async fn start_recording(
     app: AppHandle,
     state: tauri::State<'_, SharedRecordingState>,
+    voys_id: Option<String>,
     device_id: Option<String>,
     mode: String,
     output_dir: String,
@@ -71,6 +74,9 @@ pub async fn start_recording(
             return Err(RecordingCommandError::expected("Er loopt al een opname"));
         }
 
+        if voys_id.as_deref().is_some_and(|id| !crate::voys::active(id)) {
+            return Err(RecordingCommandError::expected("Het telefoongesprek is niet actief"));
+        }
         let recording_mode = match mode.as_str() {
             "combined" => RecordingMode::Combined,
             _ => RecordingMode::Microphone,
@@ -151,6 +157,7 @@ pub async fn start_recording(
 
         guard.terminal = Some(Arc::clone(&terminal));
         guard.cmd_tx = Some(cmd_tx);
+        guard.voys_id = voys_id;
         guard.is_recording = true;
         guard.is_paused = false;
         guard.file_path = Some(file_path.clone());
@@ -254,6 +261,9 @@ pub async fn resume_recording(
         return Err(RecordingCommandError::expected("Geen actieve opname"));
     }
 
+    if guard.voys_id.as_deref().is_some_and(|id| !crate::voys::active(id)) {
+        return Err(RecordingCommandError::expected("Het telefoongesprek is niet actief"));
+    }
     if !guard.is_paused {
         // Already recording — no-op is fine
         return Ok(());

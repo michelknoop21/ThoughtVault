@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "ThoughtVault voor Voys",
+  "description": "Geeft de gespreksstatus van Voys Webphone door aan ThoughtVault op deze computer.",
+  "version": "0.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmQK827GyzW9ao0Ail+6iKBHV5Sy4VzFSu5so1BZn13dQWVD9VUNXUTJd3B4RPcGKiddlQ6sTcsk6Mlb1U7umC7L1vvQUpBoNEUjO+aqi+i10F6zpYAAfc0w0toQvVtUu4WViR04Hfgf0YKS9XNp4cyrm4hJn3aqY5YUo3s40Hn8ehUaRAk8ZXSCqf+lkebDBZ21RwzH6sSP8qoHqOSaOBs9vPvNF4WnlX9wuL4Vb0BbB5Ekf9gflt4I+3gTUJZeT1m9Dvq61TMAGcq1+7rb8W1mIXEcYksLlb/PA7PG+MZSYS7B8iqmJh5xoU5gD7NfkumH1bZrSEFK+Af+Y6ssQZwIDAQAB",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://webphone.voys.nl/*"
+      ],
+      "js": [
+        "status.js"
+      ]
+    }
+  ]
+}

@@ -74,6 +74,7 @@ extension SettingsView {
     func agendaCards(_ layout: SettingsLayout) -> some View {
         cardsColumn(layout) {
             SettingsCard(icon: "lock.shield", title: "Microfoon en systeemaudio") { permissiesRows }
+            SettingsCard(icon: "phone", title: "Gespreksdetectie") { VoysSettings() }
             SettingsCard(icon: "calendar", title: "Agenda",
                          subtitle: "ThoughtVault detecteert Teams-, Zoom- en Meet-vergaderingen en biedt een snelkoppeling om opnames te starten.") { agendaRows }
         }

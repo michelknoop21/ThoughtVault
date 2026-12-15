@@ -6,6 +6,7 @@ mod transcribe;
 mod personal_corrections;
 mod main_navigation;
 mod mcp;
+pub mod voys;
 
 use commands::audio::SharedRecordingState;
 use std::sync::{Arc, Mutex};
@@ -141,6 +142,9 @@ pub fn run() {
             personal_corrections::read_context_file,
             personal_corrections::write_context_file,
             personal_corrections::set_aside_context_file,
+            voys::voys_install,
+            voys::voys_status,
+            voys::voys_configure,
             mcp::mcp_set_enabled,
             mcp::mcp_respond,
             mcp::mcp_executable_path,

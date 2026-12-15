@@ -1,3 +1,4 @@
+import { VoysSettings } from "../Voys";
 import { useState, useEffect, useContext } from "react";
 import { ArrowSync24Regular, Info24Regular } from "../ui/StudioIcons";
 import { getVersion } from "@tauri-apps/api/app";
@@ -58,6 +59,7 @@ export function GeneralTab() {
             </div>
           </div>
 
+          <VoysSettings />
           {/* Over */}
           <div className="settings-group">
             <CardHead icon={<Info24Regular />} title="Over" subtitle="Deze installatie" />

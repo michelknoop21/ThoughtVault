@@ -882,3 +882,14 @@
 "Microfoon en spraakherkenning" = "Microphone and speech recognition";
 "Advies voor dit apparaat: Op dit apparaat" = "Recommended for this device: On this device";
 "De modellen voor uitschrijven en notulen maken staan klaar op dit apparaat." = "The transcription and minutes models are ready on this device.";
+
+"Gespreksdetectie" = "Call detection";
+"Telefoongesprekken automatisch herkennen" = "Automatically detect phone calls";
+"Telefoongesprek gedetecteerd" = "Phone call detected";
+"Wil je dit gesprek opnemen en laten uitwerken?" = "Record and transcribe this call?";
+"Negeren" = "Ignore";
+"ThoughtVault kan herkennen wanneer je via Voys belt en je vragen of je het gesprek wilt opnemen." = "ThoughtVault can detect Voys calls and ask if you want to record them.";
+"%@ verbonden" = "%@ connected";
+"Installeren in %@" = "Install in %@";
+"%@ • Extensie nog niet beschikbaar in de winkel" = "%@ • Extension not yet available in the store";
+"Open Voys Webphone en houd het gespreksscherm open. Bij verbindingsverlies stopt de opname." = "Keep the call screen open in Voys Webphone. Recording stops if the connection is lost.";

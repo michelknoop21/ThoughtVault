@@ -19,12 +19,15 @@
 		571514D6343BDA6315A9F7F1 /* McpServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 898E33C8244B208BED7A98CF /* McpServer.swift */; };
 		AC26B72FD921B510C492AB7E /* McpServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 898E33C8244B208BED7A98CF /* McpServer.swift */; };
 		5FEC1103F03BD061D6C0DBB9 /* McpBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 681CA4A245C67B7D8AAAEFBE /* McpBridge.swift */; };
+		A5EC1103F03BD061D6C0DBB9 /* Voys.swift in Sources */ = {isa = PBXBuildFile; fileRef = A51CA4A245C67B7D8AAAEFBE /* Voys.swift */; };
 		ED2E8A01587826AFBDF0599B /* McpBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 681CA4A245C67B7D8AAAEFBE /* McpBridge.swift */; };
+		A52E8A01587826AFBDF0599B /* Voys.swift in Sources */ = {isa = PBXBuildFile; fileRef = A51CA4A245C67B7D8AAAEFBE /* Voys.swift */; };
 		1CC9DC271CE74DF4C3163069 /* McpSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB4A7861FD680050B3BD0DE1 /* McpSettingsSection.swift */; };
 		AD3FEB32107385ADA0D50060 /* McpSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB4A7861FD680050B3BD0DE1 /* McpSettingsSection.swift */; };
 		A7DED677069D4FC36536E973 /* tools.json in Resources */ = {isa = PBXBuildFile; fileRef = C0D0C0E6EC2AA080CAE14D47 /* tools.json */; };
 		28A286634A39AEDC51D1D99B /* tools.json in Resources */ = {isa = PBXBuildFile; fileRef = C0D0C0E6EC2AA080CAE14D47 /* tools.json */; };
 		38E5D34E0F9249315A0AF5C8 /* McpRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2910108316DC9DC2AF7942F3 /* McpRouterTests.swift */; };
+		A5E5D34E0F9249315A0AF5C8 /* VoysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A510108316DC9DC2AF7942F3 /* VoysTests.swift */; };
 		CE0EC5748CF9A0F5C5CD17DE /* protocol-fixtures.json in Resources */ = {isa = PBXBuildFile; fileRef = A68AA78420A0790797870AA2 /* protocol-fixtures.json */; };
 		AE704DABDC1A4F14A1E36347 /* UpdateCheckServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70A85129A0F43F08BFFEF6E; };
 		4E9445C0F1734011B723A132 /* LibraryOrganizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F867808426B64BD697FCFB8E /* LibraryOrganizationTests.swift */; };
@@ -485,9 +488,11 @@
 		D9E0DA06229289749CEF325F /* McpTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpTools.swift; path = macos/Services/MCP/McpTools.swift; sourceTree = SOURCE_ROOT; };
 		898E33C8244B208BED7A98CF /* McpServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpServer.swift; path = macos/Services/MCP/McpServer.swift; sourceTree = SOURCE_ROOT; };
 		681CA4A245C67B7D8AAAEFBE /* McpBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpBridge.swift; path = macos/Services/MCP/McpBridge.swift; sourceTree = SOURCE_ROOT; };
+		A51CA4A245C67B7D8AAAEFBE /* Voys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Voys.swift; path = macos/Services/Voys.swift; sourceTree = SOURCE_ROOT; };
 		EB4A7861FD680050B3BD0DE1 /* McpSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpSettingsSection.swift; path = macos/Views/McpSettingsSection.swift; sourceTree = SOURCE_ROOT; };
 		C0D0C0E6EC2AA080CAE14D47 /* tools.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = tools.json; path = data/mcp/tools.json; sourceTree = SOURCE_ROOT; };
 		2910108316DC9DC2AF7942F3 /* McpRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = McpRouterTests.swift; path = ThoughtVaultTests/McpRouterTests.swift; sourceTree = SOURCE_ROOT; };
+		A510108316DC9DC2AF7942F3 /* VoysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = VoysTests.swift; path = ThoughtVaultTests/VoysTests.swift; sourceTree = SOURCE_ROOT; };
 		A68AA78420A0790797870AA2 /* protocol-fixtures.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = protocol-fixtures.json; path = data/mcp/protocol-fixtures.json; sourceTree = SOURCE_ROOT; };
 		D70A85129A0F43F08BFFEF6E /* UpdateCheckServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckServiceTests.swift; sourceTree = "<group>"; };
 		F867808426B64BD697FCFB8E /* LibraryOrganizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryOrganizationTests.swift; sourceTree = "<group>"; };
@@ -914,9 +919,11 @@
 				D9E0DA06229289749CEF325F /* McpTools.swift */,
 				898E33C8244B208BED7A98CF /* McpServer.swift */,
 				681CA4A245C67B7D8AAAEFBE /* McpBridge.swift */,
+				A51CA4A245C67B7D8AAAEFBE /* Voys.swift */,
 				EB4A7861FD680050B3BD0DE1 /* McpSettingsSection.swift */,
 				C0D0C0E6EC2AA080CAE14D47 /* tools.json */,
 				2910108316DC9DC2AF7942F3 /* McpRouterTests.swift */,
+				A510108316DC9DC2AF7942F3 /* VoysTests.swift */,
 				A68AA78420A0790797870AA2 /* protocol-fixtures.json */,
 				FA0F0A01 /* AppLog.swift */,
 				FA0F0C01 /* SupportRelay.swift */,
@@ -1300,6 +1307,7 @@
 				357316F4357917ECE463C50C /* McpTools.swift in Sources */,
 				571514D6343BDA6315A9F7F1 /* McpServer.swift in Sources */,
 				5FEC1103F03BD061D6C0DBB9 /* McpBridge.swift in Sources */,
+				A5EC1103F03BD061D6C0DBB9 /* Voys.swift in Sources */,
 				1CC9DC271CE74DF4C3163069 /* McpSettingsSection.swift in Sources */,
 				E5338A938CE845CDACAB772F /* TaskHistorySection.swift in Sources */,
 				84E2633568704A369455B70E /* TaskHistoryDetailView.swift in Sources */,
@@ -1488,6 +1496,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				38E5D34E0F9249315A0AF5C8 /* McpRouterTests.swift in Sources */,
+				A5E5D34E0F9249315A0AF5C8 /* VoysTests.swift in Sources */,
 				5318E63393F44311886DC09F /* SuggestedModelsTests.swift in Sources */,
 				3B9347916B10415EA631462E /* TaskHistoryStoreTests.swift in Sources */,
 				ACPK0001 /* ParakeetCatalogTests.swift in Sources */,
@@ -1574,6 +1583,7 @@
 				9952D16749DD9EE45E5446FB /* McpTools.swift in Sources */,
 				AC26B72FD921B510C492AB7E /* McpServer.swift in Sources */,
 				ED2E8A01587826AFBDF0599B /* McpBridge.swift in Sources */,
+				A52E8A01587826AFBDF0599B /* Voys.swift in Sources */,
 				AD3FEB32107385ADA0D50060 /* McpSettingsSection.swift in Sources */,
 				02A2FD6AFCCF4BD0BDF0BB7B /* TaskHistorySection.swift in Sources */,
 				741B2862754C4B6389C228DE /* TaskHistoryDetailView.swift in Sources */,

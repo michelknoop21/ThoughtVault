@@ -79,9 +79,11 @@ export async function getAudioDevices(): Promise<AudioDevice[]> {
 export async function startRecording(
   deviceId: string | null,
   mode: string,
-  outputDir: string
+  outputDir: string,
+  voysId?: string,
 ): Promise<string> {
   return invoke<string>("start_recording", {
+    voysId,
     deviceId,
     mode,
     outputDir,

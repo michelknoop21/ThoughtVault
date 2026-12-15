@@ -1,3 +1,4 @@
+import { VoysMonitor } from "./components/Voys";
 import { refreshProfileAccess } from "./services/prospectFlow";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useContext, useEffect, useState } from "react";
@@ -41,6 +42,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <div className="app-shell">
         <a href="#main-content" className="skip-link">Ga naar hoofdinhoud</a>
+        <VoysMonitor />
         <TitleBar />
         <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
           <Sidebar updateAvailable={isUpdateAvailable} />

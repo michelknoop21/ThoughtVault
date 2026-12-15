@@ -27,6 +27,10 @@ enum AppEntry {
     @MainActor static func main() {
         #if os(macOS)
         // Started by an MCP client as its stdio server: relay to the running app, no UI.
+        if let origin = CommandLine.arguments.dropFirst().first, origin.hasPrefix("chrome-extension://") {
+            guard VoysHost.allowed(origin) else { exit(1) }
+            do { try VoysHost.run(); exit(0) } catch { exit(1) }
+        }
         if McpBridge.isRequested { McpBridge.run() }
         #endif
         if AppEnvironment.isRunningTests { TestHostApp.main() } else { ThoughtVaultApp.main() }
@@ -55,6 +59,7 @@ struct ThoughtVaultApp: App {
         #if os(macOS)
         AppLog.endSessionOnTermination()
         // At launch, not on a window: the app can run from the menu bar without its main window.
+        VoysDetector.shared.configure(recordingVM)
         McpServer.shared.attach(recordingVM: recordingVM)
         #endif
         // Before settings sync can write `notulenProvider`: existing installs keep their notule default.

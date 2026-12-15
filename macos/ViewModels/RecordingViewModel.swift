@@ -15,7 +15,22 @@ final class RecordingViewModel {
 
     // MARK: - Published State
 
-    var recordingState: RecordingState = .idle { didSet { recordingStateDidChange(from: oldValue) } }
+    #if os(macOS)
+    var voysID: String?
+    var voysPrevious: (RecordingMode, Profile?)?
+    #endif
+    var recordingState: RecordingState = .idle {
+        didSet {
+            #if os(macOS)
+            if let previous = voysPrevious, !recordingState.isRecording, recordingState != .preparing, recordingState != .stopping {
+                (selectedMode, selectedProfile) = previous
+                voysPrevious = nil
+                voysID = nil
+            }
+            #endif
+            recordingStateDidChange(from: oldValue)
+        }
+    }
     @ObservationIgnored var onFailure: ((SupportStage, String) -> Void)?
     @ObservationIgnored var recordingFailureSupportMessage: String?
     /// The error behind the next `.error` recording state, for the failure log line; cleared on use.
@@ -324,6 +339,10 @@ final class RecordingViewModel {
 
             case .combined:
 #if os(macOS)
+                if let voysID, VoysDetector.shared.current != voysID {
+                    recordingState = .idle
+                    return
+                }
                 // Capture system audio via Core Audio and microphone via AVAudioRecorder.
                 // The existing microphone pipeline remains separate.
                 _ = try await systemAudioCapture.startCapture(includeMicrophone: false)
@@ -377,6 +396,7 @@ final class RecordingViewModel {
         if byUser { AppLog.clickPath.info("Opname hervatten") }
         guard case .paused = recordingState else { return }
 #if os(macOS)
+        if let voysID, VoysDetector.shared.current != voysID { return }
         if selectedMode != .systemAudio {
             audioRecorder.resumeRecording()
         }

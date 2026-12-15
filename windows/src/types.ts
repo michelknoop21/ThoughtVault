@@ -260,6 +260,7 @@ export interface AppSettings {
   default_profile_id: string;
   default_recording_mode: RecordingMode;
   has_completed_onboarding: boolean;
+  voys_enabled?: boolean;
   check_for_updates: boolean;
   waveform_motion: "system" | "full" | "reduced";
   dismissed_update_version: string;

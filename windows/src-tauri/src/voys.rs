@@ -5,13 +5,8 @@ use std::{
     time::Duration,
 };
 
-pub const ORIGIN: &str = "chrome-extension://ndkolbjpmoclmgfgjkackppbjighiabf/";
-// Populate after the stores have assigned the extension IDs.
-const STORES: &[(&str, &str)] = &[];
+const STORES: &[(&str, &str)] = &[("Chrome", "cmoomemicldofnahdgakaegfldgapiik")];
 fn origins() -> Vec<String> {
-    if STORES.is_empty() {
-        return vec![ORIGIN.to_owned()];
-    }
     STORES
         .iter()
         .map(|(_, id)| format!("chrome-extension://{id}/"))

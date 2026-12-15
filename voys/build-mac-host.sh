@@ -13,7 +13,7 @@ for vendor in Google/Chrome Microsoft/Edge; do
   "description": "ThoughtVault",
   "path": "/Applications/ThoughtVault.app/Contents/MacOS/ThoughtVault",
   "type": "stdio",
-  "allowed_origins": ["chrome-extension://ndkolbjpmoclmgfgjkackppbjighiabf/"]
+  "allowed_origins": ["chrome-extension://cmoomemicldofnahdgakaegfldgapiik/"]
 }
 JSON
 done

@@ -2,11 +2,9 @@
 import SwiftUI
 
 enum VoysHost {
-    static let origin = "chrome-extension://ndkolbjpmoclmgfgjkackppbjighiabf/"
-    // Replace with assigned store IDs after registration. Never link to the development key.
-    static let stores: [String: String] = [:]
+    static let stores = ["Chrome": "cmoomemicldofnahdgakaegfldgapiik"]
     static func allowed(_ origin: String) -> Bool {
-        stores.isEmpty ? origin == Self.origin : stores.values.contains { origin == "chrome-extension://\($0)/" }
+        stores.values.contains { origin == "chrome-extension://\($0)/" }
     }
     static let directory = AppEnvironment.supportDirectory.appending(path: "ThoughtVault")
     static func url(_ browser: String) -> URL { directory.appending(path: "voys-\(browser)") }

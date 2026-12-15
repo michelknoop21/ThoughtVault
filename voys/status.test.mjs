@@ -66,12 +66,13 @@ test("only Voys top frames, reconnect and expire silent tabs", () => {
   assert.equal(messages.pop(), "edge:idle");
 });
 
-test("development origin matches both native hosts", () => {
+test("the Chrome store origin matches both native hosts and the Mac installer", () => {
   const manifest = JSON.parse(source("extension/manifest.json"));
   const id = createHash("sha256").update(Buffer.from(manifest.key, "base64")).digest("hex")
     .slice(0, 32).replace(/./g, c => String.fromCharCode(97 + parseInt(c, 16)));
   for (const file of ["../macos/Services/Voys.swift", "../windows/src-tauri/src/voys.rs"]) {
-    assert.ok(source(file).includes("chrome-extension://" + id + "/"));
+    assert.ok(source(file).includes(JSON.stringify(id)));
   }
+  assert.ok(source("build-mac-host.sh").includes("chrome-extension://" + id + "/"));
   assert.deepEqual(manifest.content_scripts[0].matches, ["https://webphone.voys.nl/*"]);
 });
